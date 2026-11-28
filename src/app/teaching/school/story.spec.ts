@@ -259,7 +259,9 @@ describe('verhaaltjessommen, groep 3 to klas 2 (Yobyn, 2026-10-24)', () => {
   it('has two stories at least for every sum of groep 5 to 8 a measure, a part, a percentage, a scale or 10 000 is told with (2026-11-26)', () => {
     // These had one story each: "Het springtouw van Sam is 3 meter lang" every time, and only once in a round
     const random = seeded(29);
-    const topics = ['maten', 'deel-van', 'procenten', 'schaal', 'tot-10000'];
+    // and groep 8 and klas 2's volume, temperature, which percentage, a price up or down, Pythagoras (2026-11-28)
+    const topics = ['maten', 'deel-van', 'procenten', 'schaal', 'tot-10000', 'inhoud', 'temperatuur', 'welk-procent', 'procent-erbij-eraf',
+      'pythagoras'];
     const thin: string[] = [];
     topics.forEach(topic => {
       for (let i = 0; i < 300; i++) {

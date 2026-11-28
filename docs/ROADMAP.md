@@ -733,6 +733,23 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 23: a second story for groep 8 and klas 2 (2026-11-28).**
+  Run 21 counted the stories that fit each sum up to groep 8's middle;
+  carried on to klas 2, it found volume, temperatures below nought, prices
+  going up or down and Pythagoras with one story each, and which
+  percentage with its test story only for 50 sums or fewer. Six new
+  stories, in nl, en and es, each telling exactly its sum's numbers
+  (story.ts):
+  - volume: how much water an aquarium holds;
+  - temperature: the valley and the mountain top, colder up there or
+    warmer down there;
+  - a price up or down: a swimming pass next year, a bike in the sale;
+  - which percentage: the children going on the school trip;
+  - Pythagoras: how long a kite's tight string is.
+
+  Every one fits a 320px phone with Check Answer on screen. The spec that
+  wants two stories per topic now holds these five topics too. No
+  first-load change (stories live in the round's chunk).
 - **Look and feel, run 26: the line says its number (2026-11-28).** Whole
   rounds were played as a child on a phone: groep 3 at 360px in es, groep
   6 at 390px in nl, klas 2 at 320px in en, with no errors. Once a number

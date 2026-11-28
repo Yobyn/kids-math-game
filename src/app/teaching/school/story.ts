@@ -662,6 +662,16 @@ export const STORIES: Story[] = [
     }
   },
 
+  // A third, school-sized (2026-11-28): the test's has 50 sums at most
+  {
+    id: 'welk-procent-schoolreis', operation: '/', emoji: '🚌', most: 100000, forms: ['welk-procent'], asWritten: true,
+    tell: {
+      nl: (a, b) => `Op school zitten ${b} kinderen. ${a / 100} van hen gaan mee op schoolreis. Hoeveel procent is dat?`,
+      en: (a, b) => `There are ${b} children at school. ${a / 100} of them go on the school trip. What percentage is that?`,
+      es: (a, b) => `En el colegio hay ${b} niños. ${a / 100} van de excursión. ¿Qué porcentaje es?`
+    }
+  },
+
   // Scale: Schaal 1 : 500, 4 cm = ? m, kept as 4 × 5
   {
     id: 'schaal-plattegrond', operation: '*', emoji: '🗺️', most: 1000, forms: SCALE_FORMS, asWritten: true,
@@ -724,6 +734,24 @@ export const STORIES: Story[] = [
     }
   },
 
+  {
+    id: 'inhoud-aquarium', operation: '*', emoji: '🐠', most: 1000, forms: VOLUME_FORMS, asWritten: true,
+    tell: {
+      nl: (a, b, name, other, form) => {
+        const length = lengthOf(form as VolumeForm);
+        return `Een aquarium is ${length} cm lang, ${a / length} cm breed en ${b} cm hoog. Hoeveel cm³ water past erin?`;
+      },
+      en: (a, b, name, other, form) => {
+        const length = lengthOf(form as VolumeForm);
+        return `An aquarium is ${length} cm long, ${a / length} cm wide and ${b} cm high. How many cm³ of water does it hold?`;
+      },
+      es: (a, b, name, other, form) => {
+        const length = lengthOf(form as VolumeForm);
+        return `Un acuario mide ${length} cm de largo, ${a / length} cm de ancho y ${b} cm de alto. ¿Cuántos cm³ de agua caben?`;
+      }
+    }
+  },
+
   // Time spans: 8:35 → 10:10 = ? minuten, kept as 610 − 515
   {
     id: 'tijd-bus', operation: '-', emoji: '🚍', most: 1440, forms: ['tijdsduur'], asWritten: true,
@@ -776,6 +804,20 @@ export const STORIES: Story[] = [
     }
   },
   {
+    id: 'temperatuur-berg', operation: '+', emoji: '⛰️', most: 100, forms: TEMPERATURE_FORMS, asWritten: true,
+    tell: {
+      nl: (a, b, name, other, form) => form === 'temperatuur-af'
+        ? `Beneden in het dal is het ${degrees(a)}, boven op de berg ${degrees(-b)}. Hoeveel graden is het boven kouder?`
+        : `Boven op de berg is het ${degrees(-b)}, beneden in het dal ${degrees(a)}. Hoeveel graden is het beneden warmer?`,
+      en: (a, b, name, other, form) => form === 'temperatuur-af'
+        ? `Down in the valley it is ${degrees(a)}, up on the mountain ${degrees(-b)}. How many degrees colder is it at the top?`
+        : `Up on the mountain it is ${degrees(-b)}, down in the valley ${degrees(a)}. How many degrees warmer is it in the valley?`,
+      es: (a, b, name, other, form) => form === 'temperatuur-af'
+        ? `Abajo en el valle hace ${degrees(a)} y arriba en la montaña ${degrees(-b)}. ¿Cuántos grados más frío hace arriba?`
+        : `Arriba en la montaña hace ${degrees(-b)} y abajo en el valle ${degrees(a)}. ¿Cuántos grados más calor hace abajo?`
+    }
+  },
+  {
     id: 'negatief-warmer', operation: '+', emoji: '☀️', most: 100, forms: ['negatief'], asWritten: true, negative: true,
     fits: (a, b) => b > 0,
     tell: {
@@ -820,6 +862,31 @@ export const STORIES: Story[] = [
     }
   },
 
+  {
+    id: 'prijs-zwembad', operation: '+', emoji: '🏊', most: 1000, asWritten: true,
+    forms: PERCENT_CHANGE_FORMS.filter(form => form.startsWith('toename-')),
+    tell: {
+      nl: (a, b, name, other, form) => `Een zwemabonnement kost €${a}. Volgend jaar wordt het ${lastNumberOf(form!)}% duurder. ` +
+        `Hoeveel euro kost het dan?`,
+      en: (a, b, name, other, form) => `A swimming pass costs €${a}. Next year it goes up by ${lastNumberOf(form!)}%. ` +
+        `How many euros will it cost then?`,
+      es: (a, b, name, other, form) => `Un bono de piscina cuesta ${a} €. El año que viene sube un ${lastNumberOf(form!)}%. ` +
+        `¿Cuántos euros costará?`
+    }
+  },
+  {
+    id: 'prijs-uitverkoop', operation: '-', emoji: '🚲', most: 1000, asWritten: true,
+    forms: PERCENT_CHANGE_FORMS.filter(form => form.startsWith('afname-')),
+    tell: {
+      nl: (a, b, name, other, form) => `Een fiets kost €${a}. In de uitverkoop gaat de prijs ${lastNumberOf(form!)}% omlaag. ` +
+        `Hoeveel euro kost de fiets nu?`,
+      en: (a, b, name, other, form) => `A bike costs €${a}. In the sale the price goes down by ${lastNumberOf(form!)}%. ` +
+        `How many euros does it cost now?`,
+      es: (a, b, name, other, form) => `Una bici cuesta ${a} €. En las rebajas el precio baja un ${lastNumberOf(form!)}%. ` +
+        `¿Cuántos euros cuesta ahora?`
+    }
+  },
+
   // Pythagoras: a = 6, b = 8 → ?, kept as 100 : 10 (klas 2)
   {
     id: 'pythagoras-veld', operation: '/', emoji: '⚽', most: 100000, forms: PYTHAGORAS_FORMS, asWritten: true,
@@ -837,6 +904,24 @@ export const STORIES: Story[] = [
         const [wide, long] = sidesOf(form as PythagorasForm, b);
         return `Un campo mide ${long} m de largo y ${wide} m de ancho. ${name} lo cruza en diagonal de esquina a esquina. ` +
           `¿Cuántos metros camina?`;
+      }
+    }
+  },
+  {
+    id: 'pythagoras-vlieger', operation: '/', emoji: '🪁', most: 100000, forms: PYTHAGORAS_FORMS, asWritten: true,
+    tell: {
+      nl: (a, b, name, other, form) => {
+        const [far, high] = sidesOf(form as PythagorasForm, b);
+        return `De vlieger van ${name} hangt ${high} m hoog en ${far} m verderop. Het touw is strak. Hoe lang is het touw?`;
+      },
+      en: (a, b, name, other, form) => {
+        const [far, high] = sidesOf(form as PythagorasForm, b);
+        return `${name}'s kite flies ${high} m high and ${far} m away. The string is tight. How long is the string?`;
+      },
+      es: (a, b, name, other, form) => {
+        const [far, high] = sidesOf(form as PythagorasForm, b);
+        return `La cometa de ${name} vuela a ${high} m de altura y a ${far} m de distancia. La cuerda está tensa. ` +
+          `¿Cuánto mide la cuerda?`;
       }
     }
   }
