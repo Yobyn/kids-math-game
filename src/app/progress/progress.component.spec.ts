@@ -245,6 +245,32 @@ describe('ProgressComponent', () => {
     });
   });
 
+  it('lays what they earned out as a sticker book, tiles of one width, three to a row on a 320px phone (2026-11-29)', () => {
+    // Chips as wide as their words: on a 320px phone "Tovenaarshoed" stood alone on its row, a column of chips
+    progress.record(round(5));
+    open();
+    component.earnedItems = WARDROBE.filter(item => item.id !== NO_ITEM);
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.display = 'block';
+    host.style.width = '320px';
+    fixture.detectChanges();
+
+    const items = Array.from(host.querySelectorAll('.earned-item')) as HTMLElement[];
+    const boxes = items.map(li => li.getBoundingClientRect());
+    const firstRow = boxes.filter(box => Math.abs(box.top - boxes[0].top) < 1);
+    expect(firstRow.length).toBeGreaterThanOrEqual(3);
+    // hyphenated in the child's own language: "Tovenaars-hoed", not English rules on a Dutch word
+    expect(host.querySelector('.earned-items')!.getAttribute('lang')).toBe(TestBed.inject(LanguageService).getLanguage());
+    boxes.forEach((box, i) => {
+      expect(Math.abs(box.width - boxes[0].width)).withContext(items[i].textContent!.trim()).toBeLessThan(1);
+      // the picture above its name, and the name inside its tile
+      const picture = items[i].querySelector('.earned-picture')!.getBoundingClientRect();
+      const name = items[i].querySelector('.earned-name')!.getBoundingClientRect();
+      expect(picture.bottom).withContext(items[i].textContent!.trim()).toBeLessThanOrEqual(name.top + 1);
+      expect(items[i].scrollWidth).withContext(items[i].textContent!.trim()).toBeLessThanOrEqual(items[i].clientWidth + 1);
+    });
+  });
+
   it('shows a pet by itself, as the dressing-up screen does', () => {
     progress.record(round(5));
     open();

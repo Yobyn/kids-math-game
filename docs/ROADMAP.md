@@ -733,6 +733,18 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 27: what was earned as a sticker book (2026-11-29).**
+  Whole rounds were played as a child on a phone: groep 4 at 320px in nl,
+  groep 8 at 390px in en, klas 2 at 360px in es, with no errors. On the
+  progress screen, the things earned were chips as wide as their words:
+  on a 320px phone "Tovenaarshoed" or "Gestreept shirt" stood alone on
+  its row, so twenty things made a long column down the screen. They are
+  now tiles of one width, the picture (larger, 48px) above its name,
+  three to a row on a 320px phone and on a 390px one. A long name breaks
+  in the child's own language ("Tovenaars-hoed"): the list carries the
+  game's language. A spec holds a 320px screen to three or more tiles a
+  row, of one width, each name under its picture and inside its tile.
+  Only the progress screen's own CSS changed; first load unchanged.
 - **Questions, run 23: a second story for groep 8 and klas 2 (2026-11-28).**
   Run 21 counted the stories that fit each sum up to groep 8's middle;
   carried on to klas 2, it found volume, temperatures below nought, prices
