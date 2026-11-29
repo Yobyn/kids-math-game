@@ -126,9 +126,11 @@
   color: var(--text-dim);
 }
 
+/* A sticker book: tiles of one width, picture above its name, three or more to a row on a phone.
+   Chips as wide as their words left "Tovenaarshoed" alone on its row, a column down a 320px phone */
 .earned-items {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
   gap: 0.5rem;
   margin: 0;
   padding: 0;
@@ -136,14 +138,19 @@
 }
 
 .earned-item {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.8rem 0.35rem 0.4rem;
-  border-radius: 999px;
+  gap: 0.3rem;
+  padding: 0.55rem 0.25rem 0.5rem;
+  border-radius: 14px;
   border: 1px solid var(--edge);
   background: var(--surface-raised);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   color: var(--text);
 }
 
@@ -151,8 +158,8 @@
 .earned-picture {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 48px;
   border: 2px solid;
   border-radius: 50%;
   overflow: hidden;
@@ -160,7 +167,7 @@
 }
 
 .item-icon {
-  font-size: 1.3rem;
+  font-size: 1.6rem;
 }
 
 .more-coming {
