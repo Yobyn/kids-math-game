@@ -282,6 +282,16 @@ function holds(written: string, filled: number | string): boolean {
   if (part) {
     return +part[2] === ({ '½': 2, '⅓': 3, '¼': 4, '⅕': 5 } as { [glyph: string]: number })[part[1]] * +part[3];
   }
+  // 140 + 28 + 14 = 182, 460 − 46 − 46 = 368: the handy parts of a percentage put together
+  const chain = text.match(/^(\d+(?: [+−] \d+){2,}) = (\d+)$/);
+  if (chain) {
+    const terms = chain[1].split(' ');
+    let total = +terms[0];
+    for (let i = 1; i < terms.length; i += 2) {
+      total += terms[i] === '+' ? +terms[i + 1] : -terms[i + 1];
+    }
+    return total === +chain[2];
+  }
   const sides = text.split(' = ');
   if (sides.length !== 2) {
     return false;
@@ -507,8 +517,8 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     expect(formWorkedStep('verhouding-3', 7, 2, '*')).toBe('6 : 3 = 2 → 7 × 2 = 14');
     expect(formWorkedStep('korting-20', 45, 9, '-')).toBe('45 : 5 = 9 → 45 − 9 = 36');
     expect(formWorkedStep('korting-25', 92, 23, '-')).toBe('92 : 4 = 23 → 92 − 23 = 69');
-    expect(formWorkedStep('procent-via-5', 3, 3, '*')).toBe('5% van 60 = 3 → 3 × 3 = 9');
-    expect(formWorkedStep('procent-via-1', 3, 12, '*')).toBe('1% van 300 = 3 → 12 × 3 = 36');
+    expect(formWorkedStep('procent-via-5', 3, 3, '*')).toBe('10% van 60 = 6 → 5% van 60 = 3 → 6 + 3 = 9');
+    expect(formWorkedStep('procent-via-1', 3, 12, '*')).toBe('10% van 300 = 30 → 2% van 300 = 6 → 30 + 6 = 36');
     // 18 van 72 was "18 × 100 = 1800 → 1800 : 72 = 25": a sharing as hard as the question. 72 in four is 18
     expect(formWorkedStep('welk-procent', 1800, 72, '/')).toBe('72 : 4 = 18 → 25%');
     expect(formWorkedStep('schaal-500', 4, 5, '*')).toBe('1 cm = 5 m → 4 × 5 = 20');
@@ -1226,6 +1236,63 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
       expect(sums.some(sum => sum.form === 'procent-via-5' && sum.num1 === 3 && sum.num2 === 3)).toBeTrue();
     });
 
+    it('works a percentage out through the handy ones, 50%, 25%, 10%, 5% and 1%, never a sum harder than it (2026-11-29)', () => {
+      // "5% van 280 = 14 → 13 × 14 = 182" and "1% van 700 = 7 → 42 × 7 = 294": harder than the question
+      expect(formWorkedStep('procent-via-5', 14, 13, '*')).toBe('50% van 280 = 140 → 10% van 280 = 28 → 5% van 280 = 14 → 140 + 28 + 14 = 182');
+      expect(formWorkedStep('procent-via-1', 7, 42, '*')).toBe('40% van 700 = 280 → 2% van 700 = 14 → 280 + 14 = 294');
+      expect(formWorkedStep('procent-via-5', 14, 9, '*')).toBe('50% van 280 = 140 → 5% van 280 = 14 → 140 − 14 = 126');
+      expect(formWorkedStep('procent-via-5', 14, 19, '*')).toBe('5% van 280 = 14 → 280 − 14 = 266');
+      expect(formWorkedStep('procent-via-1', 7, 49, '*')).toBe('50% van 700 = 350 → 1% van 700 = 7 → 350 − 7 = 343');
+      expect(formWorkedStep('procent-via-10', 46, 3, '*')).toBe('10% van 460 = 46 → 3 × 46 = 138');
+      expect(formWorkedStep('procent-via-1', 7, 4, '*')).toBe('1% van 700 = 7 → 4 × 7 = 28');
+
+      const sums = made('procent-van', 1500);
+      const handy = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 25, 30, 40, 50, 60, 70, 80, 90];
+      sums.forEach(sum => {
+        const step = Number(sum.form!.split('-')[2]);
+        const [whole, percent] = [sum.num1 * 100 / step, step * sum.num2];
+        const at = `${percent}% van ${whole}`;
+        const steps = formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation)!.split(' → ');
+        const parts: { [percent: number]: number } = {};
+        steps.slice(0, -1).forEach(each => {
+          const part = each.match(/^(\d+)% van (\d+) = (\d+)$/);
+          if (part) {
+            const [p, of, is] = part.slice(1).map(Number);
+            expect([of, is * 100]).withContext(at).toEqual([whole, of * p]);
+            expect(handy).withContext(at).toContain(p);
+            parts[is] = p;
+          }
+        });
+        const last = steps[steps.length - 1];
+        const times = last.match(/^(\d+) × (\d+) = (\d+)$/);
+        if (times) {
+          // a table fact: 3 × 46, 4 × 7
+          const [k, of, is] = times.slice(1).map(Number);
+          expect(k).withContext(at).toBeLessThan(10);
+          expect(k * of).withContext(at).toBe(is);
+          expect(k * parts[of]).withContext(at).toBe(percent);
+        } else {
+          // the parts added or taken away, from nothing or from all of it, make the percentage asked
+          const [terms, is] = last.split(' = ');
+          let [sum100, total] = [0, 0];
+          terms.split(/ (?=[+−])/).forEach((term, i) => {
+            const sign = term.startsWith('−') ? -1 : 1;
+            const value = Number(term.replace(/^[+−] /, ''));
+            const p = i === 0 && value === whole && steps.length > 1 && !parts[value] ? 100 : parts[value];
+            expect(p).withContext(`${at}: ${term}`).toBeDefined();
+            sum100 += sign * p;
+            total += sign * value;
+          });
+          expect(sum100).withContext(at).toBe(percent);
+          expect(total).withContext(at).toBe(Number(is));
+          expect(steps.length).withContext(at).toBeLessThanOrEqual(4);
+        }
+        expect(Number(last.split(' = ').pop())).withContext(at).toBe(sum.num1 * sum.num2);
+        // never two numbers of two figures or more times each other
+        expect(steps.some(each => /\d{2,} × \d{2,}/.test(each))).withContext(at).toBeFalse();
+      });
+    });
+
     it('asks what percentage one amount is of another in groep 8: a whole percentage, a whole part, never out of 100', () => {
       const sums = made('welk-procent', 800);
       sums.forEach(sum => {
@@ -1593,8 +1660,8 @@ describe('a worked line that says something at every step (2026-10-29)', () => {
     // were "10% van 460" and "x = 4 of x = 7" in every language, and in English that "of" says the wrong thing
     const english = { of: 'of', or: 'or' };
     const spanish = { of: 'de', or: 'o' };
-    expect(formWorkedStep('procent-via-10', 46, 9, '*', '.', english)).toBe('10% of 460 = 46 → 9 × 46 = 414');
-    expect(formWorkedStep('procent-via-10', 46, 9, '*', ',', spanish)).toBe('10% de 460 = 46 → 9 × 46 = 414');
+    expect(formWorkedStep('procent-via-10', 46, 9, '*', '.', english)).toBe('10% of 460 = 46 → 460 − 46 = 414');
+    expect(formWorkedStep('procent-via-10', 46, 9, '*', ',', spanish)).toBe('10% de 460 = 46 → 460 − 46 = 414');
     expect(formWorkedStep('kwadratisch', 11, 4, '*', '.', english)).toBe('4 × 7 = 28, 4 + 7 = 11 → x = 4 or x = 7');
     expect(formWorkedStep('kwadratisch', 11, 4, '*', ',', spanish)).toBe('4 × 7 = 28, 4 + 7 = 11 → x = 4 o x = 7');
     expect(formWorkedStep('groeifactor', 105, 200, '*', '.', english)).toBe('1% of 200 = 2 → 105 × 2 = 210');

@@ -268,7 +268,9 @@ its groep:
    60 and the staartdeling revisited). M: any percentage of an amount,
    worked through 10%, 5% or 1% ("15% van 60 = ?", kept as 3 × 3: 5% of 60
    is 3; "12% van 300" through 1%; never only the 10%, 25% or 50% of groep
-   7); what percentage ("18 van 72 = ? %", kept as 1800 : 72, a whole
+   7; after two tries, since 2026-11-29, worked through the handy
+   percentages it is made of: 65% as 50% + 10% + 5%, 42% as 40% + 2%, 95%
+   as all of it less 5%); what percentage ("18 van 72 = ? %", kept as 1800 : 72, a whole
    percentage, never out of 100); bigger fractions of amounts ("⅔ van 45",
    up to 200); scale ("Schaal 1 : 500 / 4 cm = ? m", at 1 : 100, 200, 500
    and 1000, whole metres); the mean ("Wat is het gemiddelde? 11, 15, 10 →

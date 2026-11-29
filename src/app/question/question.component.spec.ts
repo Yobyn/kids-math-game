@@ -2517,19 +2517,19 @@ describe('QuestionComponent asking the written forms (sum-form.ts)', () => {
 
     it('says "of" and "or" in English', () => {
       build('en');
-      expect(missed({ num1: 46, num2: 9, operation: '*', form: 'procent-via-10' })).toBe('10% of 460 = 46 → 9 × 46 = 414');
+      expect(missed({ num1: 46, num2: 9, operation: '*', form: 'procent-via-10' })).toBe('10% of 460 = 46 → 460 − 46 = 414');
       expect(missed({ num1: 11, num2: 4, operation: '-', form: 'kwadratisch' })).toContain('→ x = 4 or x = 7');
     });
 
     it('says "de" and "o" in Spanish', () => {
       build('es');
-      expect(missed({ num1: 46, num2: 9, operation: '*', form: 'procent-via-10' })).toBe('10% de 460 = 46 → 9 × 46 = 414');
+      expect(missed({ num1: 46, num2: 9, operation: '*', form: 'procent-via-10' })).toBe('10% de 460 = 46 → 460 − 46 = 414');
       expect(missed({ num1: 11, num2: 4, operation: '-', form: 'kwadratisch' })).toContain('→ x = 4 o x = 7');
     });
 
     it('says "van" and "of" in Dutch, as before', () => {
       build('nl');
-      expect(missed({ num1: 46, num2: 9, operation: '*', form: 'procent-via-10' })).toBe('10% van 460 = 46 → 9 × 46 = 414');
+      expect(missed({ num1: 46, num2: 9, operation: '*', form: 'procent-via-10' })).toBe('10% van 460 = 46 → 460 − 46 = 414');
       expect(missed({ num1: 11, num2: 4, operation: '-', form: 'kwadratisch' })).toContain('→ x = 4 of x = 7');
     });
   });
