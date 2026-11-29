@@ -733,6 +733,25 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 24: a percentage worked through the handy ones
+  (2026-11-29).** Rounds were played as a child in groep 4, groep 6 and
+  klas 1 (the generator's sums at each moment, with their worked lines).
+  Groep 8's "65% van 280" was worked after two tries as "5% van 280 = 14
+  → 13 × 14 = 182", and "42% van 700" as "1% van 700 = 7 → 42 × 7 = 294":
+  a last step harder than the question. School builds a percentage from
+  the handy ones, and now so does the line (written-form.ts,
+  `percentSteps`):
+  - 65% van 280: "50% van 280 = 140 → 10% van 280 = 28 → 5% van 280 = 14
+    → 140 + 28 + 14 = 182";
+  - 42% van 700: "40% van 700 = 280 → 2% van 700 = 14 → 280 + 14 = 294";
+  - 45% as 50% less 5%, 49% as 50% less 1%, 95% and 90% as all of it less
+    5% or 10%, 35% as 25% and 10%, 75% as 50% and 25%.
+
+  30%, 40% and 2% to 9% keep their table fact (3 × 46, 4 × 7). A spec
+  holds every percentage groep 8 is asked: each part a handy one and
+  true, the parts making the percentage, ending on the answer, at most
+  four steps, and never two numbers of two figures times each other. The
+  grown-ups' plan shows the same line. No first-load change.
 - **Look and feel, run 27: what was earned as a sticker book (2026-11-29).**
   Whole rounds were played as a child on a phone: groep 4 at 320px in nl,
   groep 8 at 390px in en, klas 2 at 360px in es, with no errors. On the

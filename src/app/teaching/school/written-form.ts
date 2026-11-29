@@ -970,6 +970,43 @@ export function formWorkedStep(form: SumForm | undefined, num1: number, num2: nu
   return line && line.replace(/% van /g, `% ${words.of} `).replace(/ of x = /g, ` ${words.or} x = `);
 }
 
+/**
+ * The handy percentages a percentage is made of, as groep 8 learns it: 65% is 50%, 10% and 5%; 95% is
+ * all of it less 5%; 42% is 40% and 2%; 49% is 50% less 1%. Plus or minus each, from nothing or from
+ * all (100). Only parts that come out whole for the amounts asked: 10% of a ten, 5% and 25% of a
+ * twenty, any percentage of a hundred.
+ */
+const HANDY_PERCENTS: { [percent: number]: { from: 0 | 100; parts: number[] } } = {
+  15: { from: 0, parts: [10, 5] }, 35: { from: 0, parts: [25, 10] }, 45: { from: 0, parts: [50, -5] },
+  55: { from: 0, parts: [50, 5] }, 60: { from: 0, parts: [50, 10] }, 65: { from: 0, parts: [50, 10, 5] },
+  70: { from: 0, parts: [50, 10, 10] }, 75: { from: 0, parts: [50, 25] }, 80: { from: 100, parts: [-10, -10] },
+  85: { from: 100, parts: [-10, -5] }, 90: { from: 100, parts: [-10] }, 95: { from: 100, parts: [-5] }
+};
+
+function percentSteps(whole: number, percent: number): string {
+  const of = (part: number) => whole * part / 100;
+  const answer = of(percent);
+  // 30% and 40% are three and four times 10%; 2% to 9% that many times 1%: a table fact
+  if (percent < 10 || percent === 30 || percent === 40) {
+    const unit = percent < 10 ? 1 : 10;
+    return `${unit}% van ${whole} = ${of(unit)} → ${percent / unit} × ${of(unit)} = ${answer}`;
+  }
+  let handy = HANDY_PERCENTS[percent];
+  if (!handy) {
+    // 42%: the tens and the ones, 40% and 2%. 49%: the next ten less 1%; 98%: all of it less 2%
+    const ones = percent % 10;
+    handy = ones >= 8
+      ? (percent > 90 ? { from: 100, parts: [ones - 10] } : { from: 0, parts: [percent + 10 - ones, ones - 10] })
+      : { from: 0, parts: [percent - ones, ones] };
+  }
+  const shown = handy.parts.map(Math.abs).filter((part, i, all) => all.indexOf(part) === i);
+  const steps = shown.map(part => `${part}% van ${whole} = ${of(part)}`);
+  const terms = handy.parts.map((part, i) =>
+    `${i || handy.from ? (part < 0 ? ' \u2212 ' : ' + ') : ''}${of(Math.abs(part))}`).join('');
+  steps.push(`${handy.from ? whole : ''}${terms} = ${answer}`);
+  return steps.join(' → ');
+}
+
 /** The words a worked line says, in the child's language: "van" in 10% van 460, "of" in x = 4 of x = 7. */
 export interface StepWords {
   of: string;
@@ -1117,13 +1154,12 @@ function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
       const parts = 100 / percentOf(form);
       return `${num1} : ${parts} = ${num2} → ${num1} − ${num2} = ${num1 - num2}`;
     }
-    // 15% van 60: 5% of it is 60 : 20 = 3, and 15% three of those
+    // 15% van 60: 10% and 5% of it, added. Through the handy percentages school builds every other one
+    // from (2026-11-29): it was "5% van 280 = 14 → 13 × 14 = 182", a sum harder than the question
     case 'procent-via-10':
     case 'procent-via-5':
-    case 'procent-via-1': {
-      const step = stepOf(form);
-      return `${step}% van ${grouped(num1 * 100 / step)} = ${num1} → ${num2} × ${num1} = ${num1 * num2}`;
-    }
+    case 'procent-via-1':
+      return percentSteps(num1 * 100 / stepOf(form), stepOf(form) * num2);
     // 57 van 190: through a handy part of the whole, the biggest of a quarter, a fifth, 10% and 5% that
     // the percentage is a whole number of. 10% of 190 is 19, and 57 is three of those: 30%. It was
     // "57 × 100 = 5700 → 5700 : 190 = 30", a sharing as hard as the question
