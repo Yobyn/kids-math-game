@@ -247,16 +247,30 @@ function multiplication(num1: number, num2: number): string | undefined {
   }
 
   // Only six through nine: below that the fives anchor is no shortcut, and
-  // the ten times table is "add a nought", which needs no working out
-  if (num2 < 6 || num2 > 9 || num1 < 2 || num1 > 10) {
+  // the ten times table is "add a nought", which needs no working out (10 × 7 too)
+  if (num2 < 6 || num2 > 9 || num1 < 2 || num1 > 9) {
     return undefined;
   }
 
+  // The table of 9 from the table of 10, one less, as groep 5 learns it: 4 × 9 as 4 × 10 = 40 and
+  // one 4 less; 9 × 8 as 10 × 8 = 80 and one 8 less. It was "8 × 5 = 40 → 40 + 32 = 72": the 32 a
+  // second times sum, 8 × 4, hidden inside the adding (2026-11-30)
+  if (num2 === 9) {
+    return `${num1} × 10 = ${num1 * 10}${THEN}${num1 * 10} - ${num1} = ${product}`;
+  }
+  if (num1 === 9) {
+    return `10 × ${num2} = ${10 * num2}${THEN}${10 * num2} - ${num2} = ${product}`;
+  }
+
+  // Six to eight from the fives: 7 × 6 as 7 × 5 = 35 and one 7 more. Past one more, the rest is said
+  // as the fact it is, from the tables already known: 7 × 8 as 7 × 5 = 35, 7 × 3 = 21, 35 + 21 = 56
   const fives = num1 * 5;
   const extra = num2 - 5;
   const rest = num1 * extra;
-
-  return `${num1} × 5 = ${fives}${THEN}${fives} + ${rest} = ${product}`;
+  if (extra === 1) {
+    return `${num1} × 5 = ${fives}${THEN}${fives} + ${num1} = ${product}`;
+  }
+  return `${num1} × 5 = ${fives}${THEN}${num1} × ${extra} = ${rest}${THEN}${fives} + ${rest} = ${product}`;
 }
 
 /** Division read backwards, as the multiplication a child already knows. */
