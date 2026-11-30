@@ -773,6 +773,21 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
    * The answer as the card writes it round the box, for the line that gives it: 6/10 and not 6
    * for 9/10 − 3/10 = ?/10, 300 cm, 25%, €14, 5√2. The box holds only what goes in it.
    */
+  /**
+   * The message in three: the words before the answer, the answer, the words after. After two tries the
+   * answer is said louder than "Het antwoord is" and "Goed geprobeerd" round it; any other message is one part.
+   */
+  get feedbackParts(): string[] {
+    const lead = `${this.languageService.translate('answer-is')} `;
+    if (this.answerWasCorrect !== false || !this.feedback.startsWith(lead)) {
+      return [this.feedback];
+    }
+    const answer = this.answerSaid;
+    return this.feedback.startsWith(`${lead}${answer}.`)
+      ? [lead, answer, this.feedback.slice(lead.length + answer.length)]
+      : [this.feedback];
+  }
+
   get answerSaid(): string {
     if (this.currentQuestion.money) {
       return this.correctAnswerText;

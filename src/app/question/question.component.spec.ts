@@ -726,6 +726,33 @@ describe('QuestionComponent', () => {
       expect(component.feedback).not.toContain(component.languageService.translate('wrong'));
     });
 
+    it('says the right answer louder than the words round it, once the attempts run out (2026-11-30)', () => {
+      // "Het antwoord is 182. Goed geprobeerd" was one size: the answer lost in the middle of the sentence
+      component.userAnswer = '11';
+      component.checkAnswer();
+      component.userAnswer = '13';
+      component.checkAnswer();
+      fixture.detectChanges();
+
+      const box = fixture.nativeElement.querySelector('.feedback') as HTMLElement;
+      const answer = box.querySelector('b') as HTMLElement;
+      expect(answer).not.toBeNull();
+      expect(answer.textContent).toBe(component.answerSaid);
+      // the message reads as it did, word for word, for a child and for a screen reader
+      expect(box.textContent!.trim()).toBe(component.feedback.trim());
+      const [said, round] = [getComputedStyle(answer), getComputedStyle(box)];
+      expect(parseFloat(said.fontSize)).toBeGreaterThan(parseFloat(round.fontSize) * 1.15);
+      expect(Number(said.fontWeight)).toBeGreaterThanOrEqual(700);
+    });
+
+    it('says only that answer louder: a try again is one plain message', () => {
+      component.userAnswer = '11';
+      component.checkAnswer();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.feedback b')).toBeNull();
+      expect((fixture.nativeElement.querySelector('.feedback') as HTMLElement).textContent!.trim()).toBe(component.feedback.trim());
+    });
+
     it('marks the answer wrong for styling without relying on translated text', () => {
       component.userAnswer = '11';
       component.checkAnswer();
