@@ -193,7 +193,49 @@ describe('the method it chooses', () => {
 
   it('leans on the five times table, which children learn first', () => {
     expect(workedStep(7, 6, '*')).toBe('7 × 5 = 35 → 35 + 7 = 42');
-    expect(workedStep(4, 8, '*')).toBe('4 × 5 = 20 → 20 + 12 = 32');
+    expect(workedStep(4, 8, '*')).toBe('4 × 5 = 20 → 4 × 3 = 12 → 20 + 12 = 32');
+  });
+
+  it('says every fact a table of 6 to 9 is worked through, and the nines from the tens (2026-11-30)', () => {
+    // "8 × 9" was "8 × 5 = 40 → 40 + 32 = 72": the 32 was 8 × 4, a second times sum hidden in the adding.
+    // And 10 × 7 went through the fives, where ten times is a nought
+    expect(workedStep(8, 9, '*')).toBe('8 × 10 = 80 → 80 - 8 = 72');
+    expect(workedStep(4, 9, '*')).toBe('4 × 10 = 40 → 40 - 4 = 36');
+    expect(workedStep(9, 8, '*')).toBe('10 × 8 = 80 → 80 - 8 = 72');
+    expect(workedStep(9, 9, '*')).toBe('9 × 10 = 90 → 90 - 9 = 81');
+    expect(workedStep(7, 8, '*')).toBe('7 × 5 = 35 → 7 × 3 = 21 → 35 + 21 = 56');
+    expect(workedStep(6, 7, '*')).toBe('6 × 5 = 30 → 6 × 2 = 12 → 30 + 12 = 42');
+    expect(workedStep(10, 7, '*')).toBeUndefined();
+
+    // Every fact of the tables of 6 to 9 groep 5 is asked: each step a fact of a table already known (2, 3,
+    // 5 or 10), true, ending on the answer; nothing added or taken away that is not said
+    const misses: string[] = [];
+    for (let a = 1; a <= 10; a++) {
+      for (let b = 6; b <= 9; b++) {
+        const line = workedStep(a, b, '*');
+        if (a === 1 || a === 10) {
+          if (line !== undefined) { misses.push(`${a} × ${b}: ${line}`); }
+          continue;
+        }
+        const steps = (line || '').split(' → ');
+        const said = new Set<number>([a, b]);
+        const ok = steps.every(step => {
+          const m = step.match(/^(\d+) ([×÷+-]) (\d+) = (\d+)$/);
+          if (!m) { return false; }
+          const [x, sign, y, is] = [+m[1], m[2], +m[3], +m[4]];
+          const right = sign === '×' ? x * y : sign === '÷' ? x / y : sign === '+' ? x + y : x - y;
+          const known = sign !== '×' || [2, 3, 5, 10].some(t => x === t || y === t);
+          // a number said before, or the table it leans on (× 5, × 10, × 2, × 3; the fives as ten times halved)
+          const fromSaid = [x, y].every(n => said.has(n) || (sign !== '+' && sign !== '-' && [2, 3, 5, 10].includes(n)));
+          said.add(is);
+          return right === is && known && fromSaid;
+        });
+        if (!line || !ok || !line.endsWith(`= ${a * b}`)) {
+          misses.push(`${a} × ${b}: ${line}`);
+        }
+      }
+    }
+    expect(misses).toEqual([]);
   });
 
   it('works the tables of 3 and 4 out from the table of 2: one more, and twice it (2026-11-10)', () => {

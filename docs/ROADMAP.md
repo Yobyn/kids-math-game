@@ -733,6 +733,25 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 25: the tables of 6 to 9 worked as groep 5 learns them
+  (2026-11-30).** Rounds were played as a child in groep 3, groep 5 and
+  klas 2 (the generator's sums at each moment, with their worked lines).
+  Groep 5's tables of 6 to 9 were worked after two tries through the fives
+  with the rest added in one go: "8 × 9" as "8 × 5 = 40 → 40 + 32 = 72",
+  the 32 being 8 × 4, a second times sum hidden inside the adding. And
+  10 × 7 went through the fives, though ten times is a nought. Now
+  (worked-step.ts):
+  - a nine from ten times, one less: "8 × 10 = 80 → 80 − 8 = 72",
+    "10 × 8 = 80 → 80 − 8 = 72" for 9 × 8;
+  - a seven or eight from the fives, the rest said as the fact it is:
+    "7 × 5 = 35 → 7 × 3 = 21 → 35 + 21 = 56";
+  - a six stays one more: "7 × 5 = 35 → 35 + 7 = 42";
+  - ten times has no line, as 6 × 10 had none.
+
+  A spec holds every fact of the tables of 6 to 9: each step true, every
+  times sum from a table already known (2, 3, 5 or 10), every number added
+  or taken away one said before, ending on the answer. A division is read
+  back as its times fact, unchanged. No first-load change.
 - **Look and feel, run 28: the right answer said louder (2026-11-30).**
   Whole rounds were played as a child on a phone: groep 3 at 320px in es,
   groep 6 at 390px in nl, klas 3 at 360px in en, with no errors. After

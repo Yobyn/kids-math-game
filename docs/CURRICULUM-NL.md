@@ -234,7 +234,9 @@ its groep:
 3. **Groep 5**: all tables, +/− within 1000, times a ten, TE × E, remainder,
    part of an amount, measures. DONE in the third and fourth school-levels
    PRs: the tables of 6–9 and dividing within them (all ten tables known by
-   the middle of the year), +/− to 1000 without going through a ten or a
+   the middle of the year; after two tries, since 2026-11-30, a nine is
+   worked from ten times, one less, 8 × 9 as 8 × 10 − 8, and a six to
+   eight from the fives with the rest said, 7 × 5 and 7 × 3), +/− to 1000 without going through a ten or a
    hundred (M) and through them (E), times a ten (M), TE × E (E), a third,
    a quarter or a fifth of an amount written ¼ van 20 (M), dividing with a
    remainder written 23 : 4 = 5 rest ? (E) and measures into a smaller
