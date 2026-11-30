@@ -4,9 +4,8 @@
   align-items: center;
   padding: 2rem;
   min-height: 100vh;
-  /* Transparent so the particle backdrop shows through; the cards below
-     stay light, which is what keeps the sums readable. */
-  background: transparent;
+  /* No background of its own (a div's is transparent), so the particle backdrop shows through; the
+     cards below stay light, which is what keeps the sums readable. */
 }
 
 .question-box {
@@ -188,7 +187,12 @@ input.incorrect {
 .feedback.correct {
   background-color: var(--good-read-surface);
   color: var(--good);
-  font-size: 1.3rem;
+}
+
+/* Praise, and the right answer after two tries ("Het antwoord is 182"), said louder than the words
+   round them: the answer was the same size as "Goed geprobeerd", lost in the middle of the sentence */
+.feedback.correct, .feedback b {
+  font-size: 1.3em;
   font-weight: 700;
 }
 
@@ -242,6 +246,15 @@ input.incorrect {
   color: white;
 }
 
+/* Money questions read as a sentence, so they need room to breathe */
+.money-prompt {
+  margin: 0 0 1.25rem;
+  font-size: 1.15rem;
+  line-height: 1.5;
+  color: var(--text-read);
+  text-align: center;
+}
+
 @keyframes shake {
   10%, 90% {
     transform: translateX(-1px);
@@ -292,6 +305,10 @@ input.incorrect {
     gap: 0.75rem;
   }
 
+  .money-prompt {
+    font-size: 1rem;
+  }
+
   .check-button, .next-button {
     width: 100%;
   }
@@ -320,15 +337,6 @@ input.incorrect {
   }
 }
 
-/* Money questions read as a sentence, so they need room to breathe */
-.money-prompt {
-  margin: 0 0 1.25rem;
-  font-size: 1.15rem;
-  line-height: 1.5;
-  color: var(--text-read);
-  text-align: center;
-}
-
 .math-problem .currency {
   font-size: 2rem;
   font-weight: 700;
@@ -339,12 +347,6 @@ input.incorrect {
    in front of it — and it is always one or the other, never both. */
 .math-problem .unit-after {
   margin-left: 0.3rem;
-}
-
-@media (max-width: 480px) {
-  .money-prompt {
-    font-size: 1rem;
-  }
 }
 
 /* The worked step sits under the verdict, on the same light face as the

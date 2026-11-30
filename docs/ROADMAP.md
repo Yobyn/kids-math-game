@@ -733,6 +733,18 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 28: the right answer said louder (2026-11-30).**
+  Whole rounds were played as a child on a phone: groep 3 at 320px in es,
+  groep 6 at 390px in nl, klas 3 at 360px in en, with no errors. After
+  two tries the game gives the answer away, but "La respuesta es 14.
+  ¡Buen intento, la próxima te saldrá!" was one size and one weight: the
+  14, the one thing to take from the question, sat in the middle of the
+  sentence like any other word. Now the answer is bold and 30% larger
+  than the words round it (`feedbackParts` on the question; the message
+  reads word for word as before, for a screen reader too). A right
+  answer's praise keeps its size. question.component.css paid for it:
+  `background: transparent` (a div's own) and a second 480px block went,
+  so it is 21 bytes smaller than before. First load unchanged.
 - **Questions, run 24: a percentage worked through the handy ones
   (2026-11-29).** Rounds were played as a child in groep 4, groep 6 and
   klas 1 (the generator's sums at each moment, with their worked lines).
