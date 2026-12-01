@@ -733,6 +733,17 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **The delivery team (2026-12-01).** Yobyn: "We need to add to the
+  scheduler an agent that thinks like a game designer and give that
+  instructions to the coder; each step in the delivery cycle needs to be
+  professional in their field and think like it." Each night run is now
+  delivered by roles, each with its own brief in .claude/agents/: a game
+  designer (01:00) or a Dutch maths teacher and learning designer (22:00)
+  plays the game and writes ONE brief with acceptance criteria; a
+  developer builds it test first; an independent QA tester verifies it on
+  phones in three languages; a code reviewer reviews the diff; the run
+  itself, as delivery lead, opens the PR, waits for CI, merges and
+  reports. See .claude/agents/README.md.
 - **Look and feel, run 29: Put it on shows it on (2026-12-01).** Whole
   rounds were played as a child on a phone: groep 5 at 320px in en,
   groep 3 at 360px in nl, klas 4 at 390px in es, with no errors. A round
