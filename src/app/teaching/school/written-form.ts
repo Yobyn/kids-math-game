@@ -1007,6 +1007,61 @@ function percentSteps(whole: number, percent: number): string {
   return steps.join(' → ');
 }
 
+/** A number's figures that are not nought, each at its place: 691 is 600, 90 and 1. */
+function placeValues(value: number): number[] {
+  const figures = String(value);
+  return figures.split('').map((figure, at) => Number(figure) * 10 ** (figures.length - 1 - at)).filter(part => part > 0);
+}
+
+/**
+ * A comma number times a whole number, as groep 7 splits it (2026-12-01): every figure on its own,
+ * then put together. 6,9 × 6 as 6 × 6 = 36, 0,9 × 6 = 5,4 and 36 + 5,4; 6,91 × 10 the same, a step
+ * for each figure. A one in the ones is one group more, never 1 × 6: 1,1 × 6 is 0,1 × 6 and 6 + 0,6.
+ * A quarter is known from money, four of them make 1: 4,25 × 4 as 4 × 4 and 0,25 × 4; ,75 is
+ * nearly the next whole, 2,75 × 8 as 3 × 8 less 0,25 × 8. Never through 275 × 8 = 2200, a harder sum
+ * with a hidden : 100. `value` is counted in the form's own unit (hundredths: 691 is 6,91).
+ */
+function commaTimesSteps(value: number, times: number, places: number, point: string): string {
+  const one = 10 ** places;
+  const shown = (counted: number) => decimal(counted, places, point);
+  const quarter = one / 4;
+  const answer = shown(value * times);
+  if ((times === 4 || times === 8) && (value % one === quarter || value % one === 3 * quarter)) {
+    // 0,25 × 8 is the quarter fact itself: ¼ of 8, as 25% van 60 is 60 : 4
+    if (value === quarter) {
+      return `${shown(quarter)} = ¼ → ${times} : 4 = ${answer}`;
+    }
+    const less = value % one === 3 * quarter;
+    const wholes = Math.round((value + (less ? quarter : -quarter)) / one);
+    const steps = wholes > 1 ? [`${wholes} × ${times} = ${wholes * times}`] : [];
+    steps.push(`${shown(quarter)} × ${times} = ${shown(quarter * times)}`);
+    steps.push(`${wholes * times} ${less ? '−' : '+'} ${shown(quarter * times)} = ${answer}`);
+    return steps.join(' → ');
+  }
+  const parts = placeValues(value);
+  const steps = parts.filter(part => part !== one).map(part => `${shown(part)} × ${times} = ${shown(part * times)}`);
+  steps.push(`${parts.map(part => shown(part * times)).join(' + ')} = ${answer}`);
+  return steps.join(' → ');
+}
+
+/**
+ * A number shared by 10, as groep 7 splits it (2026-12-01): every figure a place along on its own,
+ * then put together. 26 : 10 as 20 : 10 = 2, 6 : 10 = 0,6 and 2 + 0,6; 9,8 : 10 as 9 : 10 and 0,8 : 10.
+ * Never read back from the answer (0,98 × 10 = 9,8). A single figure has nothing to split: a tenth is
+ * one shared by ten, and 7 : 10 is seven of them. `value` is counted in the form's own unit.
+ */
+function commaShareSteps(value: number, by: number, places: number, point: string): string {
+  const one = 10 ** places;
+  const shown = (counted: number) => decimal(counted, places, point);
+  const parts = placeValues(value);
+  if (parts.length === 1) {
+    return `1 : ${by} = ${shown(one / by)} → ${shown(value)} × ${shown(one / by)} = ${shown(value / by)}`;
+  }
+  const steps = parts.map(part => `${shown(part)} : ${by} = ${shown(part / by)}`);
+  steps.push(`${parts.map(part => shown(part / by)).join(' + ')} = ${shown(value / by)}`);
+  return steps.join(' → ');
+}
+
 /** The words a worked line says, in the child's language: "van" in 10% van 460, "of" in x = 4 of x = 7. */
 export interface StepWords {
   of: string;
@@ -1081,15 +1136,13 @@ function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
       const sign = operation === '-' ? '−' : '+';
       return `${num1} ${sign} ${num2} = ${answer} → ${tenths(num1, point)} ${sign} ${tenths(num2, point)} = ${tenths(answer, point)}`;
     }
-    // 3,45 × 100: count in hundredths, 345 × 100 = 34500, which is 345;
-    // 72 : 100 read back as the times it undoes: 0,72 × 100 = 72
+    // 3,45 × 100 a ten at a time; 2,5 × 4, 6,91 × 10 and 9,8 : 10 split into their places
     case 'komma-2':
     case 'komma-3': {
       const places = placesOf(form);
-      const written = decimal(num1, places, point);
       // Times or shared by 100 or 1000 (2026-11-27): a ten at a time, every figure a place along each
       // time, as groep 7 shifts it. 3,45 × 100 as 3,45 × 10 = 34,5 and 34,5 × 10 = 345, never through
-      // 345 × 100. Times or shared by 10 is the one step, and keeps its line
+      // 345 × 100
       if (num2 === 100 || num2 === 1000) {
         const sign = operation === '/' ? ':' : '×';
         const steps: string[] = [];
@@ -1101,14 +1154,7 @@ function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
         }
         return steps.join(' → ');
       }
-      if (operation === '/') {
-        const quotient = decimal(num1 / num2, places, point);
-        return `${quotient} × ${num2} = ${written} → ${written} : ${num2} = ${quotient}`;
-      }
-      // the number in its own smallest unit: 2,5 in tenths is 25, 3,45 in hundredths 345
-      const shown = (written.split(point)[1] || '').length;
-      const counted = num1 / 10 ** (places - shown);
-      return `${counted} × ${num2} = ${counted * num2} → ${written} × ${num2} = ${decimal(num1 * num2, places, point)}`;
+      return operation === '/' ? commaShareSteps(num1, num2, places, point) : commaTimesSteps(num1, num2, places, point);
     }
     // 2,5 km: one kilometre is 1000 m, so 2,5 is 2,5 thousands
     case 'komma-km-m':

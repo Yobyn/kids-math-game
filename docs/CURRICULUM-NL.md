@@ -121,12 +121,12 @@ it (4 × 1, 1 × 7, 9 : 9 are groep 4's; 2026-11-08).
 | B | Groep 6's end | 23 × 14, 1,5 + 2,7 |
 | M | Big numbers to a million; rounding | 345 678 op duizendtallen |
 | M | Cijferend × and staartdeling | 124 × 36, 864 : 24 |
-| M | Decimals × and : 10, 100, 1000 (worked a ten at a time after two tries: 3,45 × 10 = 34,5 → 34,5 × 10 = 345) | 3,45 × 100, 72 : 100 |
+| M | Decimals × and : 10, 100, 1000 (worked a ten at a time after two tries: 3,45 × 10 = 34,5 → 34,5 × 10 = 345; × and : 10 figure by figure: 6 × 10 = 60 → 0,9 × 10 = 9 → 0,01 × 10 = 0,1 → 60 + 9 + 0,1 = 69,1) | 3,45 × 100, 72 : 100 |
 | M | Fractions: same denominator; fraction to decimal | 2/8 + 3/8 = ?/8, ¼ = ? |
 | M | Percentages: 50%, 25%, 10% | 25% van 60 |
 | E | Ratios (verhoudingstabel) | 3 pakken €6, 7 pakken €? |
 | E | The metric system | 2,5 km = ? m, 1,5 l = ? dl |
-| E | A decimal times a whole number | 2,5 × 4, 1,25 × 8 |
+| E | A decimal times a whole number (worked after two tries split into the whole and the tenths, 2 × 4 = 8 → 0,5 × 4 = 2 → 8 + 2 = 10, or from quarters, 3 × 8 = 24 → 0,25 × 8 = 2 → 24 − 2 = 22) | 2,5 × 4, 1,25 × 8 |
 | E | Discount | 20% korting op €45: nu €? |
 
 ## Groep 8 (age 11–12): referentieniveau 1F, towards 1S

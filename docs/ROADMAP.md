@@ -733,6 +733,34 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 26: a comma number times a table, and times or
+  shared by 10, split into its places (2026-12-01).** Sums were drawn at
+  eight moments from groep 4 to klas 3, with the line each shows after
+  two tries. Groep 7's "2,75 × 8" was worked as "275 × 8 = 2200 → 2,75 ×
+  8 = 22", through a harder sum with a hidden : 100; "6,91 × 10" as "691
+  × 10 = 6910 → 6,91 × 10 = 69,1", the detour run 22 took away from 100
+  and 1000; and "9,8 : 10" as "0,98 × 10 = 9,8 → 9,8 : 10 = 0,98",
+  starting from the answer. Now (written-form.ts, `commaTimesSteps` and
+  `commaShareSteps`):
+  - the whole and the tenths: "6 × 6 = 36 → 0,9 × 6 = 5,4 → 36 + 5,4 =
+    41,4"; a one is one group more, "0,1 × 6 = 0,6 → 6 + 0,6 = 6,6";
+  - quarters, from four of them making 1: "4 × 4 = 16 → 0,25 × 4 = 1 →
+    16 + 1 = 17", and ,75 as nearly the next whole, "3 × 8 = 24 → 0,25 ×
+    8 = 2 → 24 − 2 = 22"; "0,25 × 4" is "0,25 = ¼ → 4 : 4 = 1";
+  - times 10 a step for each figure: "6 × 10 = 60 → 0,9 × 10 = 9 → 0,01 ×
+    10 = 0,1 → 60 + 9 + 0,1 = 69,1";
+  - shared by 10 the same: "20 : 10 = 2 → 6 : 10 = 0,6 → 2 + 0,6 = 2,6";
+    a single figure as tenths, "1 : 10 = 0,1 → 7 × 0,1 = 0,7".
+
+  Times and shared by 100 and 1000 keep run 22's line. A spec holds every
+  sum the two topics make, with a comma and a point: never empty, each
+  step true, every times or shared step a single figure by 2 to 10 (the
+  quarter facts and 7 × 0,1 apart), nothing times 1, never from the answer
+  or the number without its comma, the last step only what was said
+  before, at most four steps, ending on the answer. No first-load change.
+  Seen and left for a later run: rounding to one decimal drops a nought
+  (9,02 → 9, √145 → 12), the clock's "1 × 5 = 5 → 8:05", and the growth
+  factor through 1% where the handy percentages would do.
 - **The delivery team (2026-12-01).** Yobyn: "We need to add to the
   scheduler an agent that thinks like a game designer and give that
   instructions to the coder; each step in the delivery cycle needs to be
