@@ -96,7 +96,10 @@
           class="see-character"
           [class.earned]="justEarnedSomething"
           (click)="seeCharacter()">
-    <app-avatar [avatar]="avatar" [size]="32"></app-avatar>
+    <span *ngIf="tryOnIcon; else character" aria-hidden="true">{{ tryOnIcon }}</span>
+    <ng-template #character>
+      <app-avatar [avatar]="tryOn" [size]="32" [framing]="newThing?.slot === 'top' ? 'full' : 'portrait'"></app-avatar>
+    </ng-template>
     <span>{{ languageService.translate(justEarnedSomething ? 'put-it-on' : 'your-character') }}</span>
   </button>
 

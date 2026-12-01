@@ -17,6 +17,7 @@ import { EASED_KEY } from '../levels/in-round-tuner';
 import { RESULT_VERSION, SavedResult, isShowable } from './result-state';
 import { StarCount, Tile, praiseFor, revealTimeline, roundTiles, starsFor } from './round-card';
 import { ITEM_WORDS } from '../avatar/item-words';
+import { itemIcon } from '../avatar/item-icons';
 import { PLAY_WORDS } from '../question/play-words';
 
 /**
@@ -417,6 +418,26 @@ export class ResultComponent implements OnInit, OnDestroy {
   /** True when this round handed something over that can actually be worn. */
   get justEarnedSomething(): boolean {
     return this.unlocked.length > 0 || this.eventJustEarned;
+  }
+
+  /** What this round handed over, to try on: the first thing unlocked, or the event's prize. */
+  get newThing(): WardrobeItem | undefined {
+    return this.unlocked[0] || (this.eventJustEarned ? this.eventItem : undefined);
+  }
+
+  /**
+   * The character on "Put it on", already wearing what was just won: the cap on their head before
+   * the button is pressed. It was the character as it was, and "Je hebt verdiend: Pet" only words
+   * (2026-12-01). The wardrobe is the kid hero's, as on the progress screen.
+   */
+  get tryOn(): Avatar {
+    const item = this.newThing;
+    return item && !itemIcon(item) ? { ...this.avatar, family: 'kid', [item.slot]: item.id } as Avatar : this.avatar;
+  }
+
+  /** A pet, a bag or shoes is hardly seen on a 32px head and shoulders: the thing itself instead. */
+  get tryOnIcon(): string {
+    return itemIcon(this.newThing);
   }
 
   seeCharacter() {
