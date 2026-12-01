@@ -113,6 +113,16 @@ function holds(written: string, filled: number | string): boolean {
     const [top, bottom] = GLYPHS[equal[1]];
     return top * +equal[3] === +equal[2] * bottom;
   }
+  // 60 + 9 + 0,1 = 69,1: the places of a comma number put back together, read in thousandths
+  const places = text.match(/^([\d,]+(?: [+−] [\d,]+){2,}) = ([\d,]+)$/);
+  if (places && /,/.test(text)) {
+    const terms = places[1].split(' ');
+    let total = thousandths(terms[0]);
+    for (let i = 1; i < terms.length; i += 2) {
+      total += terms[i] === '+' ? thousandths(terms[i + 1]) : -thousandths(terms[i + 1]);
+    }
+    return total === thousandths(places[2]);
+  }
   // 1,5 + 2,7 = 4,2, 3,45 × 100 = 345, 72 : 100 = 0,72: read in thousandths; the number after × or : is whole
   const decimal = text.match(/^([\d,]+) ([+−×:]) ([\d,]+) = ([\d,]+)$/);
   if (decimal && /,/.test(text)) {
@@ -129,6 +139,12 @@ function holds(written: string, filled: number | string): boolean {
   if (fractions) {
     const [a, n, b, m, c, under] = [1, 2, 4, 5, 6, 7].map(i => +fractions[i]);
     return (fractions[3] === '+' ? a * m + b * n : a * m - b * n) * under === c * n * m;
+  }
+  // 0,25 = ¼, read the other way round as ¾ = 0,75 is below
+  const asGlyph = text.match(new RegExp(`^([\\d,]+) = ${GLYPH}$`));
+  if (asGlyph) {
+    const [top, bottom] = GLYPHS[asGlyph[2]];
+    return top * 1000 === thousandths(asGlyph[1]) * bottom;
   }
   // ¾ = 0,75: the same part of a whole, read in thousandths
   const asDecimal = text.match(new RegExp(`^${GLYPH} = ([\\d,]+)$`));
@@ -507,7 +523,7 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     expect(formWorkedStep('tienden', 3, 7, '+', '.')).toBe('3 + 7 = 10 → 0.3 + 0.7 = 1');
     // Times 100 is times 10 twice: every figure a place along each time (2026-11-27)
     expect(formWorkedStep('komma-2', 345, 100, '*')).toBe('3,45 × 10 = 34,5 → 34,5 × 10 = 345');
-    expect(formWorkedStep('komma-2', 250, 4, '*')).toBe('25 × 4 = 100 → 2,5 × 4 = 10');
+    expect(formWorkedStep('komma-2', 250, 4, '*')).toBe('2 × 4 = 8 → 0,5 × 4 = 2 → 8 + 2 = 10');
     expect(formWorkedStep('komma-3', 72000, 100, '/')).toBe('72 : 10 = 7,2 → 7,2 : 10 = 0,72');
     expect(formWorkedStep('komma-km-m', 25, 1000, '*')).toBe('1 km = 1000 m → 2,5 × 1000 = 2500');
     expect(formWorkedStep('gelijknamig-8', 2, 3, '+')).toBe('2 + 3 = 5 → 2/8 + 3/8 = 5/8');
@@ -632,9 +648,9 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     expect(formWorkedStep('komma-2', 240, 1000, '*')).toBe('2,4 × 10 = 24 → 24 × 10 = 240 → 240 × 10 = 2400');
     expect(formWorkedStep('komma-3', 4500, 100, '/')).toBe('4,5 : 10 = 0,45 → 0,45 : 10 = 0,045');
     expect(formWorkedStep('komma-2', 345, 100, '*', '.')).toBe('3.45 × 10 = 34.5 → 34.5 × 10 = 345');
-    // times or shared by 10 is the one step it was, and a comma number times a table too
-    expect(formWorkedStep('komma-2', 345, 10, '*')).toBe('345 × 10 = 3450 → 3,45 × 10 = 34,5');
-    expect(formWorkedStep('komma-2', 250, 4, '*')).toBe('25 × 4 = 100 → 2,5 × 4 = 10');
+    // times 10 and a comma number times a table are split into their places instead (the spec below)
+    expect(formWorkedStep('komma-2', 345, 10, '*')).toBe('3 × 10 = 30 → 0,4 × 10 = 4 → 0,05 × 10 = 0,5 → 30 + 4 + 0,5 = 34,5');
+    expect(formWorkedStep('komma-2', 250, 4, '*')).toBe('2 × 4 = 8 → 0,5 × 4 = 2 → 8 + 2 = 10');
     // every one groep 7 is asked: a step for each nought, each times or shared by 10, true, ending on the answer
     const misses: string[] = [];
     made('komma-maal-10', 400).filter(sum => sum.num2 >= 100).forEach(sum => {
@@ -650,6 +666,112 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
         misses.push(`${sum.num1} ${sum.operation} ${sum.num2}: ${line}`);
       }
     });
+    expect(misses.slice(0, 5)).toEqual([]);
+  });
+
+  it('works a comma number times a table, and times or shared by 10, place by place as groep 7 splits it (2026-12-01)', () => {
+    // 2,75 × 8 was worked as "275 × 8 = 2200 → 2,75 × 8 = 22", through a harder sum with a hidden : 100,
+    // and 9,8 : 10 as "0,98 × 10 = 9,8 → 9,8 : 10 = 0,98", starting from the answer
+    const worked: [SumForm, number, number, string, string, string][] = [
+      ['komma-2', 250, 4, '*', ',', '2 × 4 = 8 → 0,5 × 4 = 2 → 8 + 2 = 10'],
+      ['komma-2', 690, 6, '*', ',', '6 × 6 = 36 → 0,9 × 6 = 5,4 → 36 + 5,4 = 41,4'],
+      ['komma-2', 110, 6, '*', ',', '0,1 × 6 = 0,6 → 6 + 0,6 = 6,6'],
+      ['komma-2', 275, 8, '*', ',', '3 × 8 = 24 → 0,25 × 8 = 2 → 24 − 2 = 22'],
+      ['komma-2', 125, 8, '*', ',', '0,25 × 8 = 2 → 8 + 2 = 10'],
+      ['komma-2', 75, 8, '*', ',', '0,25 × 8 = 2 → 8 − 2 = 6'],
+      ['komma-2', 25, 4, '*', ',', '0,25 = ¼ → 4 : 4 = 1'],
+      ['komma-2', 425, 4, '*', ',', '4 × 4 = 16 → 0,25 × 4 = 1 → 16 + 1 = 17'],
+      ['komma-2', 691, 10, '*', ',', '6 × 10 = 60 → 0,9 × 10 = 9 → 0,01 × 10 = 0,1 → 60 + 9 + 0,1 = 69,1'],
+      ['komma-2', 730, 10, '*', ',', '7 × 10 = 70 → 0,3 × 10 = 3 → 70 + 3 = 73'],
+      ['komma-2', 305, 10, '*', ',', '3 × 10 = 30 → 0,05 × 10 = 0,5 → 30 + 0,5 = 30,5'],
+      ['komma-2', 145, 10, '*', ',', '0,4 × 10 = 4 → 0,05 × 10 = 0,5 → 10 + 4 + 0,5 = 14,5'],
+      ['komma-3', 9800, 10, '/', ',', '9 : 10 = 0,9 → 0,8 : 10 = 0,08 → 0,9 + 0,08 = 0,98'],
+      ['komma-3', 26000, 10, '/', ',', '20 : 10 = 2 → 6 : 10 = 0,6 → 2 + 0,6 = 2,6'],
+      ['komma-3', 7000, 10, '/', ',', '1 : 10 = 0,1 → 7 × 0,1 = 0,7'],
+      ['komma-2', 690, 6, '*', '.', '6 × 6 = 36 → 0.9 × 6 = 5.4 → 36 + 5.4 = 41.4'],
+      // times or shared by 100 and 1000 keep run 22's line
+      ['komma-2', 345, 100, '*', ',', '3,45 × 10 = 34,5 → 34,5 × 10 = 345'],
+      ['komma-3', 72000, 100, '/', ',', '72 : 10 = 7,2 → 7,2 : 10 = 0,72']
+    ];
+    worked.forEach(([form, num1, num2, op, point, line]) =>
+      expect(formWorkedStep(form, num1, num2, op, point)).withContext(`${form} ${num1} ${op} ${num2}`).toBe(line));
+
+    // every one groep 7 is asked, with a comma and with a point
+    const sums = [...made('komma-maal-10', 800).filter(sum => sum.num2 === 10), ...made('kommagetal-keer', 800)];
+    expect(sums.length).toBeGreaterThan(1000);
+    const NUMBER = /\d+(?:,\d+)?/g;
+    const misses: string[] = [];
+    sums.forEach(sum => [',', '.'].forEach(point => {
+      const line = formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation, point);
+      const places = placesOf(sum.form);
+      const asked = `${decimal(sum.num1, places)} ${sum.operation} ${sum.num2} (${point})`;
+      const miss = (why: string) => misses.push(`${asked}: ${why}: ${line}`);
+      // 1. never empty: an empty line falls through to a whole-number line in the kept units
+      if (!line) {
+        miss('empty');
+        return;
+      }
+      // read with the comma; the point line is the comma line with a point, and no comma left in it
+      if (point === '.' && line.includes(',')) {
+        miss('a comma in English');
+      }
+      const read = point === '.' ? line.replace(/\./g, ',') : line;
+      const steps = read.split(' → ');
+      const result = (step: string) => step.split(' = ').pop()!;
+      const written = decimal(answer(sum), places);
+      // 2. every step true
+      steps.filter(step => !holds(step, 0)).forEach(step => miss(`"${step}" is not true`));
+      // 3. ending on the answer as the card writes it
+      if (!line.endsWith(` = ${decimal(answer(sum), places, point)}`)) {
+        miss('does not end on the answer');
+      }
+      // 4. every times or shared step a single figure (with its noughts) by 2 to 10; but the quarter facts and 7 × 0,1
+      steps.forEach(step => {
+        const fact = step.match(/^([\d,]+) ([×:]) ([\d,]+) = [\d,]+$/);
+        const single = fact && /^(0,0*[1-9]|[1-9]0*)$/.test(fact[1]) && /^([2-9]|10)$/.test(fact[3]);
+        const exception = /^0,25 × [48] = [12]$/.test(step) || /^[2-9] × 0,1 = 0,[2-9]$/.test(step);
+        if (/[×:]/.test(step) && !single && !exception) {
+          miss(`"${step}" is not a single figure by 2 to 10`);
+        }
+        // 5. nothing times 1, each factor read whole: 0,1 × 6 is allowed
+        if (fact && fact[2] === '×' && (fact[1] === '1' || fact[3] === '1')) {
+          miss(`"${step}" is times 1`);
+        }
+      });
+      // 6. never starting from the answer
+      const numbers = read.match(NUMBER)!;
+      if (numbers[0] === written) {
+        miss('starts from the answer');
+      }
+      // 7. not the comma number without its comma (275 for 2,75), unless that is the answer (2,5 × 10 = 25),
+      // and nothing past ten times the answer
+      const asked1 = decimal(sum.num1, places);
+      const bare = asked1.includes(',') ? String(Number(asked1.replace(',', ''))) : undefined;
+      if (numbers.some(n => n === bare && n !== written)) {
+        miss(`${bare} is the question without its comma`);
+      }
+      if (numbers.some(n => thousandths(n) > 10 * thousandths(written) + 10000)) {
+        miss('a number past ten times the answer');
+      }
+      // 8. the last step puts together what the steps before it gave (or n, one group more or one whole less),
+      // at most three terms. Or it is 7 × 0,1 after 1 : 10 = 0,1, or n : 4 after 0,25 = ¼
+      const last = steps[steps.length - 1];
+      const before = steps.slice(0, -1).map(result);
+      const sumOf = last.match(/^([\d,]+(?: [+−] [\d,]+)+) = [\d,]+$/);
+      if (sumOf) {
+        const terms = sumOf[1].split(/ [+−] /);
+        if (terms.length > 3 || terms.some(term => !before.includes(term) && term !== String(sum.num2))) {
+          miss('the last step adds what no step gave');
+        }
+      } else if (!(steps.length === 2 && (/^[2-9] × 0,1 = /.test(last) && before[0] === '0,1'
+                   || last.startsWith(`${sum.num2} : 4 = `) && steps[0] === '0,25 = ¼'))) {
+        miss('the last step is not a sum of the steps');
+      }
+      // 9. at most four steps
+      if (steps.length > 4) {
+        miss('more than four steps');
+      }
+    }));
     expect(misses.slice(0, 5)).toEqual([]);
   });
 
@@ -941,17 +1063,16 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     expect(typedDecimal('34,5', 2)).toBe(3450);
   });
 
-  it('works a comma sum out in whole units and as written, both true, ending on the answer', () => {
+  it('works a measure with a comma out from its unit and as written, both true, ending on the answer', () => {
     const misses: string[] = [];
-    // times or shared by 100 or 1000 goes a ten at a time instead (the spec above)
-    ['komma-maal-10', 'kommagetal-keer', 'metriek'].forEach(topic => made(topic).filter(sum => !(/^komma-[23]$/.test(sum.form || '')
-        && sum.num2 >= 100)).forEach(sum => {
+    // a comma number times or shared by 10, 100 or 1000, or times a table, is split or goes a ten at a time (the specs above)
+    made('metriek').forEach(sum => {
       const line = formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation)!;
       const steps = line.split(' → ');
       if (steps.length !== 2 || !steps.every(step => holds(step, 0)) || !line.endsWith(decimal(answer(sum), placesOf(sum.form)))) {
-        misses.push(`${topic}: ${line}`);
+        misses.push(`metriek: ${line}`);
       }
-    }));
+    });
     expect(misses.slice(0, 5)).toEqual([]);
   });
 
