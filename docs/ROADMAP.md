@@ -733,6 +733,17 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 29: Put it on shows it on (2026-12-01).** Whole
+  rounds were played as a child on a phone: groep 5 at 320px in en,
+  groep 3 at 360px in nl, klas 4 at 390px in es, with no errors. A round
+  that levels up says "You unlocked the Cap" and offers "Put it on", but
+  the character on that button was the character as it was: the cap was
+  only a word. Now the button's character already wears what was just won
+  (`tryOn` on the result screen; the kid hero, whose wardrobe it is, as on
+  the progress screen). A pet, a bag or shoes, hardly seen on a 32px head
+  and shoulders, shows as the thing itself (🐱). Tried on, not put on: the
+  character is unchanged until the child chooses. No CSS added (the
+  result screen's is over its warning); first load unchanged.
 - **Questions, run 25: the tables of 6 to 9 worked as groep 5 learns them
   (2026-11-30).** Rounds were played as a child in groep 3, groep 5 and
   klas 2 (the generator's sums at each moment, with their worked lines).

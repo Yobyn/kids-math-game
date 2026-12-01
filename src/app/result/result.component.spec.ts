@@ -12,7 +12,7 @@ import { AuthService } from '../services/auth.service';
 import { AvatarService } from '../services/avatar.service';
 import { Router } from '@angular/router';
 import { ROUND_COMPLETION_XP, xpForRound, xpToReach } from '../levels/level-curve';
-import { NO_ITEM, levelItems } from '../avatar/avatar-model';
+import { NO_ITEM, WARDROBE, levelItems } from '../avatar/avatar-model';
 import { EASED_KEY } from '../levels/in-round-tuner';
 import { RESULT_WINDOW_MS } from './result-state';
 import { SEASONAL_EVENTS } from '../events/seasonal-events';
@@ -557,6 +557,40 @@ describe('ResultComponent naming the reward', () => {
     expect(fixture.nativeElement.querySelector('.see-character.earned')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.see-character').textContent)
       .toContain(component.languageService.translate('put-it-on'));
+  });
+
+  it('shows the character already wearing what was just won, on Put it on (2026-12-01)', () => {
+    // "Je hebt verdiend: Pet" was only words, and the button beside it showed the character as it was
+    SEASONAL_EVENTS.forEach(event => progress.earnEvent(event.id));
+    finishRoundAt(xpToReach(2) - ROUND_COMPLETION_XP, 0);
+
+    const item = component.unlocked[0];
+    expect(item).toBeDefined();
+    const drawn = fixture.nativeElement.querySelector('.see-character app-avatar') as any;
+    expect(drawn).not.toBeNull();
+    expect(drawn.avatar[item.slot]).toBe(item.id);
+    expect(drawn.avatar.family).toBe('kid');
+    // tried on, not put on: the character itself is not changed until the child chooses to
+    expect((component.avatar as any)[item.slot]).not.toBe(item.id);
+  });
+
+  it('shows a pet, a bag or shoes just won as the thing itself on Put it on', () => {
+    SEASONAL_EVENTS.forEach(event => progress.earnEvent(event.id));
+    finishRoundAt(xpToReach(2) - ROUND_COMPLETION_XP, 0);
+    component.unlocked = WARDROBE.filter(item => item.id === 'kitten');
+    fixture.detectChanges();
+
+    const door = fixture.nativeElement.querySelector('.see-character') as HTMLElement;
+    expect(door.textContent).toContain('🐱');
+    expect(door.querySelector('app-avatar')).toBeNull();
+  });
+
+  it('shows the character as it is on a round that handed nothing over', () => {
+    SEASONAL_EVENTS.forEach(event => progress.earnEvent(event.id));
+    finishRoundAt(xpToReach(3), 50);
+
+    const drawn = fixture.nativeElement.querySelector('.see-character app-avatar') as any;
+    expect(drawn.avatar).toBe(component.avatar);
   });
 
   it('is quieter on a round that handed nothing over', () => {
