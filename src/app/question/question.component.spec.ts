@@ -3273,7 +3273,7 @@ describe('QuestionComponent asking where a number goes on the line (waar hoort 4
     component.checkAnswer();
     fixture.detectChanges();
     expect(component.feedback).toContain('70');
-    expect(component.workedLine).toBe('100 − 3 × 10 = 70');
+    expect(component.workedLine).toBe('100 − 10 − 10 − 10 = 70');
     expect(drawn()!.chosen).toBe(7);
     // and the child's own arrow stays on the line, pale, where it was put (2026-11-26)
     expect(drawn()!.missed).toBe(8);
@@ -3415,8 +3415,8 @@ describe('QuestionComponent asking at a number line (de getallenlijn, Yobyn 2026
     component.checkAnswer();
     expect(component.answerWasCorrect).toBeFalse();
     expect(component.feedback).toContain('70');
-    // Back from the 100 at the end: three tens
-    expect(component.workedLine).toBe('100 \u2212 3 × 10 = 70');
+    // Back from the 100 at the end: three jumps of ten, no × (2026-12-02)
+    expect(component.workedLine).toBe('100 \u2212 10 \u2212 10 \u2212 10 = 70');
   });
 
   it('takes tenths with the decimal sign, as 3,7 in Dutch', () => {
@@ -3438,6 +3438,19 @@ describe('QuestionComponent asking at a number line (de getallenlijn, Yobyn 2026
     component.checkAnswer();
     expect(component.answerWasCorrect).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('Which number goes at the arrow?');
+  });
+
+  it('works the tenths out with a point in English, as the answer above it is written (2026-12-02)', () => {
+    build('4', 'en');
+    ask('getallenlijn-tiende', 30, 7);
+    component.userAnswer = '3.9';
+    component.checkAnswer();
+    component.userAnswer = '3.8';
+    component.checkAnswer();
+    fixture.detectChanges();
+    expect(component.feedback).toContain('3.7');
+    expect(component.workedLine).toBe('4 \u2212 0.1 \u2212 0.1 \u2212 0.1 = 3.7');
+    expect(fixture.nativeElement.textContent).toContain('4 \u2212 0.1 \u2212 0.1 \u2212 0.1 = 3.7');
   });
 
   it('gives klas 1 the minus key for the line below nought, and takes −6', () => {

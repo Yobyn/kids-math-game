@@ -1260,8 +1260,10 @@ function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
       const [fives, ones] = [Math.floor(num2 / 5), num2 % 5];
       return `${fives} × 5${ones ? ` + ${ones}` : ''} = ${num2} → ${clockTime(num1, num2)}`;
     }
-    // From the nearest mark with a number on it, a step at a time: 40 + 7 = 47 on a line from 40 to 50,
-    // 50 + 2 × 10 = 70 from the middle of 0 to 100, 4 − 3 × 0,1 = 3,7 back from the 4
+    // From the nearest mark with a number on it: 50 − 3 = 47 on a line of ones from 40 to 50. Past ones,
+    // a jump a streepje, as the workbook draws the arcs (2026-12-02): 100 − 10 − 10 − 10 = 70, true read
+    // left to right; "100 − 3 × 10" read so is 970, with a × groep 3 has not learnt. In the card's own
+    // decimal sign: 4 − 0.1 − 0.1 − 0.1 = 3.7 in English
     case 'getallenlijn-20':
     case 'getallenlijn-1':
     case 'getallenlijn-10':
@@ -1279,10 +1281,10 @@ function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
       const line = numberLine(form, num1, num2);
       const from = line.labelled.reduce((best, mark) => Math.abs(mark - line.arrow) < Math.abs(best - line.arrow) ? mark : best);
       const count = Math.abs(line.arrow - from);
-      const stepText = line.places ? decimal(line.step, line.places) : grouped(line.step);
-      const jumps = line.step === 1 && !line.places ? String(count) : count === 1 ? stepText : `${count} × ${stepText}`;
-      return `${lineValue(line, markValue(line, from))} ${line.arrow > from ? '+' : '\u2212'} ${jumps} = `
-        + lineValue(line, markValue(line, line.arrow));
+      const jump = ` ${line.arrow > from ? '+' : '\u2212'} `;
+      const stepText = line.places ? decimal(line.step, line.places, point) : grouped(line.step);
+      const jumps = line.step === 1 && !line.places ? String(count) : Array(count).fill(stepText).join(jump);
+      return `${lineValue(line, markValue(line, from), point)}${jump}${jumps} = ${lineValue(line, markValue(line, line.arrow), point)}`;
     }
     // 9:45 to 11:20: up to the whole hour, then on from it
     case 'tijdsduur': {
