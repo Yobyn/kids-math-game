@@ -733,6 +733,30 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 30: what was won, shown where it is said
+  (2026-12-02).** Whole rounds were played as a child on a phone, six
+  from groep 3 to klas 3 at 320, 360 and 390px in nl, en and es, with no
+  errors. A round that levels up said "Je hebt
+  verdiend: Pet" in words only, and a child of six who cannot yet read
+  "verdiend" did not know what they had won. Now each line of the
+  level-up note has a sticker on the left: the kid hero wearing the
+  thing (a top on the whole character), or a pet, a bag or shoes as the
+  thing itself (🐱), in a 48px ring of its own colour on
+  `--surface-read`, hidden from a screen reader. It is the same picture
+  as its tile on the progress screen: both, and "Put it on", now draw it
+  with `heroWearing` (avatar/item-icons.ts). The name is in bold, and the
+  sentence is unchanged in every language. A spec holds the cap on the
+  kid hero, a pet by itself, the sentence in en, nl and es, and the
+  longest names ("Camiseta de estrella", "Zapatillas con luz") beside an
+  unsqueezed ring at 320px. result.component.css was over its warning,
+  so the new rules are paid for by sharing what the two ways on, and the
+  two prize notes, repeated, and by one reduced-motion block: compiled
+  4.47 kB → 4.42 kB, with the screen pixel for pixel as before on a
+  round that does not level up. First load unchanged. Seen and left for
+  a later run: after two misses the dimmed keypad pushes the worked line
+  below the fold at 320px; cents written "c" in nl and es (for the
+  learning designer); a word alone on its last line at 320px; and the
+  keypad's and character's screen-reader labels in English.
 - **Questions, run 26: a comma number times a table, and times or
   shared by 10, split into its places (2026-12-01).** Sums were drawn at
   eight moments from groep 4 to klas 3, with the line each shows after
