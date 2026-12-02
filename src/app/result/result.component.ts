@@ -17,7 +17,7 @@ import { EASED_KEY } from '../levels/in-round-tuner';
 import { RESULT_VERSION, SavedResult, isShowable } from './result-state';
 import { StarCount, Tile, praiseFor, revealTimeline, roundTiles, starsFor } from './round-card';
 import { ITEM_WORDS } from '../avatar/item-words';
-import { itemIcon } from '../avatar/item-icons';
+import { heroWearing, itemIcon } from '../avatar/item-icons';
 import { PLAY_WORDS } from '../question/play-words';
 
 /**
@@ -333,6 +333,16 @@ export class ResultComponent implements OnInit, OnDestroy {
     return this.languageService.translate(('item-' + item.id) as TranslationKeys);
   }
 
+  /** A thing won on its sticker in the level-up note, as its tile on the progress screen shows it. */
+  wearing(item: WardrobeItem): Avatar {
+    return heroWearing(this.avatar, item);
+  }
+
+  /** A pet, a bag or shoes on its sticker: the thing itself (item-icons.ts); '' for what is worn. */
+  icon(item: WardrobeItem): string {
+    return itemIcon(item);
+  }
+
   /**
    * Finishing a round while an event is on earns its item. Nothing is timed
    * at the child and nothing is taken away later: the event returns next
@@ -432,7 +442,7 @@ export class ResultComponent implements OnInit, OnDestroy {
    */
   get tryOn(): Avatar {
     const item = this.newThing;
-    return item && !itemIcon(item) ? { ...this.avatar, family: 'kid', [item.slot]: item.id } as Avatar : this.avatar;
+    return item && !itemIcon(item) ? heroWearing(this.avatar, item) : this.avatar;
   }
 
   /** A pet, a bag or shoes is hardly seen on a 32px head and shoulders: the thing itself instead. */

@@ -13,6 +13,7 @@ import { AvatarService } from '../services/avatar.service';
 import { Router } from '@angular/router';
 import { ROUND_COMPLETION_XP, xpForRound, xpToReach } from '../levels/level-curve';
 import { NO_ITEM, WARDROBE, levelItems } from '../avatar/avatar-model';
+import { heroWearing } from '../avatar/item-icons';
 import { EASED_KEY } from '../levels/in-round-tuner';
 import { RESULT_WINDOW_MS } from './result-state';
 import { SEASONAL_EVENTS } from '../events/seasonal-events';
@@ -646,6 +647,114 @@ describe('ResultComponent naming the reward', () => {
 
     expect(component.leveledUp).toBe(false);
     expect(component.unlocked).toEqual([]);
+  });
+
+  // "Je hebt verdiend: Pet" was only words, out of sight on a small phone, and a
+  // child of six who cannot read "verdiend" did not know what they had won. Each
+  // thing now shows beside its words, as its tile shows it on the progress screen
+  // (2026-12-02).
+  describe('the sticker of what was won', () => {
+    const won = (id: string) => WARDROBE.find(item => item.id === id)!;
+    const lines = () => Array.from(fixture.nativeElement.querySelectorAll('.level-up .unlocked')) as HTMLElement[];
+    const said = (el: Element) => (el.textContent || '').replace(/\s+/g, ' ').trim();
+
+    it('shows the kid hero wearing the cap, in a 48px ring of its colour, left of the words', () => {
+      finishRoundAt(0, 100);
+      const cap = won('cap');
+      expect(component.unlocked).toEqual([cap]);
+
+      const line = lines()[0];
+      const sticker = line.querySelector('.sticker') as HTMLElement;
+      expect(sticker).not.toBeNull();
+      const drawn = sticker.querySelector('app-avatar') as any;
+      expect(drawn).not.toBeNull();
+      expect(drawn.avatar).toEqual(heroWearing(component.avatar, cap));
+      expect(drawn.avatar.family).toBe('kid');
+      expect(drawn.avatar.hat).toBe('cap');
+      expect(drawn.size).toBe(44);
+      expect(drawn.getAttribute('look')).toBe('flat');
+      expect(drawn.framing).toBe('portrait');
+
+      const ring = document.createElement('i');
+      ring.style.borderColor = cap.colour;
+      expect(sticker.style.borderColor).toBe(ring.style.borderColor);
+      // 48px inside its ring, as the tile's picture on the progress screen
+      expect(sticker.clientWidth).toBe(48);
+      expect(sticker.clientHeight).toBe(48);
+      const box = sticker.getBoundingClientRect();
+      expect(box.height).toBe(box.width);
+      const words = line.querySelector('b')!.parentElement!.getBoundingClientRect();
+      expect(box.right).toBeLessThanOrEqual(words.left);
+    });
+
+    it('shows a top on the whole character, as its progress tile does', () => {
+      SEASONAL_EVENTS.forEach(event => progress.earnEvent(event.id));
+      finishRoundAt(0, 100);
+      component.unlocked = [won('star-tee')];
+      fixture.detectChanges();
+
+      const drawn = lines()[0].querySelector('.sticker app-avatar') as any;
+      expect(drawn.avatar).toEqual(heroWearing(component.avatar, won('star-tee')));
+      expect(drawn.framing).toBe('full');
+    });
+
+    it('shows a pet as the thing itself, with no character', () => {
+      SEASONAL_EVENTS.forEach(event => progress.earnEvent(event.id));
+      finishRoundAt(0, 100);
+      component.unlocked = [won('kitten')];
+      fixture.detectChanges();
+
+      const sticker = lines()[0].querySelector('.sticker') as HTMLElement;
+      expect(sticker.textContent!.trim()).toBe('🐱');
+      expect(sticker.querySelector('app-avatar')).toBeNull();
+    });
+
+    ['en', 'nl', 'es'].forEach(lang => {
+      it(`says the same sentence in ${lang}, the name in bold and the picture hidden from a screen reader`, () => {
+        TestBed.inject(LanguageService).setLanguage(lang as any);
+        finishRoundAt(0, 100);
+        const translate = component.languageService.translate.bind(component.languageService);
+
+        const line = lines()[0];
+        expect(said(line)).toBe(translate('unlocked') + ' ' + translate('item-cap'));
+        expect(said(line.querySelector('b')!)).toBe(translate('item-cap'));
+        expect(line.querySelector('.sticker')!.getAttribute('aria-hidden')).toBe('true');
+      });
+    });
+
+    it('keeps the longest names beside a round sticker on a 320px phone', () => {
+      // Whatever the font: the words wrap, the ring is never squeezed and nothing sticks out
+      TestBed.inject(LanguageService).setLanguage('es');
+      SEASONAL_EVENTS.forEach(event => progress.earnEvent(event.id));
+      finishRoundAt(0, 100);
+      component.unlocked = [won('star-tee'), won('light-up')];
+      fixture.nativeElement.style.display = 'block';
+      fixture.nativeElement.style.width = '320px';
+      fixture.detectChanges();
+
+      const note = fixture.nativeElement.querySelector('.level-up') as HTMLElement;
+      expect(lines().length).toBe(2);
+      lines().forEach(line => {
+        const sticker = line.querySelector('.sticker') as HTMLElement;
+        expect(sticker.clientWidth).toBe(48);
+        expect(sticker.clientHeight).toBe(48);
+        expect(sticker.getBoundingClientRect().height).toBe(sticker.getBoundingClientRect().width);
+        expect(sticker.getBoundingClientRect().right)
+          .toBeLessThanOrEqual(line.querySelector('b')!.parentElement!.getBoundingClientRect().left);
+        expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+        expect(line.querySelector('b')!.getBoundingClientRect().right)
+          .toBeLessThanOrEqual(note.getBoundingClientRect().right);
+      });
+      expect(note.scrollWidth).toBeLessThanOrEqual(note.clientWidth);
+    });
+
+    it('puts no sticker on a round that does not level up', () => {
+      SEASONAL_EVENTS.forEach(event => progress.earnEvent(event.id));
+      finishRoundAt(xpToReach(3), 50);
+
+      expect(component.leveledUp).toBe(false);
+      expect(fixture.nativeElement.querySelector('.sticker')).toBeNull();
+    });
   });
 });
 

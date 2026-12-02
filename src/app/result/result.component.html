@@ -65,8 +65,17 @@
 
     <div class="level-up" *ngIf="leveledUp">
       <div>⭐ {{ languageService.translate('level-up') }}</div>
+      <!-- What was won, beside its words: the same picture as its tile on the progress screen, so a
+           child who cannot read "verdiend" yet still sees the cap (2026-12-02) -->
       <div class="unlocked" *ngFor="let item of unlocked">
-        {{ languageService.translate('unlocked') }} {{ itemName(item) }}
+        <span class="sticker" [style.border-color]="item.colour" aria-hidden="true">
+          <ng-container *ngIf="icon(item); else worn">{{ icon(item) }}</ng-container>
+          <ng-template #worn>
+            <app-avatar [avatar]="wearing(item)" [size]="44" [framing]="item.slot === 'top' ? 'full' : 'portrait'"
+                        look="flat"></app-avatar>
+          </ng-template>
+        </span>
+        <span>{{ languageService.translate('unlocked') }} <b>{{ itemName(item) }}</b></span>
       </div>
     </div>
 

@@ -1,5 +1,5 @@
-import { NO_ITEM, WARDROBE, findItem } from './avatar-model';
-import { ICON_SLOTS, ITEM_ICONS, itemIcon } from './item-icons';
+import { Avatar, NO_ITEM, WARDROBE, defaultAvatar, findItem } from './avatar-model';
+import { ICON_SLOTS, ITEM_ICONS, heroWearing, itemIcon } from './item-icons';
 
 describe('item icons', () => {
   it('gives every pet, everything for the back and every pair of shoes an icon of its own', () => {
@@ -16,5 +16,15 @@ describe('item icons', () => {
     expect(itemIcon(findItem('hat', 'crown'))).toBe('');
     expect(itemIcon(findItem('top', 'hoodie'))).toBe('');
     expect(itemIcon(undefined)).toBe('');
+  });
+
+  it('puts a thing won on the kid hero with the face of the child, and leaves the character itself as it is', () => {
+    const child: Avatar = { ...defaultAvatar(), family: 'robot' };
+    const worn = heroWearing(child, findItem('hat', 'cap')!);
+    expect(worn.family).toBe('kid');
+    expect(worn.hat).toBe('cap');
+    expect(worn.skin).toBe(child.skin);
+    expect(child.family).toBe('robot');
+    expect(child.hat).not.toBe('cap');
   });
 });

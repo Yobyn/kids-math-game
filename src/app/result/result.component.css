@@ -3,8 +3,7 @@
   margin: 1rem auto;
   padding: 1rem 1.25rem 2rem;
   text-align: center;
-  /* Transparent, so the field's full surge for a finished round shows */
-  background: transparent;
+  /* No background of its own, so the field's full surge for a finished round shows */
 }
 
 /* The child's own character in the ring, the stars arcing over it */
@@ -134,13 +133,6 @@
   font-weight: 700;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .star,
-  .tile {
-    transition: none;
-  }
-}
-
 .play-again {
   min-height: 52px;
   padding: 0.9rem 2.5rem;
@@ -267,55 +259,69 @@
   text-align: right;
 }
 
-/* Only on the round that actually crossed a level — a banner every time would
-   make the crossing mean nothing. */
-.level-up {
+/* The two notes of what a round handed over share one box; centred by the container */
+.level-up,
+.event-earned {
   margin-top: 1rem;
   padding: 0.75rem;
   border-radius: 8px;
+  font-weight: 700;
+}
+
+/* Only on the round that actually crossed a level — a banner every time would
+   make the crossing mean nothing. */
+.level-up {
   border-left: 4px solid var(--accent-magenta);
   background: rgba(214, 51, 235, 0.16);
   color: var(--accent-magenta-text);
-  font-weight: 700;
-  text-align: center;
 }
 
+/* Every transition on the screen in one block, after the last of them so it wins */
 @media (prefers-reduced-motion: reduce) {
+  .star,
+  .tile,
   .level-fill {
     transition: none;
   }
 }
 
+/* Each thing won with its sticker on the left, the words wrapping beside it (2026-12-02) */
 .level-up .unlocked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
   margin-top: 0.35rem;
   font-size: 0.95rem;
   font-weight: 600;
+  text-align: left;
+}
+
+/* As the thing's tile on the progress screen: on the child, in a ring of its own colour */
+.sticker {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 2px solid;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface-read);
+  font-size: 1.6rem;
 }
 
 /* Earned by being here while the event was on. Shown once, on the round that
    earned it — not on every round for the rest of the event. */
 .event-earned {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  border-radius: 8px;
   border-left: 4px solid var(--good);
   background: rgba(29, 111, 64, 0.2);
   color: var(--good-on-dark);
-  font-weight: 700;
-  text-align: center;
 }
 
 .see-progress {
   display: block;
-  margin: 0.75rem auto 0;
-  min-height: 48px;
   padding: 0.6rem 1.5rem;
-  border-radius: 8px;
-  border: 2px solid var(--accent-blue);
-  background: transparent;
-  color: #f1f0ff;
-  font-size: 1rem;
-  cursor: pointer;
 }
 
 /* The way to the character. Sits with the other two things a child can do
@@ -326,22 +332,22 @@
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
+  padding: 0.5rem 1.25rem;
+}
+
+/* The two ways on share a width, so they stack as a pair instead of two
+   buttons sized by however long their words are in this language; and a look. */
+.see-progress,
+.see-character {
+  min-width: min(100%, 15rem);
   margin: 0.75rem auto 0;
   min-height: 48px;
-  padding: 0.5rem 1.25rem;
   border-radius: 8px;
   border: 2px solid var(--accent-blue);
   background: transparent;
   color: #f1f0ff;
   font-size: 1rem;
   cursor: pointer;
-}
-
-/* The two ways on share a width, so they stack as a pair instead of two
-   buttons sized by however long their words are in this language. */
-.see-progress,
-.see-character {
-  min-width: min(100%, 15rem);
 }
 
 .see-character.earned {
