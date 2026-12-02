@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CURRICULUM, Moment, Random, TOPICS } from '../teaching/school/groep';
 import { formWorkedStep, lineFormOf, lineValue, markValue, numberLine, sumLayout } from '../teaching/school/written-form';
 import { LINE_PLACE_SHARE } from '../teaching/school/groep';
-import { NUMBER_LINE_FORMS, NUMBER_LINE_PLACE_FORMS, NumberLineForm, placesOf, readForm } from './sum-form';
+import { NUMBER_LINE_FORMS, NUMBER_LINE_PLACE_FORMS, NumberLineForm, NumberLinePlaceForm, placesOf, readForm } from './sum-form';
 import { NumberLineComponent } from './number-line.component';
 
 function seeded(seed: number): Random {
@@ -134,12 +134,12 @@ describe('de getallenlijn (Yobyn, 2026-11-23)', () => {
     expect(formWorkedStep('getallenlijn-1', 40, 5)).toBe('40 + 5 = 45');
     expect(formWorkedStep('getallenlijn-20', 0, 13)).toBe('10 + 3 = 13');
     expect(formWorkedStep('getallenlijn-20', 0, 18)).toBe('20 − 2 = 18');
-    expect(formWorkedStep('getallenlijn-10', 0, 30)).toBe('0 + 3 × 10 = 30');
+    expect(formWorkedStep('getallenlijn-10', 0, 30)).toBe('0 + 10 + 10 + 10 = 30');
     expect(formWorkedStep('getallenlijn-10', 0, 90)).toBe('100 − 10 = 90');
-    expect(formWorkedStep('getallenlijn-100', 0, 200)).toBe('0 + 2 × 100 = 200');
-    expect(formWorkedStep('getallenlijn-1000', 0, 8000)).toBe('10 000 − 2 × 1000 = 8000');
-    expect(formWorkedStep('getallenlijn-tiende', 30, 7)).toBe('4 − 3 × 0,1 = 3,7');
-    expect(formWorkedStep('getallenlijn-tiende', 0, 2)).toBe('0 + 2 × 0,1 = 0,2');
+    expect(formWorkedStep('getallenlijn-100', 0, 200)).toBe('0 + 100 + 100 = 200');
+    expect(formWorkedStep('getallenlijn-1000', 0, 8000)).toBe('10 000 − 1000 − 1000 = 8000');
+    expect(formWorkedStep('getallenlijn-tiende', 30, 7)).toBe('4 − 0,1 − 0,1 − 0,1 = 3,7');
+    expect(formWorkedStep('getallenlijn-tiende', 0, 2)).toBe('0 + 0,1 + 0,1 = 0,2');
     expect(formWorkedStep('getallenlijn-negatief', -10, 4)).toBe('−10 + 4 = −6');
     expect(formWorkedStep('getallenlijn-negatief', -10, 7)).toBe('0 − 3 = −3');
     expect(formWorkedStep('getallenlijn-negatief', -10, 16)).toBe('10 − 4 = 6');
@@ -150,9 +150,92 @@ describe('de getallenlijn (Yobyn, 2026-11-23)', () => {
       expect(line.endsWith(`= ${answer}`)).withContext(line).toBeTrue();
       // Never more than half the line's steps from a number on it
       const steps = numberLine(sum.form as NumberLineForm, sum.num1, sum.num2);
-      const times = / (\d+) × /.exec(line);
-      const count = times ? Number(times[1]) : steps.step === 1 && !steps.places ? Number(/ [+−] (\d+) = /.exec(line)![1]) : 1;
+      const count = steps.step === 1 && !steps.places ? Number(/ [+−] (\d+) = /.exec(line)![1]) : line.split(/ [+−] /).length - 1;
       expect(count).withContext(line).toBeLessThanOrEqual(5);
+    }));
+  });
+
+  // "100 − 3 × 10 = 70" read left to right is 970, with a × groep 3 has not learnt, and in English it
+  // wrote 3,7 under "The answer is 3.7". Now the jumps along the line, one streepje each (2026-12-02)
+  it('works a line of tens, hundreds, thousands or tenths as the jumps along it, in the card\'s own decimal sign', () => {
+    const examples: [string, number, number, string, string][] = [
+      ['getallenlijn-10', 0, 70, ',', '100 − 10 − 10 − 10 = 70'],
+      ['getallenlijn-10', 0, 20, ',', '0 + 10 + 10 = 20'],
+      ['getallenlijn-10', 0, 90, ',', '100 − 10 = 90'],
+      ['getallenlijn-10', 300, 70, ',', '400 − 10 − 10 − 10 = 370'],
+      ['getallenlijn-100', 0, 400, ',', '0 + 100 + 100 + 100 + 100 = 400'],
+      ['getallenlijn-1000', 0, 8000, ',', '10 000 − 1000 − 1000 = 8000'],
+      ['getallenlijn-100', 9000, 600, ',', '10 000 − 100 − 100 − 100 − 100 = 9600'],
+      ['getallenlijn-1000', 0, 5000, ',', '0 + 1000 + 1000 + 1000 + 1000 + 1000 = 5000'],
+      ['getallenlijn-tiende', 30, 7, ',', '4 − 0,1 − 0,1 − 0,1 = 3,7'],
+      ['getallenlijn-tiende', 30, 7, '.', '4 − 0.1 − 0.1 − 0.1 = 3.7'],
+      ['getallenlijn-tiende', 0, 2, '.', '0 + 0.1 + 0.1 = 0.2'],
+      ['getallenlijn-tiende', 40, 5, ',', '4 + 0,1 + 0,1 + 0,1 + 0,1 + 0,1 = 4,5'],
+      ['getallenlijn-zet-tiende', 30, 7, ',', '4 − 0,1 − 0,1 − 0,1 = 3,7'],
+      ['getallenlijn-1', 40, 7, ',', '50 − 3 = 47'],
+      ['getallenlijn-negatief', -10, 7, ',', '0 − 3 = −3']
+    ];
+    examples.forEach(([form, num1, num2, point, worked]) =>
+      expect(formWorkedStep(form as NumberLineForm, num1, num2, '+', point)).withContext(`${form} ${num1} ${num2} ${point}`).toBe(worked));
+  });
+
+  it('holds every line of every topic true as read left to right, a jump a streepje, with no × (2026-12-02)', () => {
+    const marks = (from: number, to: number, by = 1) => Array.from({ length: (to - from) / by + 1 }, (_, i) => from + i * by);
+    const ofTwenty = marks(1, 19).filter(mark => mark !== 10);
+    const sums = (form: NumberLineForm, froms: number[], alongs: number[]) =>
+      froms.reduce((all, from) => all.concat(alongs.map(along => [form, from, along])), [] as [NumberLineForm, number, number][]);
+    // Every sum the topics can make, read: the left end and how far along the arrow is
+    const every = [
+      ...sums('getallenlijn-20', [0], ofTwenty),
+      ...sums('getallenlijn-10', marks(0, 900, 100), marks(10, 90, 10)),
+      ...sums('getallenlijn-1', marks(10, 90, 10), marks(1, 9)),
+      ...sums('getallenlijn-100', marks(0, 9000, 1000), marks(100, 900, 100)),
+      ...sums('getallenlijn-1000', [0], marks(1000, 9000, 1000)),
+      ...sums('getallenlijn-tiende', marks(0, 90, 10), marks(1, 9)),
+      ...sums('getallenlijn-negatief', [-10], ofTwenty)
+    ];
+    // ... and nothing a topic makes is left out
+    const listed = new Set(every.map(([form, num1, num2]) => `${form} ${num1} ${num2}`));
+    TOPIC_NAMES.forEach(topic => made(topic, 400).forEach(sum =>
+      expect(listed.has(`${lineFormOf(sum.form as NumberLineForm)} ${sum.num1} ${sum.num2}`)).withContext(`${sum.form} ${sum.num1} ${sum.num2}`).toBeTrue()));
+    // A number as the line writes it, back to a whole number of the line's units: 3,7 or 3.7 is 37 tenths
+    const read = (text: string, places: number) =>
+      Math.round(Number(text.replace('−', '-').replace(/ /g, '').replace(',', '.')) * 10 ** places);
+
+    ['.', ','].forEach(point => every.forEach(([form, num1, num2]) => {
+      const line = numberLine(form, num1, num2);
+      const worked = formWorkedStep(form, num1, num2, '+', point)!;
+      const context = `${form} ${num1} ${num2} ${point}: ${worked}`;
+      // One step, no ×, no sharing
+      expect(worked).withContext(context).not.toMatch(/[×:÷]| → /);
+      expect(worked.split('=').length).withContext(context).toBe(2);
+      // The answer as the card writes it, from the nearest number on the line (a tie to the left)
+      const [sum, value] = worked.split(' = ');
+      expect(value).withContext(context).toBe(lineValue(line, num1 + num2, point));
+      const nearest = line.labelled.reduce((best, mark) => Math.abs(mark - line.arrow) < Math.abs(best - line.arrow) ? mark : best);
+      const [start, ...jumps] = sum.split(/ (?=[+−] )/);
+      expect(start).withContext(context).toBe(lineValue(line, markValue(line, nearest), point));
+      const count = Math.abs(line.arrow - nearest);
+      const sign = line.arrow > nearest ? '+' : '−';
+      if (line.step === 1 && !line.places) {
+        // A line of ones counts on or back in ones, as before
+        expect(worked).withContext(context).toBe(`${start} ${sign} ${count} = ${value}`);
+      } else {
+        // A jump of one streepje each, all the same way, as the line writes its step
+        const stepText = line.places ? `0${point}1` : String(line.step);
+        expect(jumps).withContext(context).toEqual(Array(count).fill(`${sign} ${stepText}`));
+        expect(count).withContext(context).toBeGreaterThanOrEqual(1);
+        expect(count).withContext(context).toBeLessThanOrEqual(5);
+      }
+      // True as read left to right
+      const total = jumps.reduce((so, jump) => so + (jump[0] === '+' ? 1 : -1) * read(jump.slice(2), line.places), read(start, line.places));
+      expect(total).withContext(context).toBe(read(value, line.places));
+      // Only the card's own decimal sign, a real minus, and 10 000 grouped as the line writes it
+      expect(worked).withContext(context).not.toMatch(point === '.' ? /\d,\d/ : /\d\.\d/);
+      expect(worked).withContext(context).not.toMatch(/-|\d{5}/);
+      // The arrow put on the line is worked as the line read
+      expect(formWorkedStep(form.replace('getallenlijn-', 'getallenlijn-zet-') as NumberLinePlaceForm, num1, num2, '+', point))
+        .withContext(context).toBe(worked);
     }));
   });
 
@@ -268,7 +351,7 @@ describe('de getallenlijn the other way round: waar hoort 47? (Yobyn, 2026-11-25
     expect(placesOf('getallenlijn-zet-tiende')).toBe(1);
     expect(sumLayout({ num1: 40, num2: 7, sign: '+', form: 'getallenlijn-zet-1' }, {} as any)).toEqual({ before: [], after: [] });
     expect(formWorkedStep('getallenlijn-zet-1', 40, 7)).toBe('50 − 3 = 47');
-    expect(formWorkedStep('getallenlijn-zet-tiende', 30, 7)).toBe('4 − 3 × 0,1 = 3,7');
+    expect(formWorkedStep('getallenlijn-zet-tiende', 30, 7)).toBe('4 − 0,1 − 0,1 − 0,1 = 3,7');
   });
 
   describe('the line to put the arrow on', () => {

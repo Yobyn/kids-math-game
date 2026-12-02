@@ -391,7 +391,9 @@ its groep:
    10 000 and tenths (typed with the comma) in groep 6; −10 to 10 with
    klas 1's negative numbers (groep 3 to 8 never need the minus key).
    After two tries the worked line counts from the nearest number on the
-   line: "50 − 3 = 47", "100 − 3 × 10 = 70", "4 − 3 × 0,1 = 3,7".
+   line: "50 − 3 = 47" in ones; past ones a jump a streepje, read left to
+   right with no × (2026-12-02): "100 − 10 − 10 − 10 = 70", "4 − 0,1 −
+   0,1 − 0,1 = 3,7" (3.7 with a point in English).
    Since 2026-11-25 (Yobyn: "can that be a game") half the lines are the
    other way round: "Waar hoort 47?". The line has no arrow; the child taps
    it, or drags along it, and the arrow snaps to the nearest mark (the

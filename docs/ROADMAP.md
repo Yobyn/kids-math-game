@@ -733,6 +733,36 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 27: the number line worked as the jumps along it
+  (2026-12-02).** Sums were drawn at nine moments from groep 3 to klas 1,
+  with the line each shows after two tries, and four questions looked at
+  on a 320px phone. After two misses on a line of tens, hundreds,
+  thousands or tenths the line was "100 − 3 × 10 = 70": read left to
+  right, as every child does before klas 1, that is 970, with a × groep 3
+  has not learnt (tables start at groep 4) and a comma number times a
+  whole one groep 6 has not met. In English the tenths line wrote "4 − 3 ×
+  0,1 = 3,7" under "The answer is 3.7". Now (written-form.ts, the
+  `getallenlijn-*` case of `dutchWorkedStep`) the line is the jumps from
+  the nearest number on the line, one streepje each, as the workbook draws
+  the arcs:
+  - "100 − 10 − 10 − 10 = 70", "0 + 100 + 100 = 200", "10 000 − 1000 −
+    1000 = 8000";
+  - "4 − 0,1 − 0,1 − 0,1 = 3,7", and "4 − 0.1 − 0.1 − 0.1 = 3.7" in
+    English, in the card's own decimal sign;
+  - a line of ones unchanged: "50 − 3 = 47", "0 − 3 = −3".
+
+  The arrow put on the line gives the line its read form gives. At most
+  five jumps ("0 + 1000 + 1000 + 1000 + 1000 + 1000 = 5000"), two lines at
+  320px. A spec holds every sum every number-line topic makes, with a
+  comma and a point: one step with no × or :, true read left to right,
+  from the nearest number on the line, ending on the answer as the card
+  writes it, each jump the line's step and all one way, one to five of
+  them, a line of ones as before, only the card's decimal sign, and the
+  same line for the arrow put on it. The grown-ups' plan shows the new
+  line too. No first-load change. Seen and left for a later run: the
+  clock's "6 × 5 = 30 → 1:30" in groep 3 and "0 × 5 + 4 = 4", groep 6's
+  "17 + 18 = 35 → 1,7 + 1,8 = 3,5", rounding to one decimal dropping the
+  nought, and the area line that repeats the question.
 - **Look and feel, run 30: what was won, shown where it is said
   (2026-12-02).** Whole rounds were played as a child on a phone, six
   from groep 3 to klas 3 at 320, 360 and 390px in nl, en and es, with no
