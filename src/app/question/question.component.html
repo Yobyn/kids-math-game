@@ -123,6 +123,7 @@
     </div>
 
     <app-keypad *ngIf="useKeypad && !handsOn"
+                [class.aside]="answerGiven"
                 [disabled]="showOkButton"
                 [decimal]="needsDecimalKey"
                 [minus]="needsMinusKey"

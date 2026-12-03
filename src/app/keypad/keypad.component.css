@@ -80,3 +80,36 @@
   font-size: 2.8rem;
   line-height: 1;
 }
+
+/* The answer given after two misses: the keys can do nothing more, so they
+   step aside (2026-12-03). Hidden, so no finger and no screen reader finds
+   them. Upright, the room they keep is the answer's; beside the sum (a
+   phone on its side, a large tablet) they are a grid item and keep their
+   column, as the answer already sits by the sum there. */
+:host(.aside) {
+  visibility: hidden;
+}
+
+/* Upright, the answer and the way to it take that room, right under the
+   sum (question.component.css). A float that takes no width: the words lie
+   over it from its top, and Next clears it, so it stands where Check was.
+   A float between two margins sits after the first, the sum's (1rem on a
+   small phone, 2rem on a taller one), so it is pulled up 10px, to where
+   the words start. The 84px under it is
+     72  that was held under the keys for the feedback (4px margin, 60px
+         held open for it, 8px over the buttons),
+   + 10  for that pull up,
+   +  2  half the 4px by which the keys' own 1.25rem outdid a small
+         phone's 1rem under the sum, a margin the float no longer has:
+   Next within 3px of Check on any phone. Taller words push Next down under
+   them, as before. */
+:host-context([data-fit='stack']) :host(.aside) {
+  float: left;
+  width: 100%;
+  margin: -10px -100% 0 0;
+  padding-bottom: 84px;
+}
+
+:host-context([data-fit='stack']) :host(.aside) .keypad {
+  margin-top: 0;
+}

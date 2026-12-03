@@ -733,6 +733,43 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 31: the keypad steps aside for the answer
+  (2026-12-03).** Whole rounds were played as a child on a phone, six
+  from groep 3 to klas 4 at 320, 360 and 390px in nl, en and es, with no
+  errors. After two misses the worked line explained a picture the child
+  could no longer see: on a 320px phone the page scrolled 92px to bring
+  Next on screen, so "Welk getal hoort bij de pijl?", the line and its
+  arrow went off the top while "100 − 10 − 10 − 10 = 70" stood under 232px
+  of dimmed keys that did nothing more. On every phone those keys split
+  the box with its answer from the way to it. Now, once the answer is
+  given on a keypad question, the keys are hidden (`visibility: hidden`,
+  so no finger and no screen reader finds them) and keep their room, and
+  upright the verdict, the worked line and the easier offer take it, 22px
+  under the sum. Next clears the hidden keys and stands where Check was
+  (within 3px), so the page does not move: at 320px the question, the
+  line, the box, the answer, the way to it and Next are all on the
+  screen. Taller words push Next down under them, and focusNext works as
+  before. The keys are a float that takes no width (keypad.component.css,
+  `:host(.aside)`); a phone on its side and a large tablet hide them and
+  keep their column, as the answer already sits by the sum there. A
+  right answer, a first miss and the questions answered by hand (the
+  arrow put on a line, the clock set, coins put down) are as before. A
+  spec draws the card at 320, 360, 390 and 768px in nl, en and es, for
+  a sum, a money question and a story: keys hidden and out of reach, the
+  answer within 24px of the sum and inside the keys' room, the worked
+  line full width, Next within 4px of Check, and the offer under the
+  words with Next under it. No new words. question.component.css was
+  over its warning, so the new rules are paid for by one 600px block
+  instead of two, shorter selectors with the same reach and a rule
+  shared: compiled 4.78 kB → 4.77 kB, pixel for pixel as before
+  everywhere else. The shorter `.currency` no longer outweighed fit.css's
+  1.75rem for € and c on a phone on its side, a rule there that had
+  never taken; that rule is gone, so they stay 2rem (a spec holds 32px)
+  and the first load goes from 360.38 kB to 360.34 kB. Seen and left for a
+  later run: a word alone on its last line at 320px, the result screen's
+  reward below the fold at 320px, the keypad's and character's
+  screen-reader labels in English, and klas 4's "400 × 1.15" worked
+  through 1% (for the learning designer).
 - **Questions, run 27: the number line worked as the jumps along it
   (2026-12-02).** Sums were drawn at nine moments from groep 3 to klas 1,
   with the line each shows after two tries, and four questions looked at

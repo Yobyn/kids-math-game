@@ -3820,3 +3820,272 @@ describe('QuestionComponent message lines (2026-11-01)', () => {
     expect(getComputedStyle(back).borderTopWidth).toBe('2px');
   });
 });
+
+describe('QuestionComponent stepping the keypad aside for the answer (2026-12-03)', () => {
+  let component: QuestionComponent;
+  let fixture: ComponentFixture<QuestionComponent>;
+
+  function build(language: string, grade = '4') {
+    localStorage.clear();
+    localStorage.setItem('grade', grade);
+    localStorage.setItem('difficulty', 'medium');
+    localStorage.setItem('language', language);
+    fixture = TestBed.createComponent(QuestionComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    // a phone: the keys are on the card, not the phone's own keyboard
+    component.useKeypad = true;
+  }
+
+  function ask(question: AskedQuestion) {
+    component.currentQuestion = question;
+    component.userAnswer = '';
+    component.linePick = null;
+    component.picked = [];
+    component.setTime = { hours: 12, minutes: 0 };
+    component.showOkButton = false;
+    component.wrongAttempts = 0;
+    component.isSecondAttempt = false;
+    component.answerWasCorrect = null;
+    component.workedLine = '';
+    component.feedback = '';
+    fixture.detectChanges();
+  }
+
+  /** Answers with each of these, as typed on the keypad: two of them spend the tries. */
+  function answer(...typed: string[]) {
+    typed.forEach(value => {
+      component.userAnswer = value;
+      component.checkAnswer();
+    });
+    fixture.detectChanges();
+  }
+
+  const rules = () => Array.from(document.styleSheets).map(sheet => {
+    try {
+      return Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+    } catch {
+      return '';
+    }
+  }).join('\n');
+
+  /** The card as it stands, drawn on an upright phone of this size, and what is read off it there. */
+  async function onPhone<T>(width: number, height: number, read: (doc: Document) => T): Promise<T> {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = `width:${width}px;height:${height}px;border:0;position:absolute;left:-3000px;top:0`;
+    document.body.appendChild(frame);
+    try {
+      const doc = frame.contentDocument!;
+      doc.open();
+      doc.write(`<!doctype html><html data-fit="stack"><head><style>${rules()}</style>`
+        + '<style>* { animation: none !important; transition: none !important; }</style></head>'
+        + `<body style="margin:0">${fixture.nativeElement.outerHTML}</body></html>`);
+      doc.close();
+      await new Promise(resolve => setTimeout(resolve, 50));
+      return read(doc);
+    } finally {
+      frame.remove();
+    }
+  }
+
+  const rect = (doc: Document, selector: string) => doc.querySelector(selector)!.getBoundingClientRect();
+  const visibility = (element: Element) => element.ownerDocument.defaultView!.getComputedStyle(element).visibility;
+  const keys = (): HTMLButtonElement[] => Array.from(fixture.nativeElement.querySelectorAll('.keypad .key'));
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      declarations: [QuestionComponent, KeypadComponent, NumberLineComponent, ClockSetComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+  });
+
+  afterEach(() => localStorage.clear());
+
+  it('hides the keypad once the answer is given, so no key is seen or reached by a screen reader', () => {
+    build('nl');
+    ask({ num1: 7, num2: 8, operation: '*' });
+    answer('54', '58');
+    const pad = fixture.nativeElement.querySelector('app-keypad') as HTMLElement;
+    expect(component.answerGiven).toBeTrue();
+    expect(getComputedStyle(pad).visibility).toBe('hidden');
+    expect(keys().length).toBeGreaterThan(0);
+    keys().forEach(key => expect(getComputedStyle(key).visibility).toBe('hidden'));
+    // the way on is still there, and in reach
+    expect(fixture.nativeElement.querySelector('.next-button')).toBeTruthy();
+  });
+
+  it('puts the answer and the way to it in the keypad\'s room, under the sum, with Next where Check was', async () => {
+    const cases: [number, number, string, AskedQuestion][] = [
+      [320, 568, 'nl', { num1: 0, num2: 70, operation: '+', form: 'getallenlijn-10' }],
+      [320, 568, 'es', { num1: 47, num2: 28, operation: '+' }],
+      [360, 780, 'en', { num1: 7, num2: 8, operation: '*' }],
+      // coins counted, the amount typed on the keys, with the c after the box
+      [360, 780, 'nl', {
+        num1: 0, num2: 0, operation: 'money',
+        money: {
+          shape: 'count', prompt: 'money-count', values: {},
+          pile: [50, 20, 5], answer: 75, unit: 'cents', answerCents: 75,
+          worked: '50c + 20c = 70c → 70c + 5c = 75c',
+          answerText: '75c', summary: '50c + 20c + 5c'
+        }
+      }],
+      // a story: its words and picture over the box make the card taller
+      [390, 844, 'en', { num1: 8, num2: 7, operation: '+', story: { id: 'plus-boom', who: 0, other: 1 } }],
+      [390, 844, 'es', { num1: 16, num2: 4, operation: '/', form: 'wortel' }],
+      [768, 1024, 'nl', { num1: 7, num2: 8, operation: '*' }]
+    ];
+    for (const [width, height, language, question] of cases) {
+      const at = `${width} by ${height}, ${language}, ${question.num1} ${question.operation} ${question.num2}`;
+      build(language);
+      ask(question);
+      const check = await onPhone(width, height, doc => rect(doc, '.check-button').top);
+      answer('1', '2');
+      expect(component.answerGiven).withContext(at).toBeTrue();
+      expect(component.workedLine).withContext(at).not.toBe('');
+      await onPhone(width, height, doc => {
+        const pad = doc.querySelector('app-keypad')!;
+        expect(visibility(pad)).withContext(at).toBe('hidden');
+        const [sum, room, told, worked, next] = [rect(doc, '.math-problem'), pad.getBoundingClientRect(),
+          rect(doc, '.feedback-container'), rect(doc, '.worked-step'), rect(doc, '.next-button')];
+        // right under the sum, not a keypad's height below it
+        expect(told.top - sum.bottom).withContext(at).toBeGreaterThanOrEqual(0);
+        expect(told.top - sum.bottom).withContext(at).toBeLessThanOrEqual(24);
+        // in the room the keys had
+        expect(told.top).withContext(at).toBeGreaterThanOrEqual(room.top - 0.5);
+        expect(told.bottom).withContext(at).toBeLessThanOrEqual(room.bottom + 0.5);
+        // the worked line as wide as it was: the hidden keys take none of its width
+        expect(worked.width).withContext(at).toBeGreaterThan(told.width - 1);
+        // the thumb that tapped Check finds Next
+        expect(Math.abs(next.top - check)).withContext(at).toBeLessThanOrEqual(4);
+      });
+      fixture.destroy();
+    }
+  });
+
+  it('lets Next go under the words when they and the easier offer are taller than the room, with nothing over anything', async () => {
+    build('nl', '6');
+    ask({ num1: 725, num2: 534, operation: '-' });
+    const check = await onPhone(320, 568, doc => rect(doc, '.check-button').top);
+    answer('1', '2');
+    // a run of misses asks this; shown here by hand, as it would come
+    component.showEasierOffer = true;
+    fixture.detectChanges();
+    await onPhone(320, 568, doc => {
+      const [sum, told, offer, next] = [rect(doc, '.math-problem'), rect(doc, '.feedback-container'),
+        rect(doc, '.easier-offer'), rect(doc, '.next-button')];
+      expect(told.top - sum.bottom).toBeLessThanOrEqual(24);
+      // the offer straight under the worked line, never on it
+      expect(offer.top).toBeGreaterThanOrEqual(told.bottom);
+      expect(offer.top - told.bottom).toBeLessThanOrEqual(16);
+      // Next under them all, and never above where Check was
+      expect(next.top).toBeGreaterThanOrEqual(offer.bottom);
+      expect(next.top).toBeGreaterThanOrEqual(check - 4);
+    });
+  });
+
+  it('keeps the dimmed keypad under a right answer, the praise under it and Next where Check was, as before', async () => {
+    build('en');
+    ask({ num1: 7, num2: 8, operation: '*' });
+    const before = await onPhone(360, 780, doc => [rect(doc, '.keypad').top, rect(doc, '.check-button').top]);
+    answer('56');
+    expect(component.answerWasCorrect).toBeTrue();
+    const pad = fixture.nativeElement.querySelector('app-keypad') as HTMLElement;
+    expect(getComputedStyle(pad).visibility).toBe('visible');
+    keys().forEach(key => {
+      expect(key.disabled).toBeTrue();
+      expect(Number(getComputedStyle(key).opacity)).toBeLessThan(1);
+    });
+    await onPhone(360, 780, doc => {
+      expect(rect(doc, '.keypad').top).toBe(before[0]);
+      expect(rect(doc, '.feedback-container').top).toBeGreaterThanOrEqual(rect(doc, '.keypad').bottom);
+      expect(rect(doc, '.next-button').top).toBe(before[1]);
+    });
+  });
+
+  it('keeps a keypad that works under a first miss, with its "try again" under it', async () => {
+    build('nl');
+    ask({ num1: 7, num2: 8, operation: '*' });
+    answer('54');
+    expect(component.answerGiven).toBeFalse();
+    const pad = fixture.nativeElement.querySelector('app-keypad') as HTMLElement;
+    expect(getComputedStyle(pad).visibility).toBe('visible');
+    keys().forEach(key => expect(key.disabled).toBeFalse());
+    await onPhone(320, 568, doc => {
+      expect(rect(doc, '.feedback-container').top).toBeGreaterThanOrEqual(rect(doc, '.keypad').bottom);
+    });
+  });
+
+  it('leaves the questions answered by hand as they were: the arrow put on the line, the clock set, the coins put down', () => {
+    build('nl');
+    const settled = (at: string) => {
+      fixture.detectChanges();
+      expect(component.showOkButton).withContext(at).toBeTrue();
+      expect(fixture.nativeElement.querySelector('app-keypad')).withContext(at).toBeNull();
+      const told = getComputedStyle(fixture.nativeElement.querySelector('.feedback-container'));
+      expect([told.marginTop, told.position, told.top]).withContext(at).toEqual(['4px', 'static', 'auto']);
+      Array.from((fixture.nativeElement.querySelector('.question-box') as HTMLElement).children)
+        .forEach(child => expect(getComputedStyle(child).cssFloat).withContext(at).toBe('none'));
+    };
+
+    ask({ num1: 0, num2: 70, operation: '+', form: 'getallenlijn-zet-10' });
+    [2, 3].forEach(mark => {
+      component.chooseMark(mark);
+      component.checkAnswer();
+    });
+    settled('the line');
+
+    ask({ num1: 300, num2: 45, operation: '+', form: 'klok-zet' });
+    [0, 1].forEach(() => {
+      component.moveHands({ hours: 5, minutes: 10 });
+      component.checkAnswer();
+    });
+    settled('the clock');
+
+    ask({
+      num1: 0, num2: 0, operation: 'money',
+      money: {
+        shape: 'pick', prompt: 'money-pick', values: { target: '75c' },
+        pile: [], tray: [50, 20, 10, 5], answer: 75, unit: 'pieces',
+        answerCents: 75, worked: '50c + 20c + 5c = 75c',
+        answerText: '75c', summary: '75c = 50c + 20c + 5c'
+      }
+    } as AskedQuestion);
+    [0, 1].forEach(() => {
+      component.takeFromTray(3);
+      component.checkAnswer();
+    });
+    settled('the coins');
+  });
+
+  it('hides the keys beside the sum on a phone on its side too, and leaves the answer where it was, by the sum', () => {
+    document.documentElement.setAttribute('data-fit', 'short');
+    try {
+      build('nl');
+      ask({ num1: 7, num2: 8, operation: '*' });
+      answer('54', '58');
+      const pad = getComputedStyle(fixture.nativeElement.querySelector('app-keypad'));
+      expect(pad.visibility).toBe('hidden');
+      // still its own column, not a float over the words
+      expect([pad.cssFloat, pad.gridColumnStart]).toEqual(['none', '2']);
+      const told = getComputedStyle(fixture.nativeElement.querySelector('.feedback-container'));
+      expect([told.marginTop, told.position]).toEqual(['4px', 'static']);
+
+      // a money sum's c as big as it was here: the component's 2rem, not fit.css's 1.75rem
+      ask({
+        num1: 0, num2: 0, operation: 'money',
+        money: {
+          shape: 'count', prompt: 'money-count', values: {},
+          pile: [50, 20, 5], answer: 75, unit: 'cents', answerCents: 75,
+          worked: '50c + 20c = 70c → 70c + 5c = 75c',
+          answerText: '75c', summary: '50c + 20c + 5c'
+        }
+      });
+      const unit = fixture.nativeElement.querySelector('.currency') as HTMLElement;
+      expect(unit.textContent!.trim()).toBe('c');
+      expect(getComputedStyle(unit).fontSize).toBe('32px');
+    } finally {
+      document.documentElement.setAttribute('data-fit', 'stack');
+    }
+  });
+});

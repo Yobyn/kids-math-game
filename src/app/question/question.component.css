@@ -26,7 +26,7 @@
   margin-bottom: 2rem;
 }
 
-.question-box.shake {
+.shake {
   animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
@@ -98,13 +98,13 @@
   color: var(--text-read);
   font-weight: bold;
   font-size: 0.9em;
-  white-space: nowrap;
 }
 
 /* "dubbel", "de helft van": read as words (dim and small, with .caption above). Neither a word nor
-   a symbol is broken over lines */
+   a symbol is broken over lines, nor what a sum starts from */
 .word,
-.symbol {
+.symbol,
+.given {
   white-space: nowrap;
 }
 
@@ -116,14 +116,14 @@
 
 /* ¾ = ?/12: the box over the 12, as a fraction is written in the workbook,
    rather than "? / 12" on one line, which reads as a division to a child. */
-.answer-group.over {
+.over {
   display: inline-flex;
   flex-direction: column;
   align-items: stretch;
 }
 
 /* The slash becomes the bar: still there for a screen reader, drawn as a line */
-.answer-group.over .operation {
+.over .operation {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -131,7 +131,7 @@
   clip: rect(0 0 0 0);
 }
 
-.answer-group.over .number {
+.over .number {
   margin-top: 0.3rem;
   padding-top: 0.15rem;
   border-top: 4px solid var(--text-read);
@@ -173,6 +173,17 @@ input.incorrect {
   margin: 4px 0;
 }
 
+/* The answer given after two misses, upright, in the room of the keys that stepped aside
+   (keypad.component.css, 2026-12-03): 22px under the sum, where the keys began on a small phone and
+   nearer than they did on a taller one, so it reads with the sum it answers. Margins that meet are one
+   margin, the largest (the sum's 1rem or 2rem, or this 2rem) less the negative one. The easier offer
+   and Next follow it in their places. */
+:host-context([data-fit='stack']) .aside + .feedback-container::before {
+  content: '';
+  display: block;
+  margin: 2rem 0 -10px;
+}
+
 .feedback {
   /* "probeer nog een / keer!": the lines evened out, so no word is left hanging on a line of its own */
   text-wrap: balance;
@@ -201,11 +212,13 @@ input.incorrect {
   color: var(--bad);
 }
 
+/* Clear of the keys' room when they have stepped aside, so Next stands where Check was */
 .button-container {
   display: flex;
   justify-content: center;
   gap: 1rem;
   margin-top: 8px;
+  clear: both;
 }
 
 .check-button, .next-button {
@@ -323,6 +336,14 @@ input.incorrect {
     font-size: 1.05rem;
     line-height: 1.25;
   }
+
+  /* On a phone the button is the card's full width, so 2rem a side was more
+     padding than it needed: at 320 wide "Controleer antwoord" wrapped onto a
+     second line and the button grew from 47px to 70px. */
+  .check-button,
+  .next-button {
+    padding: 0.75rem 1rem;
+  }
 }
 
 /* The smallest phones: room for 4518 + 1467 = on one line */
@@ -337,7 +358,7 @@ input.incorrect {
   }
 }
 
-.math-problem .currency {
+.currency {
   font-size: 2rem;
   font-weight: 700;
   color: #0984e3;
@@ -345,7 +366,7 @@ input.incorrect {
 
 /* A cents answer is written 75c, so the unit sits after the box rather than
    in front of it — and it is always one or the other, never both. */
-.math-problem .unit-after {
+.unit-after {
   margin-left: 0.3rem;
 }
 
@@ -438,13 +459,3 @@ input.incorrect {
   font-weight: 700;
 }
 
-/* On a phone the button is the card's full width, so 2rem a side was more
-   padding than it needed: at 320 wide "Controleer antwoord" wrapped onto a
-   second line and the button grew from 47px to 70px. */
-@media (max-width: 600px) {
-  .check-button,
-  .next-button {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-}

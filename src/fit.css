@@ -169,10 +169,11 @@ html[data-fit='short'] .math-problem input {
   padding: 0.35rem 0.5rem;
 }
 
+/* Not the € or c: the component's own 2rem always outweighed a rule here,
+   so it never took (2026-12-03). */
 html[data-fit='short'] .math-problem .number,
 html[data-fit='short'] .math-problem .operation,
-html[data-fit='short'] .math-problem .equals,
-html[data-fit='short'] .math-problem .currency {
+html[data-fit='short'] .math-problem .equals {
   font-size: 1.75rem;
 }
 
