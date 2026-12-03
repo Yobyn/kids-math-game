@@ -75,7 +75,7 @@ describe('zet de klok (Yobyn, 2026-11-25: "moving the clock hand in the right po
     expect(readForm('klok-zet')).toBe('klok-zet');
     // nothing is written round it, and its worked line is a read clock's
     expect(sumLayout({ num1: 300, num2: 45, sign: '+', form: 'klok-zet' }, {} as any)).toEqual({ before: [], after: [] });
-    expect(formWorkedStep('klok-zet', 300, 45)).toBe('9 × 5 = 45 → 3:45');
+    expect(formWorkedStep('klok-zet', 300, 45)).toBe('kwart voor 4 → 60 − 15 = 45 → 3:45');
   });
 
   describe('the clock to set', () => {

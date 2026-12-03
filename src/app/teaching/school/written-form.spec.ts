@@ -1,7 +1,8 @@
+import { Language } from '../../services/language.service';
 import { SUM_FORMS, SumForm, UnlikeFractionForm, denominatorsOf, placesOf, readForm } from '../../question/sum-form';
 import { CURRICULUM, Moment, Random, SchoolSum, TOPICS, schoolSum } from './groep';
 import {
-  FormWords, SumLayout, clock, decimal, degrees, formWorkedStep, grouped, meanList, signed, sumLayout, tenths, typedDecimal, typedTenths
+  FormWords, StepWords, SumLayout, clock, clockTime, decimal, degrees, formWorkedStep, grouped, meanList, signed, sumLayout, tenths, typedDecimal, typedTenths
 } from './written-form';
 
 const WORDS: FormWords = { double: 'dubbel', half: 'de helft van', of: 'van', remainder: 'rest', hours: 'uur', minutes: 'minuten',
@@ -585,10 +586,10 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     expect(formWorkedStep('sin-30', 50, 10, '*')).toBe('sin 30° = 0,5 → 0,5 × 10 = 5');
     expect(formWorkedStep('herleiden', 36, 9, '/')).toBe('b = A : l → 36 : 9 = 4');
     expect(formWorkedStep('procent-stappen', 110, 90, '*')).toBe('1,1 × 0,9 = 0,99');
-    // The big hand's fives: on the 9 it is 45 minutes past; on the 12 the whole hour
-    expect(formWorkedStep('klok', 300, 45)).toBe('9 × 5 = 45 → 3:45');
-    expect(formWorkedStep('klok', 300, 37)).toBe('7 × 5 + 2 = 37 → 3:37');
-    expect(formWorkedStep('klok', 1200, 0)).toBe('12 → 12:00');
+    // The time as the child says it, then the digital clock (2026-12-03; were 9 × 5 = 45, 7 × 5 + 2 = 37 and 12 → 12:00)
+    expect(formWorkedStep('klok', 300, 45)).toBe('kwart voor 4 → 60 − 15 = 45 → 3:45');
+    expect(formWorkedStep('klok', 300, 37)).toBe('7 over half 4 → 30 + 7 = 37 → 3:37');
+    expect(formWorkedStep('klok', 1200, 0)).toBe('12 uur → 12:00');
     expect(formWorkedStep(undefined, 7, 5)).toBeUndefined();
     const misses: string[] = [];
     FORM_TOPICS.forEach(topic => made(topic).forEach(sum => {
@@ -1795,7 +1796,7 @@ describe('a worked line that says something at every step (2026-10-29)', () => {
   it('leaves no Dutch word in an English or Spanish worked line, in any topic of any year (2026-11-03)', () => {
     const misses: string[] = [];
     Object.keys(TOPICS).forEach(topic => made(topic, 300).forEach(sum => {
-      [{ of: 'of', or: 'or' }, { of: 'de', or: 'o' }].forEach(words => {
+      [{ of: 'of', or: 'or', language: 'en' as const }, { of: 'de', or: 'o', language: 'es' as const }].forEach(words => {
         const line = formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation, ',', words) || '';
         if (/\b(van|rest|keer|uur)\b|x = -?\d+ of /.test(line)) {
           misses.push(`${topic}: ${line}`);
@@ -1803,5 +1804,192 @@ describe('a worked line that says something at every step (2026-10-29)', () => {
       });
     }));
     expect(misses.slice(0, 5)).toEqual([]);
+  });
+});
+
+describe('the clock worked as the child says the time, then as a digital clock writes it (2026-12-03)', () => {
+  // Every time the four clock topics ask (groep.ts), at every hour on the face
+  const fives = Array.from({ length: 11 }, (_, i) => 5 * (i + 1));
+  const MINUTES: { [topic: string]: number[] } = {
+    'klok-uren': [0, 30], 'klok-kwartier': [0, 15, 30, 45], 'klok-5-minuten': fives,
+    'klok-minuten': Array.from({ length: 59 }, (_, i) => i + 1).filter(minutes => minutes % 5)
+  };
+  const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
+  const WORDS: { [language in Language]: StepWords } = {
+    nl: { of: 'van', or: 'of', language: 'nl' }, en: { of: 'of', or: 'or', language: 'en' }, es: { of: 'de', or: 'o', language: 'es' }
+  };
+  const LANGUAGES: Language[] = ['nl', 'en', 'es'];
+  const line = (hours: number, minutes: number, language: Language, form: 'klok' | 'klok-zet' = 'klok', point = ',') =>
+    formWorkedStep(form, 100 * hours, minutes, '+', point, WORDS[language])!;
+
+  /**
+   * The time said, read back as a child hears it: the hour said, whether it is the next hour (half 9 is 8:30, quarter to 4
+   * is 3:45), and the number of minutes said (15 for a kwart, 30 for a half, the hour itself none).
+   */
+  interface Heard { hour: number; next: boolean; said: number; minutes: number }
+  const READ: { [language in Language]: [RegExp, (said: number) => { next: boolean; minutes: number }, number?][] } = {
+    nl: [
+      [/^(\d+) uur$/, () => ({ next: false, minutes: 0 }), 0],
+      [/^kwart over (\d+)$/, () => ({ next: false, minutes: 15 }), 15],
+      [/^half (\d+)$/, () => ({ next: true, minutes: 30 }), 30],
+      [/^kwart voor (\d+)$/, () => ({ next: true, minutes: 45 }), 15],
+      [/^(\d+) voor half (\d+)$/, said => ({ next: true, minutes: 30 - said })],
+      [/^(\d+) over half (\d+)$/, said => ({ next: true, minutes: 30 + said })],
+      [/^(\d+) voor (\d+)$/, said => ({ next: true, minutes: 60 - said })],
+      [/^(\d+) over (\d+)$/, said => ({ next: false, minutes: said })]
+    ],
+    en: [
+      [/^(\d+) o'clock$/, () => ({ next: false, minutes: 0 }), 0],
+      [/^quarter past (\d+)$/, () => ({ next: false, minutes: 15 }), 15],
+      [/^half past (\d+)$/, () => ({ next: false, minutes: 30 }), 30],
+      [/^quarter to (\d+)$/, () => ({ next: true, minutes: 45 }), 15],
+      [/^(\d+)(?: minutes?)? past (\d+)$/, said => ({ next: false, minutes: said })],
+      [/^(\d+)(?: minutes?)? to (\d+)$/, said => ({ next: true, minutes: 60 - said })]
+    ],
+    es: [
+      [/^las? (\d+)$/, () => ({ next: false, minutes: 0 }), 0],
+      [/^las? (\d+) y cuarto$/, () => ({ next: false, minutes: 15 }), 15],
+      [/^las? (\d+) y media$/, () => ({ next: false, minutes: 30 }), 30],
+      [/^las? (\d+) menos cuarto$/, () => ({ next: true, minutes: 45 }), 15],
+      [/^las? (\d+) y (\d+)$/, said => ({ next: false, minutes: said })],
+      [/^las? (\d+) menos (\d+)$/, said => ({ next: true, minutes: 60 - said })]
+    ]
+  };
+  function heard(said: string, language: Language): Heard | undefined {
+    for (const [pattern, read, fixed] of READ[language]) {
+      const found = said.match(pattern);
+      if (found) {
+        // "10 voor half 4": the number first, the hour last; "las 4 menos 10": the hour first
+        const numbers = found.slice(1).filter(Boolean).map(Number);
+        const hour = language === 'es' || numbers.length === 1 ? numbers[0] : numbers[1];
+        const number = fixed !== undefined ? fixed : language === 'es' ? numbers[1] : numbers[0];
+        return { hour, said: number, ...read(number) };
+      }
+    }
+    return undefined;
+  }
+
+  it('asks no time the spec below does not hold: every hour, and the minutes each topic makes', () => {
+    Object.keys(MINUTES).forEach(topic => made(topic, 400).forEach(sum => {
+      expect(HOURS).withContext(`${topic} ${sum.num1}`).toContain(sum.num1 / 100);
+      expect(MINUTES[topic]).withContext(`${topic} ${sum.num2}`).toContain(sum.num2);
+    }));
+  });
+
+  it('says the time, gives the sum to the minutes when the number said is not them, and ends on the digital time', () => {
+    const misses: string[] = [];
+    const miss = (text: string, worked: string) => misses.push(`${text}: ${worked}`);
+    Object.keys(MINUTES).forEach(topic => MINUTES[topic].forEach(minutes => HOURS.forEach(hours => LANGUAGES.forEach(language =>
+      [',', '.'].forEach(point => {
+        const worked = line(hours, minutes, language, 'klok', point);
+        const time = clockTime(100 * hours, minutes);
+        // 9: set or read, the same line
+        if (line(hours, minutes, language, 'klok-zet', point) !== worked) {
+          miss('klok-zet differs', worked);
+        }
+        // 1: it ends on the time the card gives as the answer
+        if (!worked.endsWith(` → ${time}`)) {
+          miss(`not ending on ${time}`, worked);
+        }
+        const steps = worked.split(' → ');
+        // 10: two lines at most on a 320px phone
+        if (worked.length > 42 || steps.some(step => step.length > 20)) {
+          miss('too long', worked);
+        }
+        // 3: no ×, no : and no ÷ but the digital time's, no bare number
+        const before = steps.slice(0, -1);
+        if (/[×:÷]/.test(before.join(' ')) || before.some(step => /^\d+$/.test(step))) {
+          miss('×, :, ÷ or a bare number', worked);
+        }
+        // 4: two or three steps
+        if (steps.length < 2 || steps.length > 3) {
+          miss('steps', worked);
+          return;
+        }
+        // 2 and 6: read back, the time asked; the hour said is this one or, said towards it, the next (12 → 1)
+        const told = heard(steps[0], language);
+        if (!told) {
+          miss(`not a time said in ${language}`, worked);
+          return;
+        }
+        const hourHeard = told.next ? (told.hour - 1 || 12) : told.hour;
+        if (hourHeard !== hours || told.minutes !== minutes) {
+          miss(`heard as ${hourHeard}:${told.minutes}`, worked);
+        }
+        // 5: a middle step exactly when the number said is not the minutes; in Dutch from 16 on but 30, else from 31
+        const middle = language === 'nl' ? minutes > 15 && minutes !== 30 : minutes > 30;
+        if ((steps.length === 3) !== middle || (told.said !== minutes) !== middle) {
+          miss('middle step', worked);
+        }
+        // 4: the middle step is 30 + a, 30 − a or 60 − a, true and whole, a the number said and the answer the minutes
+        if (steps.length === 3) {
+          const sum = steps[1].match(/^(30|60) ([+−]) (\d+) = (\d+)$/);
+          if (!sum) {
+            miss('middle step not 30 + a, 30 − a or 60 − a', worked);
+            return;
+          }
+          const [from, sign, by, result] = [Number(sum[1]), sum[2], Number(sum[3]), Number(sum[4])];
+          if ((sign === '+' ? from + by : from - by) !== result || result !== minutes || by !== told.said || by < 1 || by > 29) {
+            miss('middle step', worked);
+          }
+        }
+        // 7 and 8: each language's own words; la 1, 1 minute, "minutes" only for a minute that is not a five
+        const words = steps[0];
+        if (language === 'en' && (/\b(uur|over|voor|kwart|van)\b/.test(words)
+            || / minutes?\b/.test(words) !== (told.said % 5 !== 0) || /\bminute\b/.test(words) !== (told.said === 1))) {
+          miss('English words', worked);
+        }
+        if (language === 'es' && (/\b(uur|over|voor|half|kwart|past|to)\b|o'clock/.test(words)
+            || /\blas 1\b/.test(words) || /\bla \d/.test(words) !== (told.hour === 1))) {
+          miss('Spanish words', worked);
+        }
+        if (language === 'nl' && /\b(past|to|quarter|minutes?|las?|y|menos)\b|o'clock/.test(words)) {
+          miss('Dutch words', worked);
+        }
+      })))));
+    expect(misses.slice(0, 5)).toEqual([]);
+  });
+
+  it('says the times of the four topics as a teacher does, in Dutch and in English', () => {
+    const TIMES: [number, number, string, string][] = [
+      [8, 0, '8 uur → 8:00', '8 o\'clock → 8:00'],
+      [8, 30, 'half 9 → 8:30', 'half past 8 → 8:30'],
+      [12, 30, 'half 1 → 12:30', 'half past 12 → 12:30'],
+      [3, 15, 'kwart over 3 → 3:15', 'quarter past 3 → 3:15'],
+      [3, 45, 'kwart voor 4 → 60 − 15 = 45 → 3:45', 'quarter to 4 → 60 − 15 = 45 → 3:45'],
+      [12, 45, 'kwart voor 1 → 60 − 15 = 45 → 12:45', 'quarter to 1 → 60 − 15 = 45 → 12:45'],
+      [10, 5, '5 over 10 → 10:05', '5 past 10 → 10:05'],
+      [3, 20, '10 voor half 4 → 30 − 10 = 20 → 3:20', '20 past 3 → 3:20'],
+      [3, 40, '10 over half 4 → 30 + 10 = 40 → 3:40', '20 to 4 → 60 − 20 = 40 → 3:40'],
+      [6, 55, '5 voor 7 → 60 − 5 = 55 → 6:55', '5 to 7 → 60 − 5 = 55 → 6:55'],
+      [4, 3, '3 over 4 → 4:03', '3 minutes past 4 → 4:03'],
+      [3, 37, '7 over half 4 → 30 + 7 = 37 → 3:37', '23 minutes to 4 → 60 − 23 = 37 → 3:37'],
+      [3, 18, '12 voor half 4 → 30 − 12 = 18 → 3:18', '18 minutes past 3 → 3:18'],
+      [3, 48, '12 voor 4 → 60 − 12 = 48 → 3:48', '12 minutes to 4 → 60 − 12 = 48 → 3:48']
+    ];
+    TIMES.forEach(([hours, minutes, dutch, english]) => {
+      expect(line(hours, minutes, 'nl')).toBe(dutch);
+      expect(line(hours, minutes, 'en', 'klok', '.')).toBe(english);
+      expect(line(hours, minutes, 'en', 'klok-zet', '.')).toBe(english);
+    });
+    // one minute is a minute; the longest lines still fit two rows of a 320px phone
+    expect(line(1, 1, 'en')).toBe('1 minute past 1 → 1:01');
+    expect(line(10, 16, 'nl')).toBe('14 voor half 11 → 30 − 14 = 16 → 10:16');
+    expect(line(10, 31, 'en')).toBe('29 minutes to 11 → 60 − 29 = 31 → 10:31');
+    // with no language, the Dutch line, as the grown-ups' plan has it
+    expect(formWorkedStep('klok', 800, 30)).toBe('half 9 → 8:30');
+    expect(formWorkedStep('klok-zet', 300, 45, '+', ',', { of: 'van', or: 'of' })).toBe('kwart voor 4 → 60 − 15 = 45 → 3:45');
+  });
+
+  it('says it in Spanish as a Spanish class does: las 8 y media, la 1 menos cuarto', () => {
+    const TIMES: [number, number, string][] = [
+      [8, 0, 'las 8 → 8:00'], [1, 0, 'la 1 → 1:00'], [8, 30, 'las 8 y media → 8:30'], [12, 30, 'las 12 y media → 12:30'],
+      [1, 30, 'la 1 y media → 1:30'], [3, 15, 'las 3 y cuarto → 3:15'], [3, 45, 'las 4 menos cuarto → 60 − 15 = 45 → 3:45'],
+      [12, 45, 'la 1 menos cuarto → 60 − 15 = 45 → 12:45'], [10, 5, 'las 10 y 5 → 10:05'], [3, 20, 'las 3 y 20 → 3:20'],
+      [3, 40, 'las 4 menos 20 → 60 − 20 = 40 → 3:40'], [12, 55, 'la 1 menos 5 → 60 − 5 = 55 → 12:55'],
+      [4, 3, 'las 4 y 3 → 4:03'], [3, 37, 'las 4 menos 23 → 60 − 23 = 37 → 3:37'], [3, 18, 'las 3 y 18 → 3:18'],
+      [10, 45, 'las 11 menos cuarto → 60 − 15 = 45 → 10:45']
+    ];
+    TIMES.forEach(([hours, minutes, spanish]) => expect(line(hours, minutes, 'es')).toBe(spanish));
   });
 });

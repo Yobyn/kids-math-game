@@ -1191,7 +1191,8 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
         : formWorkedStep(this.currentQuestion.form, this.currentQuestion.num1, this.currentQuestion.num2,
                          this.currentQuestion.operation, this.decimalSign, {
                            of: this.languageService.translate('sum-part-of'),
-                           or: this.languageService.translate('sum-or')
+                           or: this.languageService.translate('sum-or'),
+                           language: this.languageService.getLanguage()
                          })
           || workedStep(this.currentQuestion.num1, this.currentQuestion.num2,
                         this.currentQuestion.operation) || '';

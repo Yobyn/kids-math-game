@@ -733,6 +733,42 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 28: the clock said as the child says it
+  (2026-12-03).** Sums were drawn at nine moments from groep 3 to klas 1,
+  every time the four clock topics ask was listed with its line, and
+  three clocks were looked at after two misses on a 320px phone. Every
+  clock line counted the big hand's fives: "6 × 5 = 30 → 8:30" at the end
+  of groep 3, before the tables; "12 → 8:00", a bare number; "1 × 5 = 5",
+  "11 × 5 = 55", a fact outside the tables; and "0 × 5 + 3 = 3 → 4:03",
+  also under "The answer is 4:03" in English. None of them said "half 9"
+  or "kwart voor 4", and that is where children go wrong: half 9 typed as
+  9:30, kwart voor 4 as 4:45. Now (written-form.ts, `saidTime`, used by
+  `formWorkedStep` for `klok` and `klok-zet`) the line is the time as
+  the child says it in class, the sum from the number said to the
+  minutes when that number is not them, then the digital time, in the
+  child's own language (`StepWords.language`, Dutch when not given):
+  - "half 9 → 8:30", "kwart voor 4 → 60 − 15 = 45 → 3:45", "10 voor half
+    4 → 30 − 10 = 20 → 3:20", "7 over half 4 → 30 + 7 = 37 → 3:37", "3
+    over 4 → 4:03";
+  - "half past 8 → 8:30", "quarter to 4 → 60 − 15 = 45 → 3:45", "23
+    minutes to 4 → 60 − 23 = 37 → 3:37", "3 minutes past 4 → 4:03"
+    ("minutes" only for a minute that is not a five);
+  - "las 8 y media → 8:30", "la 1 menos cuarto → 60 − 15 = 45 → 12:45".
+
+  The same line for a clock read and a clock set. The longest is "las 11
+  menos cuarto → 60 − 15 = 45 → 10:45" (42 characters, no step over 20),
+  two lines at 320px. A spec holds every time the four topics ask, both
+  forms, in nl, en and es with a comma and a point: it ends on the
+  answer the card gives; read back per language it is the time asked
+  ("half" is the next hour in Dutch and this one in English); no ×, no :
+  but the time's, no bare number; a middle step exactly when the number
+  said is not the minutes, true and whole; each language's own words, "la
+  1" and "1 minute"; at most 42 characters. The brief's table is held
+  word for word in nl, en and es. The grown-ups' plan keeps the Dutch
+  line, as its "van" is Dutch today. No first-load change. Left for a
+  later run: groep 6's tenths ("19 + 49 = 68 → 1,9 + 4,9 = 6,8"), the
+  area line that repeats the question, rounding to one decimal dropping
+  the nought (next in line), and 21 × 19 worked from 21 × 20.
 - **Look and feel, run 31: the keypad steps aside for the answer
   (2026-12-03).** Whole rounds were played as a child on a phone, six
   from groep 3 to klas 4 at 320, 360 and 390px in nl, en and es, with no
