@@ -59,13 +59,14 @@ describe('klokkijken (groep 3 to 5, Yobyn 2026-10-24)', () => {
       expect(Object.keys(CURRICULUM[groep][moment]).some(topic => topic.startsWith('klok'))).toBeFalse()));
   });
 
-  it('writes the answer as a digital clock does, and works it out from the big hand', () => {
+  it('writes the answer as a digital clock does, and works it out from the time as it is said', () => {
     expect(clockTime(300, 45)).toBe('3:45');
     expect(clockTime(1200, 5)).toBe('12:05');
     expect(clockTime(400, 0)).toBe('4:00');
     // The sum the child is marked against is the time typed: 3, 4, 5 is 345
     expect(300 + 45).toBe(Number('345'));
-    expect(formWorkedStep('klok', 300, 45)).toBe('9 × 5 = 45 → 3:45');
+    // kwart voor 4: a kwartier before 4 o'clock, so the hour is still 3 (2026-12-03; was 9 × 5 = 45 → 3:45)
+    expect(formWorkedStep('klok', 300, 45)).toBe('kwart voor 4 → 60 − 15 = 45 → 3:45');
   });
 
   describe('the clock face', () => {

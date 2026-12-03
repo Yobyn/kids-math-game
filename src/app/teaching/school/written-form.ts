@@ -1,3 +1,4 @@
+import type { Language } from '../../services/language.service';
 import {
   DecimalMeasureForm, MeasureForm, NumberLineForm, NumberLinePlaceForm, PythagorasForm, SumForm, TRIG_VALUES, TrigForm, UnlikeFractionForm, VolumeMeasureForm, denominatorOf,
   denominatorsOf, lastNumberOf, lengthOf, packsOf, percentOf, placesOf, scaleOf, sidesOf, stepOf
@@ -142,6 +143,68 @@ export function roundedSides(hundredths: number): [number, number] {
 /** The time a klok sum asks, as a digital clock writes it: 300 + 45 is 3:45 (groep.ts). */
 export function clockTime(num1: number, num2: number): string {
   return clock(num1 / 100 * 60 + num2);
+}
+
+/**
+ * A time as a child says it in class (2026-12-03), and the sum from the number said to the minutes when
+ * that number is not them. Dutch counts from the hour to a kwartier past, then round the half of the next
+ * hour, then to it: 3:20 is "10 voor half 4", 30 − 10 = 20; 3:45 is "kwart voor 4", 60 − 15 = 45, the hour
+ * still 3. English and Spanish count past the hour to the half, then to the next: "23 minutes to 4",
+ * "las 4 menos 23". English says "minutes" only for a minute that is not a five; Spanish says "la 1".
+ */
+function saidTime(hours: number, minutes: number, language: Language): { said: string; sum?: string } {
+  const next = hours % 12 + 1;
+  const toMinutes = (from: number, sign: '+' | '−', said: number) => `${from} ${sign} ${said} = ${minutes}`;
+  if (language === 'nl') {
+    if (!minutes) {
+      return { said: `${hours} uur` };
+    }
+    if (minutes === 15) {
+      return { said: `kwart over ${hours}` };
+    }
+    if (minutes === 30) {
+      return { said: `half ${next}` };
+    }
+    if (minutes === 45) {
+      return { said: `kwart voor ${next}`, sum: toMinutes(60, '−', 15) };
+    }
+    if (minutes < 15) {
+      return { said: `${minutes} over ${hours}` };
+    }
+    if (minutes < 30) {
+      return { said: `${30 - minutes} voor half ${next}`, sum: toMinutes(30, '−', 30 - minutes) };
+    }
+    if (minutes < 45) {
+      return { said: `${minutes - 30} over half ${next}`, sum: toMinutes(30, '+', minutes - 30) };
+    }
+    return { said: `${60 - minutes} voor ${next}`, sum: toMinutes(60, '−', 60 - minutes) };
+  }
+  if (language === 'en') {
+    const counted = (said: number) => said % 5 ? `${said} minute${said === 1 ? '' : 's'}` : String(said);
+    if (!minutes) {
+      return { said: `${hours} o'clock` };
+    }
+    if (minutes === 15 || minutes === 30) {
+      return { said: `${minutes === 15 ? 'quarter' : 'half'} past ${hours}` };
+    }
+    if (minutes === 45) {
+      return { said: `quarter to ${next}`, sum: toMinutes(60, '−', 15) };
+    }
+    return minutes < 30 ? { said: `${counted(minutes)} past ${hours}` }
+      : { said: `${counted(60 - minutes)} to ${next}`, sum: toMinutes(60, '−', 60 - minutes) };
+  }
+  const at = (hour: number) => hour === 1 ? 'la 1' : `las ${hour}`;
+  if (!minutes) {
+    return { said: at(hours) };
+  }
+  if (minutes === 15 || minutes === 30) {
+    return { said: `${at(hours)} y ${minutes === 15 ? 'cuarto' : 'media'}` };
+  }
+  if (minutes === 45) {
+    return { said: `${at(next)} menos cuarto`, sum: toMinutes(60, '−', 15) };
+  }
+  return minutes < 30 ? { said: `${at(hours)} y ${minutes}` }
+    : { said: `${at(next)} menos ${60 - minutes}`, sum: toMinutes(60, '−', 60 - minutes) };
 }
 
 /**
@@ -965,6 +1028,12 @@ function klasWorkedStep(form: string, num1: number, num2: number, operation: str
  */
 export function formWorkedStep(form: SumForm | undefined, num1: number, num2: number,
                                operation = '+', point = ',', words: StepWords = DUTCH_STEP_WORDS): string | undefined {
+  // A clock is said before it is written, and said in the child's own language: half 9, half past 8,
+  // las 8 y media, all 8:30. Never through the big hand's fives, a × before groep 4 has the tables (2026-12-03)
+  if (form === 'klok' || form === 'klok-zet') {
+    const { said, sum } = saidTime(num1 / 100, num2, words.language || 'nl');
+    return [said, sum, clockTime(num1, num2)].filter(Boolean).join(' → ');
+  }
   const line = dutchWorkedStep(form, num1, num2, operation, point);
   // The lines are written with the Dutch words; the card says its own, so the line does too
   return line && line.replace(/% van /g, `% ${words.of} `).replace(/ of x = /g, ` ${words.or} x = `);
@@ -1062,13 +1131,17 @@ function commaShareSteps(value: number, by: number, places: number, point: strin
   return steps.join(' → ');
 }
 
-/** The words a worked line says, in the child's language: "van" in 10% van 460, "of" in x = 4 of x = 7. */
+/**
+ * The words a worked line says, in the child's language: "van" in 10% van 460, "of" in x = 4 of x = 7,
+ * and the language a clock is said in (2026-12-03), Dutch when not given: "half 9" is 8:30.
+ */
 export interface StepWords {
   of: string;
   or: string;
+  language?: Language;
 }
 
-export const DUTCH_STEP_WORDS: StepWords = { of: 'van', or: 'of' };
+export const DUTCH_STEP_WORDS: StepWords = { of: 'van', or: 'of', language: 'nl' };
 
 function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
                          operation: string, point: string): string | undefined {
@@ -1249,16 +1322,6 @@ function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
     case 'l-cm3': {
       const measure = VOLUME_MEASURES[form];
       return `1 ${measure.from} = ${measure.factor} ${measure.to} → ${num1} × ${measure.factor} = ${num1 * num2}`;
-    }
-    // The big hand on the 9: nine fives are 45 minutes, past the hour the small hand has
-    // just passed. On the 12 it is the whole hour
-    case 'klok':
-    case 'klok-zet': {
-      if (!num2) {
-        return `12 → ${clockTime(num1, num2)}`;
-      }
-      const [fives, ones] = [Math.floor(num2 / 5), num2 % 5];
-      return `${fives} × 5${ones ? ` + ${ones}` : ''} = ${num2} → ${clockTime(num1, num2)}`;
     }
     // From the nearest mark with a number on it: 50 − 3 = 47 on a line of ones from 40 to 50. Past ones,
     // a jump a streepje, as the workbook draws the arcs (2026-12-02): 100 − 10 − 10 − 10 = 70, true read

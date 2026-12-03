@@ -3044,7 +3044,7 @@ describe('QuestionComponent asking the time on a clock (klokkijken, 2026-10-27)'
     expect(component.answerWasCorrect).toBeTrue();
   });
 
-  it('gives the answer as a time after two tries, worked from the big hand', () => {
+  it('gives the answer as a time after two tries, worked from the time as it is said', () => {
     build();
     askTime(3, 45);
     type('9');
@@ -3053,7 +3053,7 @@ describe('QuestionComponent asking the time on a clock (klokkijken, 2026-10-27)'
     component.checkAnswer();
     expect(component.answerWasCorrect).toBeFalse();
     expect(component.feedback).toContain('3:45');
-    expect(component.workedLine).toBe('9 × 5 = 45 → 3:45');
+    expect(component.workedLine).toBe('kwart voor 4 → 60 − 15 = 45 → 3:45');
   });
 
   it('puts a clock in a groep 4 round now and then, and never tells it as a story', () => {
@@ -3150,9 +3150,23 @@ describe('QuestionComponent asking for the clock to be set (zet de klok, Yobyn 2
     component.checkAnswer();
     fixture.detectChanges();
     expect(component.feedback).toContain('3:45');
-    expect(component.workedLine).toBe('9 × 5 = 45 → 3:45');
+    expect(component.workedLine).toBe('kwart voor 4 → 60 − 15 = 45 → 3:45');
     expect([setter()!.hours, setter()!.minutes]).toEqual([3, 45]);
   });
+
+  // The time is said before it is written, in the child's own language: "half" is another hour in English (2026-12-03)
+  [['en', 3, 45, 'quarter to 4 → 60 − 15 = 45 → 3:45'], ['en', 4, 3, '3 minutes past 4 → 4:03'],
+   ['es', 12, 45, 'la 1 menos cuarto → 60 − 15 = 45 → 12:45']].forEach(([language, hours, minutes, worked]) =>
+    it(`works ${hours}:${String(minutes).padStart(2, '0')} in ${language} after two tries as "${worked}"`, () => {
+      build('3', language as string);
+      askSet(hours as number, minutes as number);
+      turn(1, 0);
+      component.checkAnswer();
+      turn(2, 0);
+      component.checkAnswer();
+      expect(component.answerWasCorrect).toBeFalse();
+      expect(component.workedLine).toBe(worked as string);
+    }));
 
   it('sets a time to the minute a minute at a time', () => {
     build('3');

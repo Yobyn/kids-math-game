@@ -56,7 +56,7 @@ the €1, whose answer is the amount itself (2026-11-04).
 | E | Splitsen of numbers to 10 | 8 = 5 + ? |
 | E | Doubles and halves within 20 | dubbel 7, de helft van 16 |
 | E | Jumps of ten within 100 (worked from the tens after two tries: 50 − 10 = 40 → 40 + 7 = 47) | 30 + 10, 57 − 10 |
-| E | Klokkijken: whole and half hours | 4:00, half 4 = 3:30 |
+| E | Klokkijken: whole and half hours (worked as it is said after two tries: half 4 → 3:30) | 4:00, half 4 = 3:30 |
 | E | Getallenlijn 0 to 100 in tens | the arrow at 70 |
 
 ## Groep 4 (age 7–8)
@@ -69,14 +69,14 @@ the €1, whose answer is the amount itself (2026-11-04).
 | M | TE ± T (worked from the tens after two tries: 40 + 30 = 70 → 70 + 5 = 75) | 45 + 30, 68 − 40 |
 | M | Tables of 1, 2, 5 and 10 (worked after two tries: the 2s as a double, 7 + 7 = 14; the 5s as half of the 10s, 6 × 10 = 60 → 60 : 2 = 30) | 7 × 2, 6 × 5 |
 | M | Dividing within those tables | 20 : 5, 14 : 2 |
-| M | Klokkijken: kwart over, kwart voor | 3:15, 3:45 |
+| M | Klokkijken: kwart over, kwart voor (worked as it is said after two tries: kwart voor 4 → 60 − 15 = 45 → 3:45) | 3:15, 3:45 |
 | M | Getallenlijn: the ones between two tens | 40 to 50, the arrow at 47 |
 | E | TE ± TE without and with crossing | 36 + 27, 74 − 38 |
 | E | Tables of 3 and 4 added (1–5 and 10; worked from the table of 2 after two tries: 6 × 2 = 12 → 12 + 6 = 18, 8 × 2 = 16 → 16 + 16 = 32) | 6 × 3, 8 × 4 |
 | E | Dividing within tables 1–5 and 10 | 24 : 4, 18 : 3 |
 | E | Hundreds within 1000 (worked from the small sum inside after two tries: 6 − 2 = 4 → 600 − 200 = 400) | 300 + 400, 600 − 200 |
 | E | Doubles and halves within 100 (worked in tens and ones after two tries: 30 + 30 = 60 → 9 + 9 = 18 → 60 + 18 = 78; 40 : 2 = 20 → 16 : 2 = 8 → 20 + 8 = 28) | dubbel 35, de helft van 60 |
-| E | Klokkijken: every five minutes | 3:25, 10:50 |
+| E | Klokkijken: every five minutes (worked as it is said after two tries: 5 voor half 4 → 30 − 5 = 25 → 3:25) | 3:25, 10:50 |
 | E | Getallenlijn 0 to 1000 in hundreds | the arrow at 600 |
 
 ## Groep 5 (age 8–9)
@@ -89,7 +89,7 @@ the €1, whose answer is the amount itself (2026-11-04).
 | M | +/− within 1000 without crossing (worked a place at a time after two tries: 340 + 200 = 540 → 540 + 50 = 590) | 340 + 250, 563 − 30 |
 | M | Times a ten (worked from the table fact after two tries: 4 × 3 = 12 → 4 × 30 = 120) | 4 × 30, 6 × 40 |
 | M | A part of an amount | de helft van 18, ¼ van 20 |
-| M | Klokkijken: to the minute | 3:37, 11:02 |
+| M | Klokkijken: to the minute (worked as it is said after two tries: 7 over half 4 → 30 + 7 = 37 → 3:37) | 3:37, 11:02 |
 | M | Getallenlijn: the tens between two hundreds | 300 to 400, the arrow at 370 |
 
 From groep 5 a table is revisited, not learnt: a table fact never has a 1 in
@@ -367,8 +367,16 @@ its groep:
    300 + 45. The afternoon (15:45) counts too. The order: whole and half
    hours at groep 3's end, kwart over and kwart voor in the middle of
    groep 4, every five minutes at its end, and to the minute in the middle
-   of groep 5. After two tries the worked line counts the big hand's
-   fives: "9 × 5 = 45 → 3:45".
+   of groep 5. After two tries the worked line says the time as the child
+   says it, then where the minutes come from when the number said is not
+   them, then the digital time, in the child's own language (2026-12-03;
+   it counted the big hand's fives, "9 × 5 = 45 → 3:45", a × before groep
+   4 has the tables): "half 9 → 8:30", "kwart voor 4 → 60 − 15 = 45 →
+   3:45", "10 voor half 4 → 30 − 10 = 20 → 3:20", "7 over half 4 → 30 + 7
+   = 37 → 3:37"; in English "half past 8 → 8:30", "23 minutes to 4 → 60 −
+   23 = 37 → 3:37"; in Spanish "las 8 y media → 8:30", "la 1 menos cuarto
+   → 60 − 15 = 45 → 12:45". The hour said is the next one for half, voor
+   and kwart voor, which is where children go wrong (half 9 typed as 9:30).
    Since 2026-11-25 (Yobyn: "telling time, moving the clock hand in the
    right position") half the clocks are the other way round: "Zet de klok
    op 3:45". The child drags the long and the short hand into place on a
