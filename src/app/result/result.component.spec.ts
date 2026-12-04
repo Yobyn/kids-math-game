@@ -2,8 +2,8 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { ROUND_TUNE_AFTER_STARS_MS, ResultComponent } from './result.component';
-import { STAR_STEP_MS } from './round-card';
+import { PRIZE_AFTER_REVEAL_MS, ROUND_TUNE_AFTER_STARS_MS, ResultComponent } from './result.component';
+import { STAR_STEP_MS, revealTimeline } from './round-card';
 import { SoundService } from '../services/sound.service';
 import { LanguageService } from '../services/language.service';
 import { ScoreService } from '../services/score.service';
@@ -1394,4 +1394,214 @@ describe('ResultComponent offering the bonus game a round earns', () => {
     expect(progress.hasBonus()).toBeFalse();
     expect(offer()).toBeNull();
   });
+});
+
+/**
+ * The prize note sat below the bottom of a 320 or 360 phone, so the sticker of what a round won was
+ * never shown to the child who won it (2026-12-04). Where the notes sit is stubbed, so nothing here
+ * hangs on a font's width or the runner's window.
+ */
+describe('ResultComponent bringing the prize into view', () => {
+  let fixture: ComponentFixture<ResultComponent>;
+  let component: ResultComponent;
+  let progress: ProgressService;
+  let scrollBy: jasmine.Spy;
+  let finalScore: jasmine.Spy;
+
+  /** A round from `startingXp`, with every event's prize already won unless one is wanted. */
+  function finish(startingXp: number, percentage: number, { reducedMotion = false, event = false } = {}) {
+    progress.addXp(startingXp);
+    if (!event) {
+      SEASONAL_EVENTS.forEach(each => progress.earnEvent(each.id));
+    }
+    spyOn(window, 'matchMedia').and.callFake(query =>
+      ({ matches: reducedMotion && query === '(prefers-reduced-motion: reduce)' } as MediaQueryList));
+    finalScore.and.returnValue({ score: 20, total: 10, correctAnswers: Math.round(percentage / 10), percentage });
+    fixture = TestBed.createComponent(ResultComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  /** Puts a note's bottom where a phone would have it. */
+  function place(note: string, bottom: number) {
+    spyOn(fixture.nativeElement.querySelector(note), 'getBoundingClientRect')
+      .and.returnValue({ top: bottom - 100, bottom } as DOMRect);
+  }
+  /** Puts the heading's top where a phone would have it. */
+  function placeHeading(top: number) {
+    spyOn(fixture.nativeElement.querySelector('.praise'), 'getBoundingClientRect')
+      .and.returnValue({ top, bottom: top + 40 } as DOMRect);
+  }
+
+  /** When the reveal is over, for the round on screen. */
+  const revealDone = () => revealTimeline(component.starsEarned, component.tiles.length, false).done;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule, HttpClientTestingModule],
+      declarations: [ResultComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+
+    progress = TestBed.inject(ProgressService);
+    finalScore = spyOn(TestBed.inject(ScoreService), 'getFinalScore');
+    // Silent: the round's tune fetches the sound engine, and fetching a chunk
+    // leaves a loader timer that fakeAsync would find still queued
+    const sound = TestBed.inject(SoundService);
+    spyOn(sound, 'playStar');
+    spyOn(sound, 'playRoundDone');
+    scrollBy = spyOn(window, 'scrollBy');
+  });
+
+  afterEach(() => localStorage.clear());
+
+  /** Listening for the child's hand: whatever was added to window for it has been taken off again. */
+  function expectHandsLetGo(added: jasmine.Spy, removed: jasmine.Spy) {
+    const hands = added.calls.allArgs().filter(([type]) => ['pointerdown', 'wheel', 'touchstart', 'keydown'].indexOf(type) >= 0);
+    expect(hands.length).toBe(4);
+    hands.forEach(([type, listener]) => expect(removed).toHaveBeenCalledWith(type, listener));
+  }
+
+  it('glides once, once the reveal has landed, until the level-up note ends 16px above the bottom', fakeAsync(() => {
+    const added = spyOn(window, 'addEventListener').and.callThrough();
+    const removed = spyOn(window, 'removeEventListener').and.callThrough();
+    // A first round: level 2, and the cap
+    finish(0, 100);
+    expect(component.leveledUp).toBeTrue();
+    place('.level-up', window.innerHeight + 100);
+    placeHeading(300);
+
+    tick(revealDone() + PRIZE_AFTER_REVEAL_MS - 1);
+    expect(scrollBy).not.toHaveBeenCalled();
+    tick(1);
+    expect(scrollBy).toHaveBeenCalledOnceWith({ top: 116, behavior: 'smooth' });
+    expectHandsLetGo(added, removed);
+
+    tick(5000);
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+  }));
+
+  it('waits for the level bar to fill on a round that levels up with no stars', fakeAsync(() => {
+    // 3 right answers from 0 XP: level 2 crossed, 0 stars, so the stars and tiles land before the bar
+    finish(0, 30);
+    expect(component.leveledUp).toBeTrue();
+    expect(component.starsEarned).toBe(0);
+    expect(revealDone()).toBeLessThan(800);
+    place('.level-up', window.innerHeight + 100);
+    placeHeading(300);
+
+    // The bar fills in 20 steps 40ms apart
+    tick(800 + PRIZE_AFTER_REVEAL_MS - 1);
+    expect(scrollBy).not.toHaveBeenCalled();
+    tick(1);
+    expect(scrollBy).toHaveBeenCalledOnceWith({ top: 116, behavior: 'smooth' });
+  }));
+
+  it('goes to the lower of the two notes when a level and an event prize come together', () => {
+    jasmine.clock().install();
+    try {
+      jasmine.clock().mockDate(new Date(2026, 2, 25));
+      finish(0, 100, { event: true });
+      expect(component.eventJustEarned).toBeTrue();
+      place('.level-up', window.innerHeight + 50);
+      place('.event-earned', window.innerHeight + 120);
+      placeHeading(300);
+
+      jasmine.clock().tick(revealDone() + PRIZE_AFTER_REVEAL_MS);
+      expect(scrollBy).toHaveBeenCalledOnceWith({ top: 136, behavior: 'smooth' });
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
+  it('keeps the heading\u2019s top on screen, however far down the note is', fakeAsync(() => {
+    finish(0, 100);
+    place('.level-up', window.innerHeight + 400);
+    placeHeading(5);
+
+    tick(5000);
+    expect(scrollBy).toHaveBeenCalledOnceWith({ top: 5, behavior: 'smooth' });
+  }));
+
+  it('does not move when the note is already in view', fakeAsync(() => {
+    finish(0, 100);
+    place('.level-up', window.innerHeight - 16);
+    placeHeading(300);
+
+    tick(5000);
+    expect(scrollBy).not.toHaveBeenCalled();
+  }));
+
+  it('does not move on a round that won nothing', fakeAsync(() => {
+    // Parked just inside a level, so the round cannot cross it
+    finish(xpToReach(5), 50);
+    expect(component.leveledUp).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.level-up, .event-earned')).toBeNull();
+    placeHeading(300);
+
+    tick(5000);
+    expect(scrollBy).not.toHaveBeenCalled();
+  }));
+
+  ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(hand => {
+    it(`leaves the screen where the child has it after a ${hand} before the moment`, fakeAsync(() => {
+      const added = spyOn(window, 'addEventListener').and.callThrough();
+      const removed = spyOn(window, 'removeEventListener').and.callThrough();
+      finish(0, 100);
+      place('.level-up', window.innerHeight + 100);
+      placeHeading(300);
+
+      tick(500);
+      window.dispatchEvent(new Event(hand));
+      expectHandsLetGo(added, removed);
+      tick(5000);
+      expect(scrollBy).not.toHaveBeenCalled();
+    }));
+  });
+
+  it('listens for the child\u2019s hand passively, and stops listening when the screen is left', fakeAsync(() => {
+    const added = spyOn(window, 'addEventListener').and.callThrough();
+    const removed = spyOn(window, 'removeEventListener').and.callThrough();
+    finish(0, 100);
+    place('.level-up', window.innerHeight + 100);
+    placeHeading(300);
+    const hands = added.calls.allArgs().filter(([type]) => ['pointerdown', 'wheel', 'touchstart', 'keydown'].indexOf(type) >= 0);
+    expect(hands.map(([type]) => type).sort()).toEqual(['keydown', 'pointerdown', 'touchstart', 'wheel']);
+    hands.forEach(([, , options]) => expect(options).toEqual({ passive: true }));
+
+    tick(500);
+    fixture.destroy();
+    hands.forEach(([type, listener]) => expect(removed).toHaveBeenCalledWith(type, listener));
+    tick(5000);
+    expect(scrollBy).not.toHaveBeenCalled();
+  }));
+
+  it('arrives already resting on the prize under reduced motion, with no glide', fakeAsync(() => {
+    finish(0, 100, { reducedMotion: true });
+    place('.level-up', window.innerHeight + 100);
+    placeHeading(300);
+
+    tick(0);
+    expect(scrollBy).toHaveBeenCalledOnceWith({ top: 116, behavior: 'auto' });
+  }));
+
+  it('brings the prize into view on a round shown again that was never seen', fakeAsync(() => {
+    finish(0, 100);
+    fixture.destroy();
+    const banked = JSON.parse(localStorage.getItem('result:guest')!);
+    banked.seen = false;
+    localStorage.setItem('result:guest', JSON.stringify(banked));
+
+    finalScore.and.returnValue({ score: 0, total: 0, correctAnswers: 0, percentage: NaN });
+    fixture = TestBed.createComponent(ResultComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(component.showingAgain).toBeTrue();
+    place('.level-up', window.innerHeight + 100);
+    placeHeading(300);
+
+    tick(revealDone() + PRIZE_AFTER_REVEAL_MS);
+    expect(scrollBy).toHaveBeenCalledOnceWith({ top: 116, behavior: 'smooth' });
+  }));
 });

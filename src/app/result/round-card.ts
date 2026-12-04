@@ -92,3 +92,14 @@ export function revealTimeline(stars: StarCount, tileCount: number, reducedMotio
   const all = [...starTimes, ...tileTimes];
   return { stars: starTimes, tiles: tileTimes, done: all.length ? Math.max(...all) : 0 };
 }
+
+/**
+ * How far to move the page, once the reveal has landed, so the note of what the round won ends
+ * `gap` px above the screen's bottom. On a 320 or 360 phone it sat below the fold, so the sticker
+ * of the Pet was never shown to the child who had won it (2026-12-04). Never so far that the
+ * heading loses its top, never back up, and nothing when the note is already in view.
+ */
+export function prizeScroll(noteBottom: number, headingTop: number, viewportHeight: number, gap = 16): number {
+  const below = noteBottom - (viewportHeight - gap);
+  return below > 0 ? Math.min(below, Math.max(0, headingTop)) : 0;
+}
