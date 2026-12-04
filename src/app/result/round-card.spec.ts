@@ -1,6 +1,6 @@
 import { PLAY_WORDS } from '../question/play-words';
 import {
-  STAR_STEP_MS, TILE_STEP_MS, praiseFor, revealTimeline, roundTiles, starsFor, StarCount
+  STAR_STEP_MS, TILE_STEP_MS, praiseFor, prizeScroll, revealTimeline, roundTiles, starsFor, StarCount
 } from './round-card';
 import { LanguageService } from '../services/language.service';
 
@@ -111,5 +111,30 @@ describe('round card: the order it fills in', () => {
     expect(still.stars).toEqual([0, 0, 0]);
     expect(still.tiles).toEqual([0, 0, 0]);
     expect(still.done).toBe(0);
+  });
+});
+
+describe('round card: bringing the prize into view (2026-12-04)', () => {
+  it('stays put when the note already ends 16px above the screen\u2019s bottom', () => {
+    expect(prizeScroll(552, 200, 568)).toBe(0);
+    expect(prizeScroll(300, 200, 568)).toBe(0);
+  });
+
+  it('moves exactly far enough for the note to end 16px above the bottom', () => {
+    // 320x568 nl, a first round's Pet: the note ended at 712
+    expect(prizeScroll(712, 400, 568)).toBe(160);
+    expect(prizeScroll(553, 400, 568)).toBe(1);
+    expect(prizeScroll(712, 400, 568, 24)).toBe(168);
+  });
+
+  it('never moves so far that the heading loses its top', () => {
+    // A phone on its side: the note is far below, the heading only just down
+    expect(prizeScroll(900, 5, 360)).toBe(5);
+    expect(prizeScroll(900, 120, 360)).toBe(120);
+  });
+
+  it('never moves back up, even with the heading already above the screen', () => {
+    expect(prizeScroll(900, -40, 360)).toBe(0);
+    expect(prizeScroll(900, 0, 360)).toBe(0);
   });
 });

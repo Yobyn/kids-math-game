@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { BONUS_ICONS, BONUS_NAMES, BONUS_ROUTES } from '../bonus/bonus-games';
 import { ScoreService } from '../services/score.service';
@@ -15,7 +15,7 @@ import { SoundService } from '../services/sound.service';
 import { Avatar } from '../avatar/avatar-model';
 import { EASED_KEY } from '../levels/in-round-tuner';
 import { RESULT_VERSION, SavedResult, isShowable } from './result-state';
-import { StarCount, Tile, praiseFor, revealTimeline, roundTiles, starsFor } from './round-card';
+import { StarCount, Tile, praiseFor, prizeScroll, revealTimeline, roundTiles, starsFor } from './round-card';
 import { ITEM_WORDS } from '../avatar/item-words';
 import { heroWearing, itemIcon } from '../avatar/item-icons';
 import { PLAY_WORDS } from '../question/play-words';
@@ -31,6 +31,16 @@ import { PLAY_WORDS } from '../question/play-words';
 const ROUNDS_BEFORE_OFFER = 3;
 /** The round's tune starts this long after the last star rings. */
 export const ROUND_TUNE_AFTER_STARS_MS = 250;
+/** The page glides to the prize this long after the stars, the tiles and the level bar have all landed. */
+export const PRIZE_AFTER_REVEAL_MS = 400;
+/** The level bar fills in this many steps, this far apart. */
+const LEVEL_FILL_STEPS = 20;
+const LEVEL_FILL_STEP_MS = 40;
+/**
+ * The child's own hand on the screen. Input, never 'scroll': the router's arrival scroll and this
+ * screen's own glide would read as the child's.
+ */
+const CHILDS_HAND = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
 const OFFER_DISMISSED_KEY = 'keepOfferDismissed';
 
 @Component({
@@ -53,6 +63,8 @@ export class ResultComponent implements OnInit, OnDestroy {
   tiles: Tile[] = [];
   tilesShown = 0;
   private timers: number[] = [];
+  /** Calls off the glide to the prize and stops listening for the child's hand. */
+  private leavePrizeAlone = () => {};
   previousBest: number | null = null;
   isPersonalBest = false;
   roundsPlayed = 0;
@@ -87,7 +99,8 @@ export class ResultComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private avatarService: AvatarService,
     private progressSync: ProgressSyncService,
-    private soundService: SoundService
+    private soundService: SoundService,
+    private host: ElementRef<HTMLElement>
   ) {
     languageService.extend(ITEM_WORDS);
     languageService.extend(PLAY_WORDS);
@@ -212,6 +225,7 @@ export class ResultComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.timers.forEach(timer => clearTimeout(timer));
     this.timers = [];
+    this.leavePrizeAlone();
   }
 
   private getStarsEarned(): StarCount {
@@ -235,7 +249,11 @@ export class ResultComponent implements OnInit, OnDestroy {
       isPersonalBest: this.isPersonalBest
     });
 
-    const timeline = revealTimeline(this.starsEarned, this.tiles.length, this.prefersReducedMotion());
+    const reducedMotion = this.prefersReducedMotion();
+    const timeline = revealTimeline(this.starsEarned, this.tiles.length, reducedMotion);
+    // A round with no stars is done before the level bar is full, so the glide waits for the bar too
+    const landed = Math.max(timeline.done, LEVEL_FILL_STEPS * LEVEL_FILL_STEP_MS);
+    this.bringPrizeIntoView(reducedMotion ? 0 : landed + PRIZE_AFTER_REVEAL_MS, reducedMotion ? 'auto' : 'smooth');
     if (timeline.done === 0) {
       this.starsShown = this.starsEarned;
       this.tilesShown = this.tiles.length;
@@ -256,6 +274,45 @@ export class ResultComponent implements OnInit, OnDestroy {
       this.hopping = true;
     }, afterStars));
     timeline.tiles.forEach((at, i) => this.timers.push(window.setTimeout(() => this.tilesShown = i + 1, at)));
+  }
+
+  /**
+   * Once the stars, the tiles and the level bar have landed, the page glides once, just far enough
+   * to show the note of what the round won: on a 320 or 360 phone it sat below the fold, and the
+   * sticker of the Pet was never shown to the child who won it (2026-12-04). Under reduced motion
+   * it is simply there on the first tick. A child who has touched, scrolled or pressed a key already has the screen where
+   * they want it, so then nothing moves. Focus stays where it is; nothing is announced.
+   */
+  private bringPrizeIntoView(after: number, behavior: ScrollBehavior) {
+    if (!this.leveledUp && !(this.eventJustEarned && this.eventItem)) {
+      return;
+    }
+    const glide = window.setTimeout(() => {
+      this.leavePrizeAlone();
+      this.scrollToPrize(behavior);
+    }, after);
+    this.timers.push(glide);
+    const letGo = () => {
+      clearTimeout(glide);
+      CHILDS_HAND.forEach(type => window.removeEventListener(type, letGo));
+    };
+    CHILDS_HAND.forEach(type => window.addEventListener(type, letGo, { passive: true }));
+    this.leavePrizeAlone = letGo;
+  }
+
+  /** The lower of the level-up and event notes, measured where it is now (round-card.ts). */
+  private scrollToPrize(behavior: ScrollBehavior) {
+    const page = this.host.nativeElement;
+    const heading = page.querySelector('.praise');
+    const notes = Array.from(page.querySelectorAll('.level-up, .event-earned'));
+    if (!heading || !notes.length) {
+      return;
+    }
+    const noteBottom = Math.max(...notes.map(note => note.getBoundingClientRect().bottom));
+    const top = prizeScroll(noteBottom, heading.getBoundingClientRect().top, window.innerHeight);
+    if (top > 0) {
+      window.scrollBy({ top, behavior });
+    }
   }
 
   /**
@@ -321,11 +378,10 @@ export class ResultComponent implements OnInit, OnDestroy {
     }
 
     const start = this.levelFillPercent;
-    const steps = 20;
-    for (let step = 1; step <= steps; step++) {
+    for (let step = 1; step <= LEVEL_FILL_STEPS; step++) {
       this.timers.push(window.setTimeout(() => {
-        this.levelFillPercent = Math.round(start + ((target - start) * step) / steps);
-      }, 40 * step));
+        this.levelFillPercent = Math.round(start + ((target - start) * step) / LEVEL_FILL_STEPS);
+      }, LEVEL_FILL_STEP_MS * step));
     }
   }
 

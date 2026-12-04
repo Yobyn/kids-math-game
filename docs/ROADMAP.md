@@ -733,6 +733,53 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 32: the prize comes into view
+  (2026-12-04).** Whole rounds were played as a child on a phone, five
+  from groep 3 to klas 4 at 320, 360 and 390px in nl, en and es, with no
+  errors. On a 320x568 phone a first round levels up and wins the Pet,
+  but the result screen came to rest on the stars, the character and the
+  numbers, with "Niveau omhoog! Je hebt verdiend: Pet" and its sticker
+  42 to 144px below the bottom edge; at 360x740 only a 14px sliver of it
+  showed. The sticker, the picture meant to tell a child who cannot yet
+  read "verdiend" what they won, was the part they could not see, and it
+  was met in passing on the way down to Play again. Now, 400 ms after the
+  stars, the tiles and the level bar have all landed (the later of
+  `revealTimeline(...).done` and the bar's 800ms, so a round with no
+  stars that crosses a level still waits for the bar), the page glides
+  once, just far enough for the lower of the level-up and event notes to
+  end 16px above the screen's bottom (round-card.ts, `prizeScroll`;
+  result.component.ts,
+  `bringPrizeIntoView`). It never goes so far that the heading loses its
+  top, never back up, and not at all when the note is in view or there is
+  none: at 320x568 nl it moves about 168px and the character, the
+  heading, the tiles, the level and the whole note are on screen, the
+  stars gone off the top after they have landed; at 390x844 it does not
+  move. On a phone on its side the brief guessed it would fall at most 5px
+  short; at 640x360 it moves 136px from the top, held by the heading's
+  cap: with a one-line heading the ring's top loses about 3px and the
+  note's bottom about 8px of its padding; with a two-line heading (0 or 1
+  star) the note ends about 30px below the edge, so the lower third of
+  the sticker stays out of view; still far better than before, when none
+  of the prize was in view. A round shown again that was never seen gets
+  the same. Under
+  reduced motion the same move is made on the first tick, with no glide.
+  A tap, a touch, a wheel or a key before the moment, all listened for
+  passively on the window (never 'scroll', which the router's arrival
+  and the glide itself would trip), and nothing moves; leaving the screen
+  calls it off. Focus stays and nothing is announced. A spec holds the
+  distance (in view, below, capped at the heading, never below 0) and, on
+  a fake clock with the notes placed by hand so no font counts: one
+  smooth move at the reveal's end plus 400ms, or at the bar's end plus
+  400ms on a level-up with no stars, to the lower of two notes;
+  none in view, with no prize, after each of the four inputs or after
+  leaving; the listeners passive and removed; 'auto' at once under
+  reduced motion; and the same for a round shown again. No CSS, HTML or
+  words; the first load stays 360.34 kB. Seen and left for a later run:
+  a right answer's praise far below the sum (run 31 kept the dimmed keys
+  on purpose), a word alone on its last line at 320px, the tall empty
+  middle after two misses on a short sum, and the keypad's, the
+  character's and the page's screen-reader words in English (next in
+  line).
 - **Questions, run 28: the clock said as the child says it
   (2026-12-03).** Sums were drawn at nine moments from groep 3 to klas 1,
   every time the four clock topics ask was listed with its line, and
