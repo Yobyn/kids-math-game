@@ -22,7 +22,8 @@ import { momentFor, schoolSum } from '../teaching/school/groep';
 import { pickStory, storyEmoji, storyText } from '../teaching/school/story';
 import { StoryPick } from './story-pick';
 import {
-  SumLayout, SumPart, clockTime, decimal, formWorkedStep, grouped, lineValue, markValue, numberLine, roundTo, signed, sumLayout, typedDecimal
+  SumLayout, SumPart, clockTime, decimal, formWorkedStep, grouped, lineValue, markValue, numberLine, oneDecimal, roundTo, roundsToOneDecimal,
+  signed, sumLayout, typedDecimal
 } from '../teaching/school/written-form';
 import { NUMBER_LINE_FORMS, NUMBER_LINE_PLACE_FORMS, NumberLineForm, NumberLinePlaceForm, SumForm, placesOf } from './sum-form';
 import { ClockTime } from './clock-set.component';
@@ -751,6 +752,11 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
       const figures = given.replace('\u2212', '');
       return /^\d{5,}$/.test(figures) ? given.replace(figures, grouped(Number(figures))) : given;
     }
+    // Right, and rounded to one decimal: read back as school writes it, as a clock reads 345 back as 3:45.
+    // 25 typed is marked right and shown 25,0, the nought that says "to one decimal" (2026-12-04)
+    if (this.answerWasCorrect === true && roundsToOneDecimal(this.currentQuestion.form)) {
+      return this.correctAnswerText;
+    }
     // 3, 4, 5 typed for a clock reads back as the time: 3:45
     if (this.isClock) {
       const typed = String(this.userAnswer || '');
@@ -1103,7 +1109,9 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
     if (this.isClock && this.correctAnswer < 1200 && answer === this.correctAnswer + 1200) {
       isCorrect = true;
     }
+    // Rounded to one decimal, the answer is written with it: 25,0, never 25 (2026-12-04)
     this.correctAnswerText = this.isClock || this.isClockSet ? clockTime(this.currentQuestion.num1, this.currentQuestion.num2)
+      : roundsToOneDecimal(this.currentQuestion.form) ? longGrouped(oneDecimal(this.correctAnswer, this.decimalSign))
       : this.inDecimals ? longGrouped(decimal(this.correctAnswer, this.decimalPlaces, this.decimalSign)) : signed(this.correctAnswer);
 
     if (isCorrect) {

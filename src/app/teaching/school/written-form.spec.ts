@@ -2,7 +2,8 @@ import { Language } from '../../services/language.service';
 import { SUM_FORMS, SumForm, UnlikeFractionForm, denominatorsOf, placesOf, readForm } from '../../question/sum-form';
 import { CURRICULUM, Moment, Random, SchoolSum, TOPICS, schoolSum } from './groep';
 import {
-  FormWords, StepWords, SumLayout, clock, clockTime, decimal, degrees, formWorkedStep, grouped, meanList, signed, sumLayout, tenths, typedDecimal, typedTenths
+  FormWords, ROUNDED_SIDES, StepWords, SumLayout, clock, clockTime, decimal, degrees, formWorkedStep, grouped, meanList, oneDecimal, roundTo,
+  roundsToOneDecimal, signed, sumLayout, tenths, twoDecimals, typedDecimal, typedTenths
 } from './written-form';
 
 const WORDS: FormWords = { double: 'dubbel', half: 'de helft van', of: 'van', remainder: 'rest', hours: 'uur', minutes: 'minuten',
@@ -194,10 +195,11 @@ function holds(written: string, filled: number | string): boolean {
   if (formula) {
     return +formula[1] * +formula[3] + +formula[2] === +formula[4];
   }
-  // Rond af op 1 decimaal 3,47 ≈ 3,5: a tenth, and no tenth nearer; halfway goes up
-  const oneDecimal = text.match(/^Rond af op 1 decimaal ([\d,]+) ≈ ([\d,]+)$/);
-  if (oneDecimal) {
-    const [n, filled] = [thousandths(oneDecimal[1]), thousandths(oneDecimal[2])];
+  // Rond af op 1 decimaal 3,47 ≈ 3,5: a tenth, and no tenth nearer; halfway goes up. Written with its one
+  // decimal, the nought too: 24,98 ≈ 25,0 (2026-12-04)
+  const toOneDecimal = text.match(/^Rond af op 1 decimaal ([\d,]+) ≈ (\d+,\d)$/);
+  if (toOneDecimal) {
+    const [n, filled] = [thousandths(toOneDecimal[1]), thousandths(toOneDecimal[2])];
     const distance = Math.abs(n - filled);
     return filled % 100 === 0 && (distance < 50 || (distance === 50 && filled > n));
   }
@@ -228,10 +230,10 @@ function holds(written: string, filled: number | string): boolean {
     return 100 * paid === price * (change[2] === '+' ? 100 + percent : 100 - percent);
   }
   // Rechthoekige driehoek: de schuine zijde? a = 3 b = 5 ≈ 5,8: √34 is 5,83, to one decimal, and no other
-  const side = text.match(/^Rechthoekige driehoek: de schuine zijde\? a = (\d+) b = (\d+) ≈ (\d+)(?:,(\d))?$/);
+  const side = text.match(/^Rechthoekige driehoek: de schuine zijde\? a = (\d+) b = (\d+) ≈ (\d+),(\d)$/);
   if (side) {
-    // 12,0 is written 12: √145 = 12,04…
-    const tenths = 10 * +side[3] + +(side[4] || 0);
+    // written with its one decimal, the nought too: √145 = 12,04… is 12,0, never 12 (2026-12-04)
+    const tenths = 10 * +side[3] + +side[4];
     return Math.abs(10 * Math.sqrt((+side[1]) ** 2 + (+side[2]) ** 2) - tenths) <= 0.5;
   }
   if (/schuine zijde\? a = \d+ b = \d+ ≈/.test(text)) {
@@ -495,9 +497,11 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
       if (/^(klok|getallenlijn)/.test(sum.form || '')) {
         return;
       }
-      // a sum with a comma is answered with one: 7 tenths is written 0,7
-      const filled = (value: number) => placesOf(sum.form) ? decimal(value, placesOf(sum.form)) : value;
-      if (!holds(written, filled(right)) || holds(written, filled(right + 1))) {
+      // a sum with a comma is answered with one: 7 tenths is written 0,7; one rounded to one decimal with
+      // exactly one, 25,0, and the next answer it could be wrong with is a tenth away (2026-12-04)
+      const filled = (value: number) => roundsToOneDecimal(sum.form) ? oneDecimal(value)
+        : placesOf(sum.form) ? decimal(value, placesOf(sum.form)) : value;
+      if (!holds(written, filled(right)) || holds(written, filled(right + (roundsToOneDecimal(sum.form) ? 10 : 1)))) {
         misses.push(`${topic}: ${written} with ${right}`);
       }
     }));
@@ -974,11 +978,13 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     expect(misses.slice(0, 5)).toEqual([]);
   });
 
-  it('rounds to one decimal by the figure after it, a 5 or more going up, and says so', () => {
+  it('rounds to one decimal by the figure after it, a 5 or more going up, and says so, ending on the answer with one decimal', () => {
     const misses: string[] = [];
     made('afronden-decimaal').forEach(sum => {
       const line = formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation)!;
-      if (!line.startsWith(`${decimal(sum.num1, 2)}: ${sum.num1 % 10} `) || !line.endsWith(`→ ${decimal(answer(sum), 2)}`)) {
+      // 24,98: 8 ≥ 5 → 24,9 + 0,1 = 25,0, the carry over the comma a step of its own (2026-12-04)
+      const end = sum.num1 % 100 >= 95 ? `→ ${oneDecimal(answer(sum) - 10)} + 0,1 = ` : '→ ';
+      if (!line.startsWith(`${decimal(sum.num1, 2)}: ${sum.num1 % 10} `) || !line.endsWith(`${end}${oneDecimal(answer(sum))}`)) {
         misses.push(line);
       }
     });
@@ -1991,5 +1997,122 @@ describe('the clock worked as the child says the time, then as a digital clock w
       [10, 45, 'las 11 menos cuarto → 60 − 15 = 45 → 10:45']
     ];
     TIMES.forEach(([hours, minutes, spanish]) => expect(line(hours, minutes, 'es')).toBe(spanish));
+  });
+});
+
+describe('rounded to one decimal, written with one decimal: 25,0 and 12,0 (2026-12-04)', () => {
+  // Every sum the two topics make: 1,01 to 29,99 never already a tenth (groep.ts, afronden-decimaal), and each pair of short sides
+  const ROUNDINGS = Array.from({ length: 2899 }, (_, at) => 101 + at).filter(num1 => num1 % 10 !== 0);
+  const SIDES = ROUNDED_SIDES.map(([a, b]) => Math.floor(100 * Math.sqrt(a * a + b * b)));
+  const POINTS = [',', '.'];
+  /** A number written with the card's sign, read back in hundredths: "24,9" is 2490; NaN for any other sign. */
+  const hundredthsOf = (text: string, point: string) => {
+    const [whole, part = ''] = text.split(point);
+    return /^\d+$/.test(whole) && /^\d{0,2}$/.test(part) ? Number(whole) * 100 + Number(part.padEnd(2, '0')) : NaN;
+  };
+  const oneFigure = (text: string, point: string) => new RegExp(`^\\d+\\${point}\\d$`).test(text);
+
+  it('has every sum of both topics to go through', () => {
+    expect(ROUNDINGS.length).toBe(2610);
+    expect(SIDES.length).toBe(32);
+  });
+
+  it('writes an answer rounded to one decimal with exactly one figure after the sign, a nought too', () => {
+    expect(oneDecimal(2500)).toBe('25,0');
+    expect(oneDecimal(350)).toBe('3,5');
+    expect(oneDecimal(1000)).toBe('10,0');
+    expect(oneDecimal(200)).toBe('2,0');
+    expect(oneDecimal(2500, '.')).toBe('25.0');
+    POINTS.forEach(point => [...ROUNDINGS, ...SIDES].forEach(num1 => {
+      const written = oneDecimal(roundTo(num1, 10), point);
+      expect(oneFigure(written, point)).withContext(`${num1} ${point} ${written}`).toBeTrue();
+      expect(hundredthsOf(written, point)).withContext(`${num1} ${point}`).toBe(roundTo(num1, 10));
+    }));
+  });
+
+  it('writes a root cut off at the hundredths with both figures, a nought too', () => {
+    expect(twoDecimals(360)).toBe('3,60');
+    expect(twoDecimals(1204)).toBe('12,04');
+    expect(twoDecimals(583)).toBe('5,83');
+    expect(twoDecimals(360, '.')).toBe('3.60');
+  });
+
+  it('leaves decimal() as it was: the noughts at the end dropped, as every comma sum and amount writes them', () => {
+    expect(decimal(900, 2)).toBe('9');
+    expect(decimal(250, 2)).toBe('2,5');
+    expect(decimal(2500, 2)).toBe('25');
+    expect(decimal(2498, 2)).toBe('24,98');
+    expect(decimal(7, 1)).toBe('0,7');
+    expect(decimal(40, 1)).toBe('4');
+    expect(decimal(720, 3, '.')).toBe('0.72');
+  });
+
+  it('only for these two forms', () => {
+    expect(roundsToOneDecimal('afronden-decimaal')).toBeTrue();
+    expect(roundsToOneDecimal('schuine-zijde')).toBeTrue();
+    ['afronden', 'komma-2', 'tienden', 'groeifactor', 'pythagoras-1', 'klok'].forEach(form =>
+      expect(roundsToOneDecimal(form as SumForm)).withContext(form).toBeFalse());
+    expect(roundsToOneDecimal(undefined)).toBeFalse();
+  });
+
+  it('works every rounding out by the second figure after the sign, the carry over the sign a step of its own, every step true', () => {
+    const misses: string[] = [];
+    POINTS.forEach(point => ROUNDINGS.forEach(num1 => {
+      const line = formWorkedStep('afronden-decimaal', num1, 10, '≈', point)!;
+      const other = point === ',' ? '.' : ',';
+      const rounded = roundTo(num1, 10);
+      const parts = line.match(new RegExp(`^(\\S+): (\\d) (≥|<) 5 → (?:(\\S+) \\+ 0\\${point}1 = )?(\\S+)$`));
+      const ok = !!parts
+        && parts[1] === decimal(num1, 2, point) && +parts[2] === num1 % 10 && (parts[3] === '≥') === (num1 % 10 >= 5)
+        && parts[5] === oneDecimal(rounded, point) && oneFigure(parts[5], point) && hundredthsOf(parts[5], point) === rounded
+        // 24,9 + 0,1 = 25,0: exactly when the first decimal is a 9 that goes up, the number cut to one decimal plus a tenth
+        && (parts[4] !== undefined) === (num1 % 100 >= 95)
+        && (parts[4] === undefined || (oneFigure(parts[4], point) && parts[4].endsWith('9')
+          && hundredthsOf(parts[4], point) === num1 - num1 % 10 && hundredthsOf(parts[4], point) + 10 === rounded))
+        && !line.includes(other) && line.length <= 32;
+      if (!ok) {
+        misses.push(`${num1} ${point}: ${line}`);
+      }
+    }));
+    expect(misses.slice(0, 5)).toEqual([]);
+    expect(formWorkedStep('afronden-decimaal', 2999, 10, '≈')).toBe('29,99: 9 ≥ 5 → 29,9 + 0,1 = 30,0');
+    expect(formWorkedStep('afronden-decimaal', 2999, 10, '≈')!.length).toBe(32);
+  });
+
+  it('works every Pythagoras to one decimal out with the root to both figures, then the answer with one', () => {
+    const misses: string[] = [];
+    POINTS.forEach(point => SIDES.forEach(num1 => {
+      const line = formWorkedStep('schuine-zijde', num1, 10, '≈', point)!;
+      const parts = line.match(new RegExp(`^(\\d+)² \\+ (\\d+)² = (\\d+) \\+ (\\d+) = (\\d+) → √(\\d+) = (\\d+\\${point}\\d\\d)… → (\\S+)$`));
+      const ok = !!parts
+        && (+parts[1]) ** 2 === +parts[3] && (+parts[2]) ** 2 === +parts[4] && +parts[3] + +parts[4] === +parts[5] && parts[5] === parts[6]
+        // cut off at the hundredths, never rounded to them, so it is the sum as kept
+        && hundredthsOf(parts[7], point) === Math.floor(100 * Math.sqrt(+parts[5])) && hundredthsOf(parts[7], point) === num1
+        && parts[8] === oneDecimal(roundTo(num1, 10), point) && oneFigure(parts[8], point)
+        && !line.includes(' + 0') && line.length <= 46;
+      if (!ok) {
+        misses.push(`${num1} ${point}: ${line}`);
+      }
+    }));
+    expect(misses.slice(0, 5)).toEqual([]);
+  });
+
+  it('writes the brief\'s worked examples, in Dutch and in English', () => {
+    const EXAMPLES: [string, number, string][] = [
+      ['afronden-decimaal', 347, '3,47: 7 ≥ 5 → 3,5'],
+      ['afronden-decimaal', 1494, '14,94: 4 < 5 → 14,9'],
+      ['afronden-decimaal', 2503, '25,03: 3 < 5 → 25,0'],
+      ['afronden-decimaal', 2498, '24,98: 8 ≥ 5 → 24,9 + 0,1 = 25,0'],
+      ['afronden-decimaal', 996, '9,96: 6 ≥ 5 → 9,9 + 0,1 = 10,0'],
+      ['afronden-decimaal', 195, '1,95: 5 ≥ 5 → 1,9 + 0,1 = 2,0'],
+      ['afronden-decimaal', 2999, '29,99: 9 ≥ 5 → 29,9 + 0,1 = 30,0'],
+      ['schuine-zijde', 1204, '8² + 9² = 64 + 81 = 145 → √145 = 12,04… → 12,0'],
+      ['schuine-zijde', 360, '2² + 3² = 4 + 9 = 13 → √13 = 3,60… → 3,6'],
+      ['schuine-zijde', 583, '3² + 5² = 9 + 25 = 34 → √34 = 5,83… → 5,8']
+    ];
+    EXAMPLES.forEach(([form, num1, dutch]) => {
+      expect(formWorkedStep(form as SumForm, num1, 10, '≈', ',')).toBe(dutch);
+      expect(formWorkedStep(form as SumForm, num1, 10, '≈', '.')).toBe(dutch.replace(/,/g, '.'));
+    });
   });
 });

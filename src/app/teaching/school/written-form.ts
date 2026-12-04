@@ -330,6 +330,33 @@ export function decimal(value: number, places: number, point = ','): string {
 }
 
 /**
+ * A form whose answer is rounded to one decimal and written with it, the nought too: 25,0 for 24,98,
+ * 12,0 for √145. Kept and marked in hundredths, as placesOf says. Here and not in sum-form.ts, which
+ * the first load carries (2026-12-04).
+ */
+export function roundsToOneDecimal(form: SumForm | undefined): boolean {
+  return form === 'afronden-decimaal' || form === 'schuine-zijde';
+}
+
+/**
+ * An amount kept in hundredths, rounded to one decimal, as school writes it: one figure after the
+ * comma, always, a nought too. 2500 → 25,0, 350 → 3,5. decimal() drops the nought, which is right
+ * for 2,5 + 2,5 = 5, but 25 is the answer to rounding to a whole number: 24,98 ≈ 25,0 (2026-12-04).
+ */
+export function oneDecimal(hundredths: number, point = ','): string {
+  const tenths = Math.round(hundredths / 10);
+  return `${Math.floor(tenths / 10)}${point}${tenths % 10}`;
+}
+
+/**
+ * A root cut off at the hundredths with both its figures, a nought too: 360 → 3,60, for √13 = 3,605….
+ * The second figure is the one it is rounded by, so it is never left out (2026-12-04).
+ */
+export function twoDecimals(hundredths: number, point = ','): string {
+  return `${Math.floor(hundredths / 100)}${point}${String(hundredths % 100).padStart(2, '0')}`;
+}
+
+/**
  * A typed answer read as a whole number of tenths, hundredths or
  * thousandths: "0,72", "0.72" and ".72" are 72 hundredths, "4" is 400.
  * NaN for anything with more figures after the comma than the unit has, so
@@ -1004,16 +1031,21 @@ function klasWorkedStep(form: string, num1: number, num2: number, operation: str
     const times = lastNumberOf(form);
     return `${times} × ${num1 / times} = ${num1} → ${num1} + ${num2} = ${num1 + num2}`;
   }
-  // a = 3, b = 5: 3² + 5² = 34, √34 = 5,83…, and that to one decimal is 5,8
+  // a = 3, b = 5: 3² + 5² = 34, √34 = 5,83…, and that to one decimal is 5,8. The root with both its
+  // figures and the answer with its one: √13 = 3,60… → 3,6, √145 = 12,04… → 12,0 (2026-12-04)
   if (form === 'schuine-zijde') {
     const [a, b] = roundedSides(num1);
-    return `${a}² + ${b}² = ${a * a} + ${b * b} = ${a * a + b * b} → √${a * a + b * b} = ${decimal(num1, 2, point)}…`
-      + ` → ${decimal(roundTo(num1, num2), 2, point)}`;
+    return `${a}² + ${b}² = ${a * a} + ${b * b} = ${a * a + b * b} → √${a * a + b * b} = ${twoDecimals(num1, point)}…`
+      + ` → ${oneDecimal(roundTo(num1, num2), point)}`;
   }
-  // 3,47 op 1 decimaal: the figure after the first decimal, 7; 5 or more goes up
+  // 3,47 op 1 decimaal: the figure after the first decimal, 7; 5 or more goes up. A 9 that goes up
+  // carries over the comma, written out as the teacher does, 24,9 + 0,1 = 25,0: the step a child
+  // writes 24,10 for (2026-12-04)
   if (form === 'afronden-decimaal') {
     const figure = num1 % 10;
-    return `${decimal(num1, 2, point)}: ${figure} ${figure >= 5 ? '≥' : '<'} 5 → ${decimal(roundTo(num1, num2), 2, point)}`;
+    const rounded = roundTo(num1, num2);
+    const carried = num1 % 100 >= 95 ? `${oneDecimal(rounded - 10, point)} + 0${point}1 = ` : '';
+    return `${decimal(num1, 2, point)}: ${figure} ${figure >= 5 ? '≥' : '<'} 5 → ${carried}${oneDecimal(rounded, point)}`;
   }
   return klas2WorkedStep(form, num1, num2) || klas34WorkedStep(form, num1, num2, point);
 }

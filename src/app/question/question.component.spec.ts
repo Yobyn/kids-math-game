@@ -3,6 +3,7 @@ import { ElementRef, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { SoundService } from '../services/sound.service';
+import { ScoreService } from '../services/score.service';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { AskedQuestion, QuestionComponent, RIGHT_ANSWER } from './question.component';
@@ -14,7 +15,8 @@ import { KeypadComponent } from '../keypad/keypad.component';
 import { ClockFaceComponent } from './clock-face.component';
 import { NumberLineComponent } from './number-line.component';
 import { ClockSetComponent } from './clock-set.component';
-import { numberLine } from '../teaching/school/written-form';
+import { numberLine, roundTo, typedDecimal } from '../teaching/school/written-form';
+import { SumForm } from './sum-form';
 
 describe('QuestionComponent', () => {
   let component: QuestionComponent;
@@ -4101,5 +4103,164 @@ describe('QuestionComponent stepping the keypad aside for the answer (2026-12-03
     } finally {
       document.documentElement.setAttribute('data-fit', 'stack');
     }
+  });
+});
+
+describe('QuestionComponent rounding to one decimal, written with one decimal (2026-12-04)', () => {
+  let component: QuestionComponent;
+  let fixture: ComponentFixture<QuestionComponent>;
+  const box = () => fixture.nativeElement.querySelector('.math-problem input') as HTMLInputElement;
+
+  function build(language: string) {
+    localStorage.clear();
+    localStorage.setItem('grade', '7');
+    localStorage.setItem('difficulty', 'medium');
+    localStorage.setItem('language', language);
+    fixture = TestBed.createComponent(QuestionComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  function ask(num1: number, form: SumForm) {
+    // many questions in one spec: never the end of the round, and the result screen it goes on to
+    TestBed.inject(ScoreService).resetScore();
+    component.currentQuestion = { num1, num2: 10, operation: '≈', form };
+    component.userAnswer = '';
+    component.showOkButton = false;
+    component.wrongAttempts = 0;
+    component.isSecondAttempt = false;
+    component.answerWasCorrect = null;
+    component.workedLine = '';
+    component.feedback = '';
+    fixture.detectChanges();
+  }
+
+  function answer(...typed: string[]) {
+    typed.forEach(value => {
+      component.userAnswer = value;
+      component.checkAnswer();
+    });
+    fixture.detectChanges();
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      declarations: [QuestionComponent, KeypadComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+  });
+
+  afterEach(() => localStorage.clear());
+
+  it('marks as before: the answer with 0, 1 or 2 figures after the comma is right, 24,10 and any other tenth wrong', () => {
+    build('nl');
+    const CASES: [number, SumForm, string[], string[]][] = [
+      [2498, 'afronden-decimaal', ['25', '25,0', '25,00', '25.0'], ['24,10', '24,9', '25,1', '2,5', '25,']],
+      [2503, 'afronden-decimaal', ['25', '25,0', '25,00', '25.0'], ['24,10', '25,03', '25,1', '24,9']],
+      [1204, 'schuine-zijde', ['12', '12,0', '12,00', '12.0'], ['12,04', '12,1', '11,9', '1,2']]
+    ];
+    CASES.forEach(([num1, form, right, wrong]) => [...right.map(typed => [typed, true]), ...wrong.map(typed => [typed, false])]
+      .forEach(([typed, isRight]) => {
+        ask(num1, form);
+        answer(typed as string);
+        expect(component.answerWasCorrect).withContext(`${num1} ${typed}`).toBe(isRight as boolean);
+        // still read by typedDecimal, in hundredths, against the sum rounded to a tenth
+        expect(typedDecimal(typed as string, 2) === roundTo(num1, 10)).withContext(`${num1} ${typed}`).toBe(isRight as boolean);
+      }));
+  });
+
+  // the box, the message and the part said louder after two misses, in each language: [num1, form, nl, en]
+  const GIVEN: [number, SumForm, string, string][] = [
+    [2498, 'afronden-decimaal', '25,0', '25.0'], [2503, 'afronden-decimaal', '25,0', '25.0'], [996, 'afronden-decimaal', '10,0', '10.0'],
+    [195, 'afronden-decimaal', '2,0', '2.0'], [2999, 'afronden-decimaal', '30,0', '30.0'], [347, 'afronden-decimaal', '3,5', '3.5'],
+    [1494, 'afronden-decimaal', '14,9', '14.9'], [1204, 'schuine-zijde', '12,0', '12.0'], [360, 'schuine-zijde', '3,6', '3.6'],
+    [583, 'schuine-zijde', '5,8', '5.8']
+  ];
+  [['nl', 'Het antwoord is'], ['en', 'The answer is'], ['es', 'La respuesta es']].forEach(([language, lead]) => {
+    it(`gives the answer with its one decimal after two misses, the nought too, in ${language}: 25,0 and 12,0`, () => {
+      build(language);
+      GIVEN.forEach(([num1, form, dutch, english]) => {
+        const written = language === 'en' ? english : dutch;
+        ask(num1, form);
+        // two misses no sum here is right with: 1,95 rounds to 2,0
+        answer('0', '0,1');
+        expect(component.correctAnswerText).withContext(`${num1}`).toBe(written);
+        expect(box().value).withContext(`${num1}`).toBe(written);
+        expect(component.answerSaid).withContext(`${num1}`).toBe(written);
+        expect(component.feedback).withContext(`${num1}`).toContain(`${lead} ${written}.`);
+        expect(component.feedbackParts.slice(0, 2)).withContext(`${num1}`).toEqual([`${lead} `, written]);
+      });
+      ask(2498, 'afronden-decimaal');
+      answer('24,10', '24,10');
+      expect(component.workedLine).toBe(language === 'en' ? '24.98: 8 ≥ 5 → 24.9 + 0.1 = 25.0' : '24,98: 8 ≥ 5 → 24,9 + 0,1 = 25,0');
+      ask(1204, 'schuine-zijde');
+      answer('11,9', '12,1');
+      expect(component.workedLine)
+        .toBe(language === 'en' ? '8² + 9² = 64 + 81 = 145 → √145 = 12.04… → 12.0' : '8² + 9² = 64 + 81 = 145 → √145 = 12,04… → 12,0');
+    });
+  });
+
+  it('reads a right answer back as school writes it, 25 typed as 25,0, while typing and after a miss the box keeps what was typed', () => {
+    build('nl');
+    ask(2498, 'afronden-decimaal');
+    component.userAnswer = '25';
+    fixture.detectChanges();
+    expect(box().value).toBe('25');
+    component.checkAnswer();
+    fixture.detectChanges();
+    expect(component.answerWasCorrect).toBeTrue();
+    expect(box().value).toBe('25,0');
+    expect(component.shownAnswer).toBe('25,0');
+    // what was typed is kept, as it was marked
+    expect(component.userAnswer).toBe('25');
+    [[2498, 'afronden-decimaal', '25,00', '25,0'], [347, 'afronden-decimaal', '3,50', '3,5'], [1204, 'schuine-zijde', '12', '12,0'],
+     [360, 'schuine-zijde', '3.6', '3,6']].forEach(([num1, form, typed, shown]) => {
+      ask(num1 as number, form as SumForm);
+      answer(typed as string);
+      expect(box().value).withContext(`${num1} ${typed}`).toBe(shown as string);
+    });
+    // one miss: the box is the child's again, and shows what is typed next
+    ask(2498, 'afronden-decimaal');
+    answer('24,10');
+    expect(component.answerWasCorrect).toBeFalse();
+    expect(box().value).toBe('');
+    component.userAnswer = '25';
+    fixture.detectChanges();
+    expect(box().value).toBe('25');
+    // and on the keypad too, the point the keypad types shown with the child's sign
+    component.useKeypad = true;
+    ask(2503, 'afronden-decimaal');
+    '25'.split('').forEach(key => component.onKeypadPress(key));
+    fixture.detectChanges();
+    expect(box().value).toBe('25');
+    component.checkAnswer();
+    fixture.detectChanges();
+    expect(box().value).toBe('25,0');
+  });
+
+  it('reads a right answer back with a point in English', () => {
+    build('en');
+    ask(2498, 'afronden-decimaal');
+    answer('25');
+    expect(component.answerWasCorrect).toBeTrue();
+    expect(box().value).toBe('25.0');
+  });
+
+  it('leaves every other form\'s box as it was typed after a right answer: 0,70, 350', () => {
+    build('nl');
+    component.currentQuestion = { num1: 3, num2: 4, operation: '+', form: 'tienden' };
+    component.showOkButton = false;
+    component.wrongAttempts = 0;
+    component.answerWasCorrect = null;
+    answer('0,70');
+    expect(component.answerWasCorrect).toBeTrue();
+    expect(box().value).toBe('0,70');
+    component.currentQuestion = { num1: 347, num2: 10, operation: '≈', form: 'afronden' };
+    component.showOkButton = false;
+    component.answerWasCorrect = null;
+    answer('350');
+    expect(component.answerWasCorrect).toBeTrue();
+    expect(box().value).toBe('350');
   });
 });
