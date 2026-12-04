@@ -1,6 +1,7 @@
 import {
   DECIMAL_MEASURES, FRACTIONS, MEASURES, SUPERSCRIPTS, TRIG_NAMES, UNIT_FRACTIONS, VOLUME_MEASURES, clock, clockTime, decimal, degrees,
-  formWorkedStep, lineValue, markValue, meanList, numberLine, roundTo, roundedSides, signed, tenths
+  formWorkedStep, lineValue, markValue, meanList, numberLine, oneDecimal, roundTo, roundedSides, roundsToOneDecimal, signed,
+  tenths
 } from '../teaching/school/written-form';
 import {
   PythagorasForm, TrigForm, UnlikeFractionForm, denominatorOf, denominatorsOf, lastNumberOf, lengthOf, packsOf, percentOf, placesOf, scaleOf, sidesOf,
@@ -467,7 +468,9 @@ function toItem(fact: MissedFact): PracticeItem {
 
   const item: PracticeItem = {
     question: factText(fact),
-    answer: placesOf(fact.form) ? decimal(answer, placesOf(fact.form))
+    // 24,98 ≈ ? (0,1) is answered 25,0, as the card now gives it (2026-12-04)
+    answer: roundsToOneDecimal(fact.form) ? oneDecimal(answer)
+      : placesOf(fact.form) ? decimal(answer, placesOf(fact.form))
       : fact.form === 'klok' || fact.form === 'klok-zet' ? clockTime(fact.num1, fact.num2)
       : /^(negatief|negmacht|minkwadraat|getallenlijn)/.test(fact.form || '') ? signed(answer) : String(answer),
     reviews,

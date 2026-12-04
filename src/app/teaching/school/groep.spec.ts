@@ -719,6 +719,9 @@ describe('the gaps the plan left (docs/CURRICULUM-NL.md, "Not yet"; 2026-10-28)'
     });
     expect(roundedSides(Math.floor(100 * Math.sqrt(68)))).toEqual([2, 8]);
     expect(formWorkedStep('schuine-zijde', 583, 10)).toBe('3² + 5² = 9 + 25 = 34 → √34 = 5,83… → 5,8');
+    // the root with both its figures, a nought too, and the answer with its one decimal (2026-12-04)
+    expect(formWorkedStep('schuine-zijde', 1204, 10)).toBe('8² + 9² = 64 + 81 = 145 → √145 = 12,04… → 12,0');
+    expect(formWorkedStep('schuine-zijde', 360, 10)).toBe('2² + 3² = 4 + 9 = 13 → √13 = 3,60… → 3,6');
     const words = { hypotenuse: 'Rechthoekige driehoek: de schuine zijde?' } as any;
     expect(sumLayout({ num1: 583, num2: 10, sign: '≈', form: 'schuine-zijde' }, words).before.map(part => part.text).join(' '))
       .toBe('Rechthoekige driehoek: de schuine zijde? a = 3 b = 5 ≈');

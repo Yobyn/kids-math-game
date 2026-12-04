@@ -733,6 +733,49 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 29: rounded to one decimal, written with one decimal
+  (2026-12-04).** Sums were drawn at every moment from groep 3 to klas 4
+  (6512 distinct), every sum the two topics that round to one decimal can
+  make was listed with its line and its answer, and five cards were looked
+  at on a 320px phone in nl, en and es. One rounding in ten came out on a
+  whole number, and the game wrote it as one: "Rond af op 1 decimaal 24,98
+  ≈ ?" was answered "Het antwoord is 25" over "24,98: 8 ≥ 5 → 25", and a
+  right "25" stayed "25" in the green box. School writes 25,0: the nought
+  is what says "to one decimal", and 25 is the answer to rounding to a
+  whole number. Nothing showed the carry over the comma either, where
+  children write 24,10. Pythagoras to one decimal had the same fault
+  ("√145 = 12,04… → 12") and hid the deciding figure when it was a
+  nought ("√13 = 3,6… → 3,6"). The cause was `decimal()`, which drops
+  trailing noughts, rightly for "2,5 + 2,5 = 5" and every other comma
+  sum. Now (written-form.ts, `oneDecimal` and `twoDecimals` beside it,
+  and `roundsToOneDecimal`) the two forms `afronden-decimaal`
+  (klas 1 E, klas 2 B) and `schuine-zijde` (klas 3 E) write:
+  - the answer with exactly one figure after the sign, in the box after
+    two misses, the message and the part said louder, and the grown-ups'
+    plan: "Het antwoord is 25,0.", "The answer is 25.0.", "La respuesta
+    es 25,0.";
+  - the line ending on it, the carry a step of its own exactly when the
+    first decimal is a 9 that goes up: "24,98: 8 ≥ 5 → 24,9 + 0,1 =
+    25,0", "9,96: 6 ≥ 5 → 9,9 + 0,1 = 10,0", "25,03: 3 < 5 → 25,0";
+  - the root with both its figures: "8² + 9² = 64 + 81 = 145 → √145 =
+    12,04… → 12,0", "√13 = 3,60… → 3,6".
+
+  Marking is unchanged: 25, 25,0, 25,00 and 25.0 are right, as school
+  would not mark a missing nought wrong; 24,10, 24,9 and 25,1 are wrong.
+  After a right answer the box reads back as school writes it, "25"
+  typed shows 25,0, as a typed 345 shows 3:45 on a clock; while typing
+  and after one miss it keeps what was typed. `decimal()` is unchanged,
+  and every other topic's line and answer are byte for byte as before
+  (the designer's sampler run before and after). Specs hold all 2610
+  roundings and all 32 Pythagoras sums with a comma and a point: one
+  figure after the sign, equal to the sum rounded to a tenth; the line's
+  shape, every step true, the carry exactly for x,95 to x,99; at most 32
+  and 46 characters. No first-load change: `roundsToOneDecimal` lives in
+  written-form.ts, as sum-form.ts is in the first load and put 70 bytes
+  on it. Left for a later run: groep
+  6's tenths through whole tenths ("48 + 9 = 57 → 4,8 + 0,9 = 5,7", next
+  in line), the growth factor through 1%, the area line that repeats the
+  question, "5/8 = 5/8" as a step, and 21 × 19 from 21 × 20.
 - **Look and feel, run 32: the prize comes into view
   (2026-12-04).** Whole rounds were played as a child on a phone, five
   from groep 3 to klas 4 at 320, 360 and 390px in nl, en and es, with no

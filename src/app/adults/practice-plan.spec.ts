@@ -1,5 +1,6 @@
 import { FACTS_TO_PRACTISE, factAnswer, operationSymbol, practicePlan } from './practice-plan';
 import { MissedFact, RoundResult } from '../services/progress.service';
+import { ROUNDED_SIDES, roundTo } from '../teaching/school/written-form';
 
 function round(date: string, correctAnswers: number, total = 10): RoundResult {
   return {
@@ -268,6 +269,25 @@ describe('the facts an adult is asked to practise', () => {
       '4 − 9', '3 + 4 × 5', '1/2 + 1/3 = ?/6', 'a = 3 × b + 4, b = 5 → a = ?', '(3 + 4) × 5', '3,47 ≈ ? (0,1)'
     ]);
     expect(items.map(item => item.answer)).toEqual(['\u22125', '23', '5', '19', '35', '3,5']);
+  });
+
+  it('gives the grown-ups an answer rounded to one decimal with its one decimal, a nought too: 25,0, 12,0 (2026-12-04)', () => {
+    const item = (num1: number, form: string) => practicePlan([], [{ ...fact(num1, 10, '≈'), form }] as MissedFact[]).facts[0];
+    expect(item(2498, 'afronden-decimaal').question).toBe('24,98 ≈ ? (0,1)');
+    expect(item(2498, 'afronden-decimaal').answer).toBe('25,0');
+    expect(item(2498, 'afronden-decimaal').worked).toBe('24,98: 8 ≥ 5 → 24,9 + 0,1 = 25,0');
+    expect(item(2503, 'afronden-decimaal').answer).toBe('25,0');
+    expect(item(1204, 'schuine-zijde').answer).toBe('12,0');
+    expect(item(360, 'schuine-zijde').answer).toBe('3,6');
+    // every sum the two topics make: one figure after the comma, and it is the sum rounded to a tenth
+    const sums = [
+      ...Array.from({ length: 2899 }, (_, at) => 101 + at).filter(num1 => num1 % 10 !== 0).map(num1 => [num1, 'afronden-decimaal']),
+      ...ROUNDED_SIDES.map(([a, b]) => [Math.floor(100 * Math.sqrt(a * a + b * b)), 'schuine-zijde'])
+    ] as [number, string][];
+    const misses = sums.map(([num1, form]) => [num1, item(num1, form).answer] as [number, string])
+      .filter(([num1, answer]) => !/^\d+,\d$/.test(answer) || Number(answer.replace(',', '')) * 10 !== roundTo(num1, 10));
+    expect(sums.length).toBe(2642);
+    expect(misses.slice(0, 5)).toEqual([]);
   });
 
   it('gives the grown-ups a clock to set and read, never 300 + 45', () => {

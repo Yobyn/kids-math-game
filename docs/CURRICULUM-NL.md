@@ -311,7 +311,12 @@ its groep:
    a number ("⅔ × 24"), a formula with a value filled in ("a = 3 × b + 4,
    b = 5 → a = ?") and rounding to one decimal ("3,47 ≈ ?"). Each with its
    worked line ("4 − 9 = 4 + −9 → 9 − 4 = 5 → −5", "4 × 5 = 20 → 3 + 20 =
-   23"). Not yet: estimating (schatten), whose answer is not one number.
+   23"). Rounded to one decimal, the answer is written with one, the nought
+   too (2026-12-04): "24,98 ≈ ?" is answered 25,0 in the box, the message
+   and the grown-ups' plan, and a 9 that goes up carries over the comma as a
+   step of its own, "24,98: 8 ≥ 5 → 24,9 + 0,1 = 25,0". 25 typed is still
+   marked right, as school would, and reads back as 25,0. Not yet:
+   estimating (schatten), whose answer is not one number.
    KLAS 2 IS DONE AND OPEN (2026-10-12), "groep 10": B is klas 1's end; M
    brings powers ("2³ = ?", to 15², 6³, 4⁴, 3⁵), square roots ("√144 = ?"),
    linear equations ("3x + 5 = 20" written as a line of its own over "x =
@@ -339,7 +344,9 @@ its groep:
    ?", 5,8, the short sides 2 to 9 whose long side is not whole (form
    `schuine-zijde`, kept as √34 = 5,83… ≈ 10 in hundredths, cut off and
    never rounded to the hundredths so it is rounded once: √68 is 8,2, not
-   8,3). Worked as "3² + 5² = 9 + 25 = 34 → √34 = 5,83… → 5,8". Not
+   8,3). Worked as "3² + 5² = 9 + 25 = 34 → √34 = 5,83… → 5,8", the root
+   always with both figures and the answer with its one decimal
+   (2026-12-04): "√13 = 3,60… → 3,6", "√145 = 12,04… → 12,0". Not
    built from the plan: doubling
    times (klas 4); √12 × √3 is left for when roots get a sum of their own.
    EVERY YEAR, GROEP 3 TO KLAS 4, NOW FOLLOWS THE CURRICULUM, and the old
