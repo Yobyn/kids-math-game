@@ -1235,11 +1235,35 @@ function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
       const under = denominatorOf(form);
       return `${under} × ${num2} = ${under * num2} → ${num1} × ${num2} = ${num1 * num2}`;
     }
-    // 1,5 + 2,7: count in tenths, 15 + 27 = 42 tenths, which is 4,2
+    // On the number line, as groep 6 adds and takes away tenths (2026-12-05): the wholes jump first, then
+    // the tenths, over the whole they pass as groep 4 went over the ten. 4,6 + 4,8 as 4,6 + 4 = 8,6 →
+    // 8,6 + 0,4 = 9 → 9 + 0,4 = 9,4, never through 46 + 48 = 94, a × 10 it does not say. With no wholes to
+    // jump, the tenths go first and the whole after (8,9 − 0,1: 0,9 − 0,1 = 0,8 → 8 + 0,8); 4,3 − 0,3 splits
+    // 4,3 into 4 + 0,3; two numbers under one are still counted in tenths: 3 + 4 = 7 → 0,3 + 0,4 = 0,7
     case 'tienden': {
-      const answer = operation === '-' ? num1 - num2 : num1 + num2;
-      const sign = operation === '-' ? '−' : '+';
-      return `${num1} ${sign} ${num2} = ${answer} → ${tenths(num1, point)} ${sign} ${tenths(num2, point)} = ${tenths(answer, point)}`;
+      const minus = operation === '-';
+      const sign = minus ? '−' : '+';
+      const answer = minus ? num1 - num2 : num1 + num2;
+      const written = (value: number) => tenths(value, point);
+      const jump = (from: number, to: number) => `${written(from)} ${sign} ${written(Math.abs(to - from))} = ${written(to)}`;
+      const [wholes, tenthsToGo] = [num2 - num2 % 10, num2 % 10];
+      const at = minus ? num1 - wholes : num1 + wholes;
+      const [whole, tenthsAt] = [at - at % 10, at % 10];
+      const steps = wholes ? [jump(num1, at)] : [];
+      if (minus ? tenthsToGo > tenthsAt : tenthsAt + tenthsToGo > 10) {
+        const bridge = minus ? whole : whole + 10;
+        steps.push(jump(at, bridge), jump(bridge, answer));
+      } else if (wholes) {
+        steps.push(jump(at, answer));
+      } else if (minus && tenthsToGo === tenthsAt) {
+        steps.push(`${written(at)} = ${whole / 10} + ${written(tenthsAt)}`, jump(at, answer));
+      } else if (whole) {
+        const left = minus ? tenthsAt - tenthsToGo : tenthsAt + tenthsToGo;
+        steps.push(jump(tenthsAt, left), `${whole / 10} + ${written(left)} = ${written(answer)}`);
+      } else {
+        steps.push(`${num1} + ${num2} = ${answer}`, jump(num1, answer));
+      }
+      return steps.join(' → ');
     }
     // 3,45 × 100 a ten at a time; 2,5 × 4, 6,91 × 10 and 9,8 : 10 split into their places
     case 'komma-2':
