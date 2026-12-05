@@ -12,6 +12,7 @@ import { PLAY_WORDS } from './play-words';
 import { ProgressService } from '../services/progress.service';
 import { MAX_PICKED, fewestPieces } from '../teaching/coin-pick';
 import { KeypadComponent } from '../keypad/keypad.component';
+import { DELETE_KEY } from '../keypad/answer-entry';
 import { ClockFaceComponent } from './clock-face.component';
 import { NumberLineComponent } from './number-line.component';
 import { ClockSetComponent } from './clock-set.component';
@@ -3669,6 +3670,202 @@ describe('QuestionComponent once the answer is given (2026-10-30)', () => {
     ask({ num1: 5, num2: 2, operation: '+' });
     expect(box().value).toBe('');
     expect(component.answerGiven).toBeFalse();
+  });
+});
+
+describe('QuestionComponent starting a second try in a clean box (2026-12-05)', () => {
+  let component: QuestionComponent;
+  let fixture: ComponentFixture<QuestionComponent>;
+
+  const SUM: AskedQuestion = { num1: 68, num2: 50, operation: '-' };
+  const MONEY = {
+    num1: 0, num2: 0, operation: 'money',
+    money: { shape: 'count', prompt: 'money-count', values: {}, pile: [2, 2, 2], answer: 6, unit: 'cents', answerCents: 6, worked: '', answerText: '6c', summary: '' }
+  } as AskedQuestion;
+  const STORY: AskedQuestion = { num1: 7, num2: 5, operation: '+', story: { id: 'plus-boom', who: 0, other: 1 } };
+  // each with a wrong first try, a figure for the second, and its right answer
+  const FORMS: [string, AskedQuestion, string, string][] = [
+    ['a sum', SUM, '17', '18'],
+    ['a money question, "c" after the box', MONEY, '7', '6'],
+    ['a story', STORY, '11', '12']
+  ];
+
+  function build(language: string) {
+    localStorage.clear();
+    localStorage.setItem('grade', '1');
+    localStorage.setItem('difficulty', 'medium');
+    localStorage.setItem('language', language);
+    fixture = TestBed.createComponent(QuestionComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  function ask(question: AskedQuestion, keypad: boolean) {
+    component.currentQuestion = question;
+    component.useKeypad = keypad;
+    component.userAnswer = '';
+    component.showOkButton = false;
+    component.wrongAttempts = 0;
+    component.isSecondAttempt = false;
+    component.answerWasCorrect = null;
+    component.workedLine = '';
+    fixture.detectChanges();
+    // the colours read as they end, not halfway through the box's 0.3s fade
+    box().style.transition = 'none';
+  }
+
+  function check(value: string) {
+    component.userAnswer = value;
+    component.checkAnswer();
+    fixture.detectChanges();
+  }
+
+  function type(value: string) {
+    box().value = value;
+    box().dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function press(...keys: string[]) {
+    keys.forEach(key => component.onKeypadPress(key));
+    fixture.detectChanges();
+  }
+
+  const box = () => fixture.nativeElement.querySelector('.math-problem input') as HTMLInputElement;
+  const message = () => (fixture.nativeElement.querySelector('.feedback') as HTMLElement).textContent!.trim();
+
+  /** A colour token from styles.css as the browser computes it */
+  function token(name: string): string {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  }
+
+  /** The box's colours with the focus away from it, as a child sees it between taps */
+  function colours(): { border: string, fill: string } {
+    box().blur();
+    const style = getComputedStyle(box());
+    return { border: style.borderTopColor, fill: style.backgroundColor };
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      declarations: [QuestionComponent, KeypadComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+  });
+
+  afterEach(() => localStorage.clear());
+
+  it('keeps the empty box red after a first miss, the verdict on the try that missed', () => {
+    build('nl');
+    FORMS.forEach(([form, question, wrong]) => {
+      ask(question, true);
+      check(wrong);
+      expect(box().value).withContext(form).toBe('');
+      expect(box().classList).withContext(form).toContain('incorrect');
+      expect(colours()).withContext(form).toEqual({ border: token('--bad'), fill: token('--bad-read-surface') });
+      expect(message()).withContext(form).toBe('Niet helemaal goed, probeer nog een keer!');
+    });
+  });
+
+  it('takes the red away at the first key: the box of a first try, the miss message word for word', () => {
+    ['nl', 'en', 'es'].forEach(language => {
+      build(language);
+      FORMS.forEach(([form, question, wrong, right]) => {
+        const at = `${form}, ${language}`;
+        ask(question, true);
+        press(right[0]);
+        const firstTry = colours();
+        ask(question, true);
+        check(wrong);
+        const said = message();
+        expect(said).withContext(at).toBe(component.languageService.translate('try-again').trim());
+        press(right[0]);
+        expect(box().value).withContext(at).toBe(right[0]);
+        expect(box().classList).withContext(at).not.toContain('incorrect');
+        expect(colours()).withContext(at).toEqual(firstTry);
+        expect(colours().border).withContext(at).toBe(token('--edge-read'));
+        expect(colours().fill).withContext(at).not.toBe(token('--bad-read-surface'));
+        expect(message()).withContext(at).toBe(said);
+      });
+    });
+  });
+
+  it('takes the red away at a minus too, and lets it come back when the box is deleted to empty', () => {
+    build('nl');
+    ask({ num1: 4, num2: 9, operation: '-', form: 'negatief' }, true);
+    check('5');
+    press('-');
+    expect(box().value).toBe('−');
+    expect(box().classList).not.toContain('incorrect');
+    press('5', DELETE_KEY, DELETE_KEY);
+    expect(box().value).toBe('');
+    expect(box().classList).toContain('incorrect');
+    expect(message()).toBe('Niet helemaal goed, probeer nog een keer!');
+  });
+
+  it('takes the red away at a typed figure, and gives the box its ordinary focus ring', () => {
+    build('en');
+    FORMS.forEach(([form, question, wrong, right]) => {
+      ask(question, false);
+      type(right[0]);
+      const firstTry = colours();
+      ask(question, false);
+      check(wrong);
+      expect(box().classList).withContext(form).toContain('incorrect');
+      type(right[0]);
+      expect(component.userAnswer).withContext(form).toBe(right[0]);
+      expect(box().classList).withContext(form).not.toContain('incorrect');
+      expect(colours()).withContext(form).toEqual(firstTry);
+      expect(colours().border).withContext(form).toBe(token('--edge-read'));
+      box().focus();
+      expect(getComputedStyle(box()).borderTopColor).withContext(form).toBe(token('--accent-blue'));
+      expect(message()).withContext(form).toBe('Not quite right, try one more time!');
+    });
+  });
+
+  it('moves nothing on the card between the red empty box and the box with a figure in it', () => {
+    build('nl');
+    ask(SUM, true);
+    check('17');
+    const places = () => ['.math-problem input', 'app-keypad', '.feedback', '.check-button']
+      .map(selector => {
+        const { left, top, width, height } = (fixture.nativeElement.querySelector(selector) as HTMLElement).getBoundingClientRect();
+        return { selector, left, top, width, height };
+      });
+    const red = places();
+    press('1');
+    expect(places()).toEqual(red);
+  });
+
+  it('leaves the second Check as it was: right is green, wrong is the answer in the box\'s own colours', () => {
+    build('nl');
+    FORMS.forEach(([form, question, wrong, right]) => {
+      ask(question, true);
+      check(wrong);
+      press(...right.split(''));
+      component.checkAnswer();
+      fixture.detectChanges();
+      expect(box().classList).withContext(form).toContain('correct');
+      expect(box().classList).withContext(form).not.toContain('incorrect');
+      expect(component.answerWasCorrect).withContext(form).toBeTrue();
+
+      ask(question, true);
+      check(wrong);
+      press(wrong[0]);
+      component.checkAnswer();
+      fixture.detectChanges();
+      expect(component.answerGiven).withContext(form).toBeTrue();
+      expect(box().value).withContext(form).toBe(right);
+      expect(box().classList).withContext(form).not.toContain('incorrect');
+      expect(box().classList).withContext(form).not.toContain('correct');
+      expect(fixture.nativeElement.querySelector('app-keypad').classList).withContext(form).toContain('aside');
+    });
   });
 });
 
