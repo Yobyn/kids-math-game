@@ -733,6 +733,46 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 33: a second try starts in a clean box
+  (2026-12-05).** Whole rounds were played as a child on a phone, four
+  from groep 3 to klas 2 at 320, 360 and 390px in nl, en and es, with no
+  errors, and then a first miss followed by the second try in groep 4,
+  groep 7 and klas 1. A first miss empties the box and frames it red
+  with a pink fill, the verdict on the try that missed; but the box kept
+  that frame while the child typed the next try, so "68 − 50 = [7]",
+  "34 − 2 × 5 = [7]" and a story's box showed the new answer in red
+  before Check, as if it were already wrong. Now the box is red after a
+  first miss only while it is empty (question.component.html, the
+  answer box's `incorrect` also asks for an empty `userAnswer`): the
+  first key, a figure or the minus, or a typed figure, and the box is
+  the plain box of a first try, `--edge-read` round the white, with the
+  blue focus ring under a hardware keyboard; the red fades out on the
+  box's own 0.3s transition, and only colours change, so nothing on the
+  card moves. Deleted back to empty, the box is red again: the same
+  state as right after the miss. The miss message stays in its red chip,
+  word for word, until Check; it is the one signal that is not colour. A
+  second Check is unchanged: right is the green box and the praise,
+  wrong is the answer given in the box's own colours (run 6) with the
+  worked line and the keys aside (run 31). Every form with the box gets
+  it the same way (sums, stories, money with its "c" or "€", the box
+  over a fraction's line, klas equations, a clock read); the hands-on
+  forms have no red box. A spec holds, for a sum, a money question and
+  a story, through the keypad in nl, en and es and through a typed
+  figure: the empty box red (`--bad`, `--bad-read-surface`), the box
+  after one key or figure without `incorrect` and in a first try's
+  colours, the focus ring, the message unchanged, red again when deleted
+  to empty, the box, keys, message and Check in their places, and both
+  second Checks. A minus typed alone on a hardware keyboard into a
+  number box is no number yet to the browser, so that box stays red
+  until a figure follows. No CSS, TS or words; the first load stays
+  360.34 kB. Seen and left for a later run: the miss message's "Good /
+  try" split over two lines in en and es, the screen-reader words in
+  English (next in line, needing first-load room agreed), a word alone
+  on its last line at 320px, a right answer's praise far below the sum,
+  the plain box's own edge (`--edge-read` on white is about 1.6:1, under
+  the 3:1 a control's edge needs; a token in src/styles.css, so every
+  box), and a lone space typed into a text box, which Check reads as 0
+  and so costs a try.
 - **Questions, run 29: rounded to one decimal, written with one decimal
   (2026-12-04).** Sums were drawn at every moment from groep 3 to klas 4
   (6512 distinct), every sum the two topics that round to one decimal can

@@ -102,6 +102,9 @@
       <span class="answer-group" [class.over]="layout.over">
       <!-- A box that takes a decimal is a text box: a number box empties itself
            on "0." halfway through typing 0.7, and cannot show 0,7 -->
+      <!-- Red after a first miss only while the box is empty, the verdict on the try that missed: the
+           next try's first figure goes into a plain box, as on a first try, and only Check judges it
+           (2026-12-05) -->
       <input #answerInput
              [type]="boxIsText ? 'text' : 'number'"
              [style.min-width.ch]="boxWidth"
@@ -112,7 +115,7 @@
              (focus)="onInputFocus()"
              (blur)="onInputBlur()"
              [class.correct]="answerWasCorrect === true"
-             [class.incorrect]="answerWasCorrect === false && !answerGiven"
+             [class.incorrect]="answerWasCorrect === false && !answerGiven && !userAnswer"
              (keyup.enter)="showOkButton ? moveToNextQuestion() : checkAnswer()"
              [readonly]="useKeypad || showOkButton">
       <span class="currency unit-after" *ngIf="answerSuffix">{{ answerSuffix }}</span>
