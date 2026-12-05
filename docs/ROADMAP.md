@@ -733,6 +733,47 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 30: tenths added and taken away on the number line
+  (2026-12-05).** Sums were drawn at every moment from groep 3 to klas 4
+  (6582 distinct), and every sum the `tienden` topic can make (5985) was
+  listed with its line now and the line proposed. Adding and taking away
+  tenths (groep 6 E, 7 B, 7 M) was worked after two misses through whole
+  tenths: "46 + 48 = 94 → 4,6 + 4,8 = 9,4". That times 10 without saying
+  so, works a sum as hard as the question that it never shows, repeats
+  the question as its second step, and never shows the moment the tenths
+  pass a whole, where children write 4,6 + 4,8 = 8,14 and 8,6 − 2,9 =
+  6,3. A groep-6 class works it on the number line (rijgen), the method
+  the game's own whole-number lines use from groep 4 ("79 + 10 = 89 → 89
+  + 7 = 96"). Now (written-form.ts, `formWorkedStep`, `tienden`) the
+  wholes jump first, the tenths after, bridged over the whole they pass:
+  - "4,6 + 4 = 8,6 → 8,6 + 0,4 = 9 → 9 + 0,4 = 9,4", "8,2 − 4 = 4,2 →
+    4,2 − 0,2 = 4 → 4 − 0,7 = 3,3", "4,8 + 0,2 = 5 → 5 + 0,7 = 5,7",
+    "9,4 − 6 = 3,4 → 3,4 − 0,4 = 3";
+  - with no wholes to jump and no whole passed, the tenths first and the
+    whole after, as groep 4's "4 + 2 = 6 → 30 + 6": "0,9 − 0,1 = 0,8 → 8
+    + 0,8 = 8,8"; 4,3 − 0,3 splits the number, "4,3 = 4 + 0,3 → 4,3 −
+    0,3 = 4", so it has a line of its own and never falls back to one on
+    the kept tenths (43 − 3);
+  - two numbers under one that stay under or land on one are still
+    counted in tenths, as the idea is first met: "3 + 4 = 7 → 0,3 + 0,4 =
+    0,7", unchanged.
+
+  Every number is written as the card writes it, "4.6 + 4 = 8.6 → …" in
+  English, the minus a real one, 2 or 3 steps and at most 45 characters,
+  wrapped on a 320px phone between its steps, never inside one. The answer, the card, the
+  box and the marking are unchanged; the grown-ups' plan shows the same
+  line. Every other form's line is byte for byte as before (the
+  designer's sampler run before and after with the same draws). Specs
+  hold all 5985 sums with a comma and a point, each step read back in
+  tenths by the spec itself: every step true (the split too), the end on
+  the answer, the wholes first exactly when the second number has any, no
+  number jumped with both a whole and a tenth, a bridge exactly when the
+  tenths pass a whole with the next step from that whole, no number past
+  9,9 but the 10 of "3 + 7 = 10", only the card's sign; and the brief's
+  examples word for word. No first-load change: the line is in
+  written-form.ts, which is lazy. Left for a later run: the growth factor
+  through 1% (next in line), the area line that repeats the question,
+  "1/4 = 1/4" as a step, te-keer-te from × 20, and the welk-procent line.
 - **Look and feel, run 33: a second try starts in a clean box
   (2026-12-05).** Whole rounds were played as a child on a phone, four
   from groep 3 to klas 2 at 320, 360 and 390px in nl, en and es, with no

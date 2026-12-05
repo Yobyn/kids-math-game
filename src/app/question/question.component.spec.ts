@@ -2448,7 +2448,50 @@ describe('QuestionComponent asking the written forms (sum-form.ts)', () => {
     component.userAnswer = '4';
     component.checkAnswer();
     expect(component.feedback).toContain('4,2');
-    expect(component.workedLine).toBe('15 + 27 = 42 → 1,5 + 2,7 = 4,2');
+    expect(component.workedLine).toBe('1,5 + 2 = 3,5 → 3,5 + 0,5 = 4 → 4 + 0,2 = 4,2');
+  });
+
+  describe('a sum in tenths worked on the number line after two tries (2026-12-05)', () => {
+    const missed = (question: AskedQuestion) => {
+      ask(question);
+      component.wrongAttempts = 0;
+      component.userAnswer = '1';
+      component.checkAnswer();
+      component.userAnswer = '1';
+      component.checkAnswer();
+    };
+
+    it('splits 4,3 before it takes the 0,3 away, never a line on the kept whole tenths (43 − 3)', () => {
+      build('nl');
+      missed({ num1: 43, num2: 3, operation: '-', form: 'tienden' });
+      expect(component.feedback).toContain('4.');
+      expect(component.workedLine).toBe('4,3 = 4 + 0,3 → 4,3 \u2212 0,3 = 4');
+      expect(component.workedLine).not.toContain('43');
+    });
+
+    it('writes the line with a point in English', () => {
+      build('en');
+      missed({ num1: 46, num2: 48, operation: '+', form: 'tienden' });
+      expect(component.feedback).toContain('9.4');
+      expect(component.workedLine).toBe('4.6 + 4 = 8.6 → 8.6 + 0.4 = 9 → 9 + 0.4 = 9.4');
+      expect(component.workedLine).not.toContain(',');
+    });
+
+    it('wraps the longest line, 45 characters, between its steps on a 320px phone, never inside one', () => {
+      build('nl');
+      missed({ num1: 2, num2: 19, operation: '+', form: 'tienden' });
+      fixture.detectChanges();
+      const parts: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.worked-part'));
+      expect(parts.map(part => part.textContent)).toEqual(['0,2 + 1 = 1,2', '→ 1,2 + 0,8 = 2', '→ 2 + 0,1 = 2,1']);
+      // as narrow as the box gets on a 320px phone, as for 47 + 38 above
+      const box: HTMLElement = fixture.nativeElement.querySelector('.worked-step');
+      box.style.width = '190px';
+      box.style.boxSizing = 'border-box';
+      parts.forEach(part => {
+        const lineHeight = parseFloat(getComputedStyle(part).fontSize) * 1.6;
+        expect(part.getBoundingClientRect().height).withContext(part.textContent!).toBeLessThan(lineHeight);
+      });
+    });
   });
 
   describe('a big number after two tries, written as the box writes it (2026-11-04)', () => {

@@ -523,8 +523,9 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     expect(formWorkedStep('procent-25', 60, 4)).toBe('25% = ¼ → 60 : 4 = 15');
     expect(formWorkedStep('procent-10', 350, 10)).toBe('10% = ⅒ → 350 : 10 = 35');
     expect(formWorkedStep('procent-50', 36, 2)).toBe('50% = ½ → 36 : 2 = 18');
-    expect(formWorkedStep('tienden', 15, 27, '+')).toBe('15 + 27 = 42 → 1,5 + 2,7 = 4,2');
-    expect(formWorkedStep('tienden', 24, 8, '-')).toBe('24 − 8 = 16 → 2,4 − 0,8 = 1,6');
+    // On the number line, the wholes first and a bridge over the whole; under one, counted in tenths (2026-12-05)
+    expect(formWorkedStep('tienden', 15, 27, '+')).toBe('1,5 + 2 = 3,5 → 3,5 + 0,5 = 4 → 4 + 0,2 = 4,2');
+    expect(formWorkedStep('tienden', 24, 8, '-')).toBe('2,4 − 0,4 = 2 → 2 − 0,4 = 1,6');
     expect(formWorkedStep('tienden', 3, 7, '+', '.')).toBe('3 + 7 = 10 → 0.3 + 0.7 = 1');
     // Times 100 is times 10 twice: every figure a place along each time (2026-11-27)
     expect(formWorkedStep('komma-2', 345, 100, '*')).toBe('3,45 × 10 = 34,5 → 34,5 × 10 = 345');
@@ -1215,18 +1216,7 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
       expect(sums.some(sum => sum.operation === '+' && sum.num1 > 10 && sum.num2 > 10)).toBeTrue();
       // the tenths carry over a whole: 0,8 + 0,5 = 1,3
       expect(sums.some(sum => sum.operation === '+' && sum.num1 % 10 + sum.num2 % 10 > 10)).toBeTrue();
-      // worked in whole tenths and then as written, both true, ending on the answer
-      const misses: string[] = [];
-      sums.forEach(sum => {
-        const line = formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation)!;
-        const steps = line.split(' → ');
-        // each step read as written (it has no box, so nothing is filled in)
-        const [inTenths, written] = steps.map(step => holds(step, 0));
-        if (steps.length !== 2 || !inTenths || !written || !line.endsWith(tenths(answer(sum)))) {
-          misses.push(line);
-        }
-      });
-      expect(misses.slice(0, 5)).toEqual([]);
+      // How each one is worked out after two tries is held over every sum the topic makes, at the end of this file
     });
 
     it('multiplies and shares by 10, 100 and 1000 in groep 7, never more than three figures after the comma', () => {
@@ -2114,5 +2104,177 @@ describe('rounded to one decimal, written with one decimal: 25,0 and 12,0 (2026-
       expect(formWorkedStep(form as SumForm, num1, 10, '≈', ',')).toBe(dutch);
       expect(formWorkedStep(form as SumForm, num1, 10, '≈', '.')).toBe(dutch.replace(/,/g, '.'));
     });
+  });
+});
+
+describe('tenths added and taken away on the number line after two tries: the wholes first, a bridge over a whole (2026-12-05)', () => {
+  // Every sum the topic makes (groep.ts, tienden), never a round number: plus 0,1 to 4,9 twice; minus from 1,2 to 9,9 less a smaller one
+  const NOT_ROUND = Array.from({ length: 99 }, (_, at) => at + 1).filter(n => n % 10 !== 0);
+  const SUMS = [
+    ...NOT_ROUND.filter(num1 => num1 <= 49).map(num1 => NOT_ROUND.filter(num2 => num2 <= 49).map(num2 => ({ num1, num2, operation: '+' }))),
+    ...NOT_ROUND.filter(num1 => num1 >= 12).map(num1 => NOT_ROUND.filter(num2 => num2 < num1).map(num2 => ({ num1, num2, operation: '-' })))
+  ].reduce((all, list) => all.concat(list), [] as { num1: number; num2: number; operation: string }[]);
+  // nl and es write a comma, en a point
+  const POINTS = [',', '.'];
+  const signOf = (operation: string) => operation === '-' ? '−' : '+';
+  /** A count of tenths as a child writes it, worked out here and not by the code: 46 is 4,6, 90 is 9, 7 is 0,7. */
+  const written = (value: number, point: string) => `${Math.floor(value / 10)}${value % 10 ? point + value % 10 : ''}`;
+  /** A number in the line read back in tenths: "4,6" is 46, "9" is 90, "0.7" is 7. NaN for the other sign, a float, or "4,0". */
+  const tenthsOf = (text: string, point: string) => {
+    const parts = text.match(new RegExp(`^(0|[1-9]\\d*)(?:\\${point}([1-9]))?$`));
+    return parts ? Number(parts[1]) * 10 + Number(parts[2] || 0) : NaN;
+  };
+  interface Jump { from: number; sign: string; by: number; to: number; }
+  interface Split { number: number; whole: number; part: number; }
+  /**
+   * A step read as a child checks it, in tenths: "8,6 + 0,4 = 9" is a jump from 86 by 4 to 90, and
+   * "4,3 = 4 + 0,3" a number split into its whole and its tenths. Anything else is not a step.
+   */
+  const stepOf = (text: string, point: string): Jump | Split | undefined => {
+    const jump = text.match(/^(\S+) ([+−]) (\S+) = (\S+)$/);
+    if (jump) {
+      const [from, by, to] = [1, 3, 4].map(at => tenthsOf(jump[at], point));
+      return { from, sign: jump[2], by, to };
+    }
+    const split = text.match(/^(\S+) = (\S+) \+ (\S+)$/);
+    if (split) {
+      const [number, whole, part] = [1, 2, 3].map(at => tenthsOf(split[at], point));
+      return { number, whole, part };
+    }
+    return undefined;
+  };
+  const isJump = (step: Jump | Split | undefined): step is Jump => !!step && 'by' in step;
+  const isSplit = (step: Jump | Split | undefined): step is Split => !!step && 'part' in step;
+  const holdsInTenths = (step: Jump | Split | undefined) => isJump(step)
+    ? [step.from, step.by, step.to].every(Number.isInteger) && (step.sign === '+' ? step.from + step.by : step.from - step.by) === step.to
+    : isSplit(step) && [step.number, step.whole, step.part].every(Number.isInteger)
+      && step.whole % 10 === 0 && step.part >= 1 && step.part <= 9 && step.whole + step.part === step.number;
+  const answerOf = (sum: { num1: number; num2: number; operation: string }) => sum.operation === '-' ? sum.num1 - sum.num2 : sum.num1 + sum.num2;
+  /** Every sum in both signs, with its line, its steps and what they read. */
+  const LINES = POINTS.map(point => SUMS.map(sum => {
+    const line = formWorkedStep('tienden', sum.num1, sum.num2, sum.operation, point) || '';
+    const texts = line.split(' → ');
+    return { ...sum, point, line, texts, steps: texts.map(text => stepOf(text, point)) };
+  })).reduce((all, list) => all.concat(list), []);
+  const checked = (rule: (worked: typeof LINES[0]) => boolean) =>
+    LINES.filter(worked => !rule(worked)).map(worked => `${worked.num1} ${worked.operation} ${worked.num2} (${worked.point}): ${worked.line}`);
+
+  it('has every sum the topic makes to go through', () => {
+    expect(SUMS.length).toBe(5985);
+    const every = new Set(SUMS.map(sum => `${sum.num1} ${sum.operation} ${sum.num2}`));
+    made('tienden', 600).forEach(sum => expect(every.has(`${sum.num1} ${sum.operation} ${sum.num2}`)).withContext(`${sum.num1} ${sum.operation} ${sum.num2}`).toBeTrue());
+  });
+
+  it('works every sum out in true steps, in tenths and the split too, ending on the answer, never the question alone', () => {
+    expect(checked(worked => worked.steps.every(holdsInTenths)).slice(0, 5)).toEqual([]);
+    expect(checked(worked => {
+      const last = worked.steps[worked.steps.length - 1];
+      return isJump(last) && last.to === answerOf(worked) && worked.line.endsWith(` = ${written(answerOf(worked), worked.point)}`);
+    }).slice(0, 5)).toEqual([]);
+    expect(checked(worked => worked.line !== ''
+      && worked.line !== `${written(worked.num1, worked.point)} ${signOf(worked.operation)} ${written(worked.num2, worked.point)} = ${written(answerOf(worked), worked.point)}`
+    ).slice(0, 5)).toEqual([]);
+  });
+
+  it('writes only the card\'s own decimal sign and a real minus, in 2 or 3 steps, short enough for a phone', () => {
+    expect(checked(worked => !worked.line.includes(worked.point === ',' ? '.' : ',') && !worked.line.includes('-')
+      && worked.texts.length >= 2 && worked.texts.length <= 3 && worked.line.length <= 46).slice(0, 5)).toEqual([]);
+    // 3 steps when a wholes jump and a bridge come together
+    const threeSteps = (operation: string) => LINES.filter(worked => worked.point === ',' && worked.operation === operation && worked.texts.length === 3).length;
+    expect([threeSteps('+'), threeSteps('-')]).toEqual([720, 1296]);
+  });
+
+  it('jumps the wholes first exactly when the second number has any: 4,6 + 4 = 8,6, the tenths carried along', () => {
+    expect(checked(worked => {
+      const first = worked.steps[0];
+      const wholesFirst = isJump(first) && first.from === worked.num1 && first.by >= 10 && first.by % 10 === 0;
+      if (wholesFirst !== worked.num2 >= 10) {
+        return false;
+      }
+      return !wholesFirst || (worked.texts[0].startsWith(
+        `${written(worked.num1, worked.point)} ${signOf(worked.operation)} ${Math.floor(worked.num2 / 10)} = `)
+        && isJump(first) && first.to % 10 === worked.num1 % 10);
+    }).slice(0, 5)).toEqual([]);
+  });
+
+  it('never adds or takes away a number with both a whole and a tenth; the question with its answer only closes 0,3 + 0,4 and 4,3 − 0,3', () => {
+    expect(checked(worked => worked.steps.every(step => !isJump(step) || step.by % 10 === 0 || step.by < 10)).slice(0, 5)).toEqual([]);
+    expect(checked(worked => {
+      const asked = `${written(worked.num1, worked.point)} ${signOf(worked.operation)} ${written(worked.num2, worked.point)} = ${written(answerOf(worked), worked.point)}`;
+      // two numbers under one, counted in tenths first; or 4,3 split into 4 + 0,3 first
+      const underOne = worked.operation === '+' && worked.num1 < 10 && worked.num2 < 10 && worked.num1 + worked.num2 <= 10;
+      const sameTenthsAway = worked.operation === '-' && worked.num2 < 10 && worked.num1 % 10 === worked.num2;
+      return worked.texts.includes(asked) === (underOne || sameTenthsAway)
+        && (!worked.texts.includes(asked) || (worked.texts.length === 2 && worked.texts[1] === asked));
+    }).slice(0, 5)).toEqual([]);
+  });
+
+  it('bridges a whole exactly when the tenths pass one, and the next step goes on from that whole: 8,6 + 0,4 = 9 → 9 + 0,4', () => {
+    expect(checked(worked => {
+      const [tenthsOfFirst, tenthsOfSecond] = [worked.num1 % 10, worked.num2 % 10];
+      const passes = worked.operation === '+' ? tenthsOfFirst + tenthsOfSecond > 10 : tenthsOfSecond > tenthsOfFirst;
+      // a jump of tenths on from where the line has got to, onto a whole, and on from that whole; so not
+      // 1,1 + 0,9 as 0,1 + 0,9 = 1 → 1 + 1 = 2, where the tenths are added by themselves first
+      const bridges = worked.steps.filter((step, at) => {
+        const [before, next] = [at ? worked.steps[at - 1] : undefined, worked.steps[at + 1]];
+        const reached = at === 0 ? worked.num1 : isJump(before) ? before.to : NaN;
+        return isJump(step) && isJump(next) && step.from === reached && step.from % 10 !== 0 && step.by < 10
+          && step.to % 10 === 0 && next.from === step.to;
+      }) as Jump[];
+      // the whole it goes over lies between where the tenths jump starts and the answer
+      return (bridges.length > 0) === passes && bridges.length <= 1 && bridges.every(bridge =>
+        worked.operation === '+' ? bridge.from < bridge.to && bridge.to < answerOf(worked) : bridge.from > bridge.to && bridge.to > answerOf(worked));
+    }).slice(0, 5)).toEqual([]);
+  });
+
+  it('keeps every number at most 9,9, never 46 or 94 again; only 3 + 7 = 10 counts past it, in tenths', () => {
+    const numbers = (worked: typeof LINES[0]) => worked.texts.map(text => text.split(' ').filter(word => !/^[+−=]$/.test(word)))
+      .reduce((all, list) => all.concat(list), [] as string[]);
+    expect(checked(worked => numbers(worked).every(number => !isNaN(tenthsOf(number, worked.point)))).slice(0, 5)).toEqual([]);
+    const pastTen = LINES.filter(worked => numbers(worked).some(number => tenthsOf(number, worked.point) > 99));
+    expect(pastTen.length).toBe(2 * 9);
+    pastTen.forEach(worked => {
+      expect(worked.operation).toBe('+');
+      expect(worked.num1 + worked.num2).toBe(10);
+      expect(worked.texts[0]).toBe(`${worked.num1} + ${worked.num2} = 10`);
+      expect(numbers(worked).filter(number => tenthsOf(number, worked.point) > 99)).toEqual(['10']);
+    });
+  });
+
+  it('splits a number into its whole and its tenths when exactly those tenths go: 4,3 = 4 + 0,3 → 4,3 − 0,3 = 4', () => {
+    const splitting = LINES.filter(worked => worked.steps.some(isSplit));
+    expect(splitting.length).toBe(2 * 80);
+    expect(checked(worked => worked.steps.some(isSplit) === (worked.operation === '-' && worked.num2 < 10 && worked.num1 % 10 === worked.num2)).slice(0, 5)).toEqual([]);
+    splitting.forEach(worked => {
+      const [whole, part] = [Math.floor(worked.num1 / 10), worked.num1 % 10];
+      expect(worked.texts[0]).toBe(`${written(worked.num1, worked.point)} = ${whole} + 0${worked.point}${part}`);
+      expect(worked.steps[0]).toEqual({ number: worked.num1, whole: 10 * whole, part });
+      expect(worked.texts.length).toBe(2);
+      expect(worked.steps[1]).toEqual({ from: worked.num1, sign: '−', by: worked.num2, to: 10 * whole });
+    });
+  });
+
+  it('writes the brief\'s worked examples, with a comma in Dutch and Spanish and a point in English', () => {
+    const EXAMPLES: [number, number, string, string][] = [
+      [46, 48, '+', '4,6 + 4 = 8,6 → 8,6 + 0,4 = 9 → 9 + 0,4 = 9,4'],
+      [48, 9, '+', '4,8 + 0,2 = 5 → 5 + 0,7 = 5,7'],
+      [15, 27, '+', '1,5 + 2 = 3,5 → 3,5 + 0,5 = 4 → 4 + 0,2 = 4,2'],
+      [42, 11, '+', '4,2 + 1 = 5,2 → 5,2 + 0,1 = 5,3'],
+      [46, 24, '+', '4,6 + 2 = 6,6 → 6,6 + 0,4 = 7'],
+      [8, 5, '+', '0,8 + 0,2 = 1 → 1 + 0,3 = 1,3'],
+      [3, 4, '+', '3 + 4 = 7 → 0,3 + 0,4 = 0,7'],
+      [82, 49, '-', '8,2 − 4 = 4,2 → 4,2 − 0,2 = 4 → 4 − 0,7 = 3,3'],
+      [24, 8, '-', '2,4 − 0,4 = 2 → 2 − 0,4 = 1,6'],
+      [94, 64, '-', '9,4 − 6 = 3,4 → 3,4 − 0,4 = 3'],
+      [89, 1, '-', '0,9 − 0,1 = 0,8 → 8 + 0,8 = 8,8'],
+      [43, 3, '-', '4,3 = 4 + 0,3 → 4,3 − 0,3 = 4'],
+      // the longest line, 45 characters
+      [2, 19, '+', '0,2 + 1 = 1,2 → 1,2 + 0,8 = 2 → 2 + 0,1 = 2,1']
+    ];
+    EXAMPLES.forEach(([num1, num2, operation, dutch]) => {
+      expect(formWorkedStep('tienden', num1, num2, operation, ',')).toBe(dutch);
+      expect(formWorkedStep('tienden', num1, num2, operation, '.')).toBe(dutch.replace(/,/g, '.'));
+    });
+    expect(Math.max(...LINES.map(worked => worked.line.length))).toBe(45);
   });
 });

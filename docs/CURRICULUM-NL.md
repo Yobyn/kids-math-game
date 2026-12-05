@@ -108,7 +108,7 @@ it (4 × 1, 1 × 7, 9 : 9 are groep 4's; 2026-11-08).
 | M | Times and dividing, larger | 12 × 15, 25 × 8, 96 : 4, 150 : 6 |
 | M | Fractions of an amount; equal fractions | ¾ van 20, ½ = ?/8 |
 | M | Getallenlijn to 10 000: thousands, or the hundreds between two thousands | the arrow at 3000, at 4600 |
-| E | Decimals: tenths and money | 0,3 + 0,4, 1,5 + 2,7 |
+| E | Decimals: tenths and money (worked on the number line after two tries, the wholes first and a bridge over the whole: 4,6 + 4 = 8,6 → 8,6 + 0,4 = 9 → 9 + 0,4 = 9,4) | 0,3 + 0,4, 1,5 + 2,7 |
 | E | Getallenlijn in tenths (again in groep 7 and at the start of groep 8) | 3 to 4, the arrow at 3,7 |
 | E | TE × TE (worked in tens and ones after two tries; 34 × 11 as 34 × 10 = 340 → 340 + 34 = 374) | 23 × 14 |
 | E | Perimeter and area of a rectangle | 6 m bij 4 m: oppervlakte = ? m² |
