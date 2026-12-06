@@ -421,7 +421,8 @@ function totalQuestion(band: MoneyBand, random: Random, words: MoneyWords): Mone
 
 /**
  * Change, worked the way it is taught: counted UP from the price to what was
- * handed over, rather than subtracted.
+ * handed over, rather than subtracted. To the euro and then in euros, the
+ * jumps added; one jump is the change itself (`countUp`).
  */
 function changeQuestion(band: MoneyBand, random: Random, words: MoneyWords): MoneyQuestion | null {
   const step = band.decimal ? 5 : 5;
@@ -494,18 +495,26 @@ function bridgeUp(first: number, second: number, band: MoneyBand, words: MoneyWo
     + ` = ${formatCents(total, band.decimal, words)}`;
 }
 
-/** Change counted up: to the next whole euro first, then in euros. */
+/**
+ * Change counted up from the price, as a shop assistant counts it into your
+ * hand and as groep 5 and 6 are taught it (aanvullen): to the next whole
+ * euro, then whole euros to what was paid, and the jumps added, which is the
+ * change: "€3,75 + 25c = €4 → €4 + €1 = €5 → 25c + €1 = €1,25". A price in
+ * whole euros, or paying with the next euro, is one jump, and that jump is
+ * the change: "€3,35 + 65c = €4". Until 2026-12-06 one jump got no line at
+ * all and two stopped on what was paid, one step short of the answer.
+ */
 function countUp(price: number, paid: number, band: MoneyBand, words: MoneyWords): string {
-  const toEuro = (100 - (price % 100)) % 100;
-  if (!toEuro || price + toEuro >= paid) {
-    return '';
+  const written = (cents: number) => formatCents(cents, band.decimal, words);
+  const atEuro = Math.ceil(price / 100) * 100;
+  if (price === atEuro || paid === atEuro) {
+    return `${written(price)} + ${written(paid - price)} = ${written(paid)}`;
   }
-  const atEuro = price + toEuro;
-  const rest = paid - atEuro;
-  return `${formatCents(price, band.decimal, words)} + ${formatCents(toEuro, band.decimal, words)}`
-    + ` = ${formatCents(atEuro, band.decimal, words)}`
-    + `${THEN}${formatCents(atEuro, band.decimal, words)} + ${formatCents(rest, band.decimal, words)}`
-    + ` = ${formatCents(paid, band.decimal, words)}`;
+  const toEuro = atEuro - price;
+  const euros = paid - atEuro;
+  return `${written(price)} + ${written(toEuro)} = ${written(atEuro)}`
+    + `${THEN}${written(atEuro)} + ${written(euros)} = ${written(paid)}`
+    + `${THEN}${written(toEuro)} + ${written(euros)} = ${written(paid - price)}`;
 }
 
 type Builder = (band: MoneyBand, random: Random, words: MoneyWords) => MoneyQuestion | null;
