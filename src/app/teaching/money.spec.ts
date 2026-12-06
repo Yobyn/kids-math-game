@@ -559,12 +559,12 @@ describe('money: the line that shows how', () => {
         if (!question.worked || question.shape === 'make') {
           return;
         }
-        const last = question.worked.split(' → ').pop()!;
-        const result = centsOf(last.split('=')[1].trim());
-        const target = question.shape === 'change'
-          ? centsOf(question.values['paid'])   // change is counted UP to what was paid
-          : question.answerCents;
-        expect(result).toBe(target);
+        const steps = question.worked.split(' → ');
+        const [added, result] = steps[steps.length - 1].split('=');
+        // Change too, counted up to what was paid and then the jumps added (2026-12-06). Counted up in one
+        // jump, the jump is the answer: €3,35 + 65c = €4
+        const oneJump = question.shape === 'change' && steps.length === 1;
+        expect(centsOf((oneJump ? added.split('+')[1] : result).trim())).withContext(question.worked).toBe(question.answerCents);
       });
     });
   });
@@ -589,6 +589,183 @@ describe('money: the line that shows how', () => {
     [1, 2, 3].forEach(grade => {
       sample(grade).forEach(question => expect(question.worked).not.toMatch(/\d\.\d/));
     });
+  });
+});
+
+describe('money: change counted up from the price, to the euro and then in euros, the jumps added (2026-12-06)', () => {
+  // The words the card is written with: question.component.ts gives `money-and` and the school's decimal sign
+  const LANGUAGES: [string, MoneyWords][] = [['nl', { and: 'en', point: ',' }], ['en', { and: 'and', point: '.' }], ['es', { and: 'y', point: ',' }]];
+
+  /**
+   * An amount read back in cents only when it is written as its band writes it in that language: "65c",
+   * "€4", "€3 en 35c" in groep 5, "€3,35" (nl, es) or "€3.35" (en) in groep 6. NaN for anything else,
+   * a bare number or the other sign among them. Read here, not by the code under test.
+   */
+  function amountOf(text: string, decimal: boolean, words: MoneyWords): number {
+    const cents = text.match(/^([1-9]\d?)c$/);
+    if (cents) {
+      return Number(cents[1]);
+    }
+    const euros = text.match(/^€([1-9]\d*)$/);
+    if (euros) {
+      return Number(euros[1]) * 100;
+    }
+    const both = decimal
+      ? text.match(new RegExp(`^€([1-9]\\d*)\\${words.point}(\\d\\d)$`))
+      : text.match(new RegExp(`^€([1-9]\\d*) ${words.and} ([1-9]\\d?)c$`));
+    return both && Number(both[2]) > 0 ? Number(both[1]) * 100 + Number(both[2]) : NaN;
+  }
+
+  /** Draws that walk the generator to one price and one amount paid: the shape first, then the price, then the note. */
+  function scripted(draws: number[]): () => number {
+    let at = 0;
+    return () => at < draws.length ? draws[at++] : 0.5;
+  }
+
+  /** Every change sum a grade can make, found by stepping the generator through every price and every amount paid. */
+  function everyChange(grade: number, words: MoneyWords): MoneyQuestion[] {
+    const shapes = bandFor(grade).shapes;
+    const toChange = (shapes.indexOf('change') + 0.5) / shapes.length;
+    const found = new Map<string, MoneyQuestion>();
+    for (let price = 0; price < 1000; price++) {
+      for (let paid = 0; paid < 4; paid++) {
+        const question = moneyQuestion(grade, scripted([toChange, (price + 0.5) / 1000, (paid + 0.5) / 4]), words);
+        if (question && question.shape === 'change') {
+          found.set(question.summary, question);
+        }
+      }
+    }
+    return Array.from(found.values());
+  }
+
+  interface Jump { texts: string[]; cents: number[]; }
+  interface Change {
+    grade: number; language: string; words: MoneyWords; question: MoneyQuestion;
+    price: number; paid: number; steps: string[]; jumps: (Jump | undefined)[];
+  }
+
+  /** A step as `a + b = c`, each amount read back; undefined for anything else. */
+  function jumpOf(step: string, decimal: boolean, words: MoneyWords): Jump | undefined {
+    const parts = step.match(/^(.+) \+ (.+) = (.+)$/);
+    return parts ? { texts: parts.slice(1, 4), cents: parts.slice(1, 4).map(text => amountOf(text, decimal, words)) } : undefined;
+  }
+
+  const CHANGES: Change[] = [];
+  beforeAll(() => LANGUAGES.forEach(([language, words]) => [3, 4].forEach(grade => everyChange(grade, words).forEach(question => {
+    const decimal = bandFor(grade).decimal;
+    const steps = question.worked.split(' → ');
+    CHANGES.push({
+      grade, language, words, question, steps,
+      price: amountOf(question.values.price, decimal, words),
+      paid: amountOf(question.values.paid, decimal, words),
+      jumps: steps.map(step => jumpOf(step, decimal, words))
+    });
+  }))));
+  const checked = (rule: (change: Change) => boolean) => CHANGES.filter(change => !rule(change)).map(
+    change => `${change.language} ${change.grade}: ${change.question.summary} = ${change.question.answerText}: ${change.question.worked}`);
+  /** The next whole euro above a price with cents, or the price itself in whole euros. */
+  const euroAbove = (price: number) => Math.ceil(price / 100) * 100;
+
+  it('has every change sum groep 5 and 6 can make to go through, in nl, en and es', () => {
+    LANGUAGES.forEach(([language, words]) => {
+      expect([3, 4].map(grade => CHANGES.filter(change => change.language === language && change.grade === grade).length))
+        .withContext(language).toEqual([109, 356]);
+      [3, 4].forEach(grade => sample(grade, 2000, words).filter(question => question.shape === 'change').forEach(question =>
+        expect(CHANGES.some(change => change.language === language && change.question.summary === question.summary))
+          .withContext(`${language} ${grade}: ${question.summary}`).toBeTrue()));
+    });
+    expect(checked(change => Number.isInteger(change.price) && Number.isInteger(change.paid) && change.paid > change.price).slice(0, 5)).toEqual([]);
+  });
+
+  it('gives every one a line, each step a true a + b = c in amounts written as the card writes them', () => {
+    expect(checked(change => change.question.worked !== '').slice(0, 5)).toEqual([]);
+    expect(checked(change => change.jumps.every(jump => !!jump && jump.cents.every(Number.isInteger)
+      && jump.cents[0] + jump.cents[1] === jump.cents[2])).slice(0, 5)).toEqual([]);
+    expect(checked(change => !/[×:−-]/.test(change.question.worked)).slice(0, 5)).toEqual([]);
+  });
+
+  it('starts on the price, written as the card writes it', () => {
+    expect(checked(change => change.steps[0].startsWith(`${change.question.values.price} + `)
+      && change.jumps[0]!.cents[0] === change.price).slice(0, 5)).toEqual([]);
+  });
+
+  it('counts up as the shop assistant does: a whole-euro price in one jump, else to the next euro, then whole euros to what was paid', () => {
+    expect(checked(change => {
+      const [first, second] = change.jumps;
+      if (!first) {
+        return false;
+      }
+      if (change.price % 100 === 0) {
+        return change.steps.length === 1 && first.cents[1] === change.paid - change.price && first.cents[2] === change.paid;
+      }
+      if (first.cents[2] !== euroAbove(change.price)) {
+        return false;
+      }
+      return change.paid === euroAbove(change.price) || (!!second && second.texts[0] === first.texts[2] && second.texts[2] === change.question.values.paid
+        && second.cents[1] % 100 === 0 && second.cents[2] === change.paid);
+    }).slice(0, 5)).toEqual([]);
+  });
+
+  it('ends on the change: one jump is the change, and two jumps are added in order to give it', () => {
+    expect(checked(change => {
+      const jumps = change.jumps as Jump[];
+      const answer = change.question.answerText;
+      if (change.price % 100 === 0 || change.paid === euroAbove(change.price)) {
+        return change.steps.length === 1 && change.steps[0] === `${change.question.values.price} + ${answer} = ${change.question.values.paid}`;
+      }
+      return change.steps.length === 3 && change.steps[2] === `${jumps[0].texts[1]} + ${jumps[1].texts[1]} = ${answer}`
+        && jumps[2].cents[2] === change.question.answerCents;
+    }).slice(0, 5)).toEqual([]);
+    // so a line of more than one step never stops on what was paid
+    expect(checked(change => change.steps.length === 1 || !change.question.worked.endsWith(` = ${change.question.values.paid}`)).slice(0, 5)).toEqual([]);
+  });
+
+  it('stays short enough for one row of a 320px card a step: at most 3 steps, none longer than 21 characters', () => {
+    expect(checked(change => change.steps.length <= 3 && change.steps.every(step => step.length <= 21)).slice(0, 5)).toEqual([]);
+    const longest = CHANGES.map(change => change.steps).reduce((all, steps) => all.concat(steps), [] as string[])
+      .reduce((most, step) => step.length > most.length ? step : most, '');
+    expect(longest).toBe('€1 and 10c + 90c = €2');
+  });
+
+  it('writes the brief\'s examples word for word', () => {
+    const EXAMPLES: [number, string, string, string, string][] = [
+      [3, 'nl', '€3 en 35c', '€4', '€3 en 35c + 65c = €4'],
+      [3, 'en', '€3 and 35c', '€4', '€3 and 35c + 65c = €4'],
+      [3, 'es', '€3 y 35c', '€4', '€3 y 35c + 65c = €4'],
+      [3, 'nl', '85c', '€1', '85c + 15c = €1'],
+      [3, 'nl', '€4', '€10', '€4 + €6 = €10'],
+      [4, 'nl', '€3,35', '€4', '€3,35 + 65c = €4'],
+      [4, 'nl', '€2', '€5', '€2 + €3 = €5'],
+      [4, 'nl', '€3,75', '€5', '€3,75 + 25c = €4 → €4 + €1 = €5 → 25c + €1 = €1,25'],
+      [4, 'en', '€3.75', '€5', '€3.75 + 25c = €4 → €4 + €1 = €5 → 25c + €1 = €1.25'],
+      [4, 'es', '€3,75', '€5', '€3,75 + 25c = €4 → €4 + €1 = €5 → 25c + €1 = €1,25'],
+      [4, 'nl', '10c', '€5', '10c + 90c = €1 → €1 + €4 = €5 → 90c + €4 = €4,90'],
+      [4, 'nl', '€4,95', '€10', '€4,95 + 5c = €5 → €5 + €5 = €10 → 5c + €5 = €5,05']
+    ];
+    EXAMPLES.forEach(([grade, language, price, paid, line]) => {
+      const found = CHANGES.find(change => change.grade === grade && change.language === language
+        && change.question.values.price === price && change.question.values.paid === paid);
+      expect(found ? found.question.worked : `no ${price} → ${paid}`).withContext(`${language} ${grade}`).toBe(line);
+    });
+  });
+
+  it('moves nothing else: every other money question, and every change question but its line, as before', () => {
+    /** FNV-1a: a short fingerprint of many questions, so this spec can say they are byte for byte as they were. */
+    const fingerprint = (texts: string[]) => {
+      let hash = 0x811c9dc5;
+      const text = texts.join('\n');
+      for (let at = 0; at < text.length; at++) {
+        hash = Math.imul(hash ^ text.charCodeAt(at), 0x01000193) >>> 0;
+      }
+      return `${texts.length} ${hash.toString(16)}`;
+    };
+    const asBefore = (question: MoneyQuestion) => JSON.stringify(question.shape === 'change' ? { ...question, worked: '' } : question);
+    // The same seeded draws at every grade, and every change sum, taken from the code before this run (2026-12-06).
+    // Only a deliberate change to a money question should move these. To take them again, log `fingerprint(...)`
+    // of these same expressions on the intended code and paste the new values here.
+    expect(LANGUAGES.map(([, words]) => fingerprint(GRADES.map(grade => sample(grade, 400, words).map(asBefore))
+      .reduce((all, list) => all.concat(list), [] as string[])))).toEqual(['4000 a508c2c', '4000 b489e5aa', '4000 e3fdab8e']);
+    expect(fingerprint(CHANGES.map(change => asBefore(change.question)))).toBe('1395 9873ccad');
   });
 });
 

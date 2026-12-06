@@ -41,7 +41,13 @@ the setting of a sum, not the sum: "20% korting op €45", "3 pakken kosten
 3 to 6 about one question in four is money, spread through the round: never
 two running and three in ten at most (2026-11-07). "Hoeveel
 munten van 20c maken €1?" skip counts, so it never asks it of the 1c or
-the €1, whose answer is the amount itself (2026-11-04).
+the €1, whose answer is the amount itself (2026-11-04). Change ("Hoeveel
+krijg je terug?", groep 5 and 6) is worked after two tries as school
+teaches it, counted up from the price (aanvullen): to the next whole euro,
+then whole euros to what was paid, and the jumps added, which is the
+change: "€3,75 + 25c = €4 → €4 + €1 = €5 → 25c + €1 = €1,25". A price in
+whole euros, or paying with the next euro, is one jump, and that jump is
+the change: "€3,35 + 65c = €4", "€4 + €6 = €10" (2026-12-06).
 
 ## Groep 3 (age 6–7)
 

@@ -733,6 +733,60 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 31: change counted up from the price, ending on the
+  change (2026-12-06).** Rounds were played as a child on a phone, five
+  from groep 3 to klas 3 at 320, 360 and 390px in nl, en and es, with no
+  errors; sums were drawn at every moment from groep 3 to klas 4 (6539
+  distinct), and every change sum groep 5 and 6 can make (109 and 356)
+  was listed in nl, en and es with its line now and the line proposed.
+  After two misses a change question in groep 5 showed the answer and no
+  line at all ("€3 en 35c → €4", "Het antwoord is 65c."), and so did a
+  third of groep 6's ("€3,35 → €4", "€2 → €5"); the rest stopped on what
+  was paid, not the change: "€3,75 + 25c = €4 → €4 + €1 = €5" under "Het
+  antwoord is €1,25", the child left to add 25c + €1 alone. School
+  teaches change by counting up from the price (aanvullen), the jumps
+  added at the end. Now (money.ts, `countUp`) every change question has
+  a line, in the card's own notation and words:
+  - a price in whole euros, or paying with the next euro, is one jump,
+    and that jump is the change: "€3 en 35c + 65c = €4", "85c + 15c =
+    €1", "€4 + €6 = €10", "€3,35 + 65c = €4";
+  - otherwise to the next euro, then whole euros to what was paid, and
+    the jumps added: "€3,75 + 25c = €4 → €4 + €1 = €5 → 25c + €1 =
+    €1,25", "10c + 90c = €1 → €1 + €4 = €5 → 90c + €4 = €4,90", "€3.75
+    + 25c = €4 → … = €1.25" in English.
+
+  The card, the answer, the box, the marking and the summary are
+  unchanged; the grown-ups' plan shows the new line for a change fact
+  missed from now on, but wraps it at 320px (below); count, make, pick
+  and total keep their lines byte for byte, as does every line outside
+  money (the same seeded draws before and after: only change lines
+  moved). A round put
+  down before, or a change fact missed before, keeps the line it was
+  made with until it is asked fresh. Specs hold all 1395 change sums in
+  nl, en and es, each amount read back by the spec in the band's own
+  notation: a line for every one, every step a true `a + b = c`, the
+  first on the price as the card writes it, a whole-euro price in one
+  jump, else to the next euro and then whole euros to what was paid,
+  one jump being the change and two added in order to end on it, at
+  most 3 steps of at most 21 characters ("€1 and 10c + 90c = €2"); the
+  brief's 12 examples word for word; and a fingerprint of the seeded
+  money draws and of every change sum but its line, taken before. "Ends
+  every line on the answer it is explaining" holds for change now: a
+  line ends on the change, or in one jump adds it. No CSS and no words;
+  money.ts stays in the round's lazy chunk and the first load stays
+  360.34 kB. Left for a later run: the bridge through the next ten
+  cents in groep 5 (too wide in English at 320px until amounts below the
+  decimal band are written narrower), totals worked from the smaller
+  amount, "10c × 4 = 40c", piles of more than four coins with no line,
+  cents written "c" in nl and es, and the growth factor through 1% (next
+  in line for the klas). Seen and left too: with "Wil je de rest wat
+  makkelijker?" open at 320x568 (groep 5, nl), Next stands 120px above
+  where Check was, as it already did on 563454b; and at 320px the
+  grown-ups' plan wraps a three-step change line inside a step ("€3,75 +
+  25c = €4 → €4 + €1 =" / "€5 → 25c + €1 = €1,25"), as it prints
+  `worked` as one string, not in the card's rows a step. The plan
+  printed it so before; this run's longer change lines make it show. A
+  later run could give the plan the card's step rows.
 - **Look and feel, run 34: the answer on its own line, the comfort on
   the next (2026-12-06).** Whole rounds were played as a child on a
   phone, five from groep 3 to klas 2 at 320, 360 and 390px in nl, en
