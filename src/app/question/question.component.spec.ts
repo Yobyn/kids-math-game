@@ -4077,6 +4077,125 @@ describe('QuestionComponent message lines (2026-11-01)', () => {
   });
 });
 
+describe('QuestionComponent giving the answer on its own line and the comfort on the next (2026-12-06)', () => {
+  // "The answer is 14. Good try / — you'll get the next one!", "¡Buen / intento": balanced as one run of
+  // text, the break fell inside the encouragement, half of it stuck to the answer's line
+  let component: QuestionComponent;
+  let fixture: ComponentFixture<QuestionComponent>;
+
+  const FORMS: [string, AskedQuestion][] = [
+    ['a sum', { num1: 68, num2: 50, operation: '-' }],
+    ['a money question', {
+      num1: 0, num2: 0, operation: 'money',
+      money: { shape: 'count', prompt: 'money-count', values: {}, pile: [2, 2, 2], answer: 6, unit: 'cents', answerCents: 6, worked: '', answerText: '6c', summary: '' }
+    } as AskedQuestion],
+    ['a story', { num1: 7, num2: 5, operation: '+', story: { id: 'plus-boom', who: 0, other: 1 } }]
+  ];
+  // Today's words, a plain space in place of each no-break space
+  const SAID = {
+    nl: 'Goed geprobeerd — de volgende lukt je!',
+    en: "Good try — you'll get the next one!",
+    es: '¡Buen intento, la próxima te saldrá!'
+  };
+
+  function build(language: string) {
+    localStorage.clear();
+    localStorage.setItem('grade', '1');
+    localStorage.setItem('difficulty', 'medium');
+    localStorage.setItem('language', language);
+    fixture = TestBed.createComponent(QuestionComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  function ask(question: AskedQuestion) {
+    component.currentQuestion = question;
+    component.userAnswer = '';
+    component.showOkButton = false;
+    component.wrongAttempts = 0;
+    component.isSecondAttempt = false;
+    component.answerWasCorrect = null;
+    component.workedLine = '';
+    component.feedback = '';
+    fixture.detectChanges();
+  }
+
+  function check(...typed: string[]) {
+    typed.forEach(value => {
+      component.userAnswer = value;
+      component.checkAnswer();
+    });
+    fixture.detectChanges();
+  }
+
+  const message = () => fixture.nativeElement.querySelector('.feedback') as HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      declarations: [QuestionComponent, KeypadComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+  });
+
+  afterEach(() => localStorage.clear());
+
+  ['nl', 'en', 'es'].forEach(language => {
+    FORMS.forEach(([what, question]) => {
+      it(`after two misses on ${what} in ${language}, ends the answer's line on the answer and puts the comfort, whole, under it`, () => {
+        build(language);
+        ask(question);
+        check('1', '2');
+
+        const box = message();
+        const answer = box.querySelector('b') as HTMLElement;
+        const cheer = box.querySelector('div') as HTMLElement;
+        expect(cheer).withContext('the encouragement in a block of its own').not.toBeNull();
+        expect(cheer.textContent).toBe(component.languageService.translate('good-try'));
+        expect(cheer.textContent!.replace(/\u00a0/g, ' ')).toBe(SAID[language as keyof typeof SAID]);
+        // line 1 is the answer sentence alone: "The answer is 6c.", the bold answer and its full stop
+        expect(box.textContent!.slice(0, box.textContent!.length - cheer.textContent!.length).trim())
+          .toBe(`${component.languageService.translate('answer-is')} ${component.answerSaid}.`);
+        expect(answer.textContent).toBe(component.answerSaid);
+        // the comfort starts below the line that holds the answer, whatever the font's widths
+        expect(cheer.getBoundingClientRect().top).toBeGreaterThanOrEqual(answer.getBoundingClientRect().bottom - 1);
+        expect(getComputedStyle(cheer).display).toBe('block');
+        // read aloud as one message, "…6c. Good try…", the space after the full stop kept
+        expect(box.textContent!.trim()).toBe(component.feedback.trim());
+        expect(component.feedback).toContain(`${component.answerSaid}. ${cheer.textContent}`);
+      });
+    });
+
+    it(`keeps a first miss and a right answer one plain message in ${language}, with no block inside`, () => {
+      build(language);
+      ask(FORMS[0][1]);
+      check('1');
+      expect(message().querySelector('div, b')).toBeNull();
+      expect(message().textContent!.trim()).toBe(component.feedback.trim());
+
+      ask(FORMS[0][1]);
+      check('18');
+      expect(message().querySelector('div')).toBeNull();
+      expect(message().textContent!.replace('✓', '').trim()).toBe(component.feedback.trim());
+    });
+  });
+
+  it('keeps the encouragement\'s phrases together, so no line starts with a dash or leaves half a phrase behind', () => {
+    // no-break spaces, the words otherwise as they were
+    const kept: Record<string, string[]> = {
+      nl: ['geprobeerd\u00a0—'],
+      en: ['try\u00a0—', 'you\'ll\u00a0get'],
+      es: ['¡Buen\u00a0intento', 'la\u00a0próxima']
+    };
+    Object.entries(kept).forEach(([language, together]) => {
+      const words = PLAY_WORDS[language as keyof typeof PLAY_WORDS]['good-try'];
+      expect(words.replace(/\u00a0/g, ' ')).withContext(language).toBe(SAID[language as keyof typeof SAID]);
+      together.forEach(phrase => expect(words).withContext(language).toContain(phrase));
+      expect(words).withContext(language).not.toContain(' —');
+    });
+  });
+});
+
 describe('QuestionComponent stepping the keypad aside for the answer (2026-12-03)', () => {
   let component: QuestionComponent;
   let fixture: ComponentFixture<QuestionComponent>;

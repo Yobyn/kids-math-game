@@ -733,6 +733,56 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 34: the answer on its own line, the comfort on
+  the next (2026-12-06).** Whole rounds were played as a child on a
+  phone, five from groep 3 to klas 2 at 320, 360 and 390px in nl, en
+  and es, with no errors, and then questions missed twice at nine sizes
+  and languages, the phone on its side among them. After two misses the
+  red message gave the answer and the encouragement as one run of text,
+  balanced, so the break fell inside the encouragement: "The answer is
+  14. Good try / — you'll get the next one!", "The answer is 0.07. Good /
+  try —", "La respuesta es 6. ¡Buen / intento, la próxima te saldrá!",
+  "Het antwoord is 7. Goed / geprobeerd —". Only Dutch at 320 broke as
+  it should. Now the answer sentence ends its own line on the bold
+  answer, and the encouragement is a line of its own under it
+  (question.component.ts, `feedbackParts` gives the answer, its full
+  stop and the encouragement as parts of their own; the template puts
+  the last in a plain `div`, a block of itself, so no CSS). The words
+  keep their phrases with no-break spaces (play-words.ts, `good-try`):
+  the dash never starts a line, and "you'll get", "¡Buen intento" and
+  "la próxima" are not split. At 320: "The answer is 4." / "Good try —
+  you'll get" / "the next one!", "La respuesta es 80." / "¡Buen
+  intento," / "la próxima te saldrá!"; from 360 the encouragement is one
+  line in en and es; Dutch at 320 is as it was, the same three lines
+  and 85px. The space after the full stop stays, so the message reads
+  aloud as before, word for word, one announcement. The message grows
+  one line only where the encouragement needs two (320 en and es, 390
+  nl in a klas card); it sits in the keys' room, so on typed questions
+  Next stays where Check was, and with the easier offer at 320x568 Next
+  stays on screen.
+  A first miss and a right answer's praise are one plain message, as
+  before. A spec holds, for a sum, a money question and a story in nl,
+  en and es: the encouragement in a block of its own below the line
+  with the bold answer, the text before it exactly "The answer is X.",
+  the message's text the feedback word for word; the words with plain
+  spaces for no-break ones as they were, the kept phrases, no " —". No
+  CSS; the first load stays 360.34 kB. Seen and left for a later run: a
+  word alone on its last line at 320px on the climb, result and progress
+  screens, the screen-reader words in English, the plain box's own edge
+  (`--edge-read` on white), and the phone-on-its-side issues. Large
+  text: at 150–200% device text size "Goed / geprobeerd" and "Good /
+  try" still split; no-break spaces there were tried and make the
+  message wider than the screen, so they were not added. At 320px with
+  200% text the kept phrases "geprobeerd —" and "¡Buen intento," push
+  the red message about 25px past the card's edge in nl and es. Older
+  Safari, without `text-wrap: balance`, can leave a word alone on the
+  last line ("te / saldrá!", "the next / one!"). On the hands-on
+  questions (coins, clock, number line) Next moves 76–78px down where
+  the message gains a line, against 55px before: run 31's "Next stays
+  where Check was" never held there. Also seen, and already on main: a
+  quick double tap on Check on the second try skips the answer, as Next
+  appears under the finger; and on a phone on its side (640x360) with
+  the easier offer, Next's bottom is 5px off screen.
 - **Questions, run 30: tenths added and taken away on the number line
   (2026-12-05).** Sums were drawn at every moment from groep 3 to klas 4
   (6582 distinct), and every sum the `tienden` topic can make (5985) was
