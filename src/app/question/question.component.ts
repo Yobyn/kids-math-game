@@ -42,6 +42,11 @@ import { PLAY_WORDS, PlayKey } from './play-words';
 const TOTAL_QUESTIONS = QUESTIONS_IN_ROUND;
 /** A missed question comes back this many questions later — soon, not last. */
 const REPLAY_GAP = 2;
+/**
+ * Between the answer given after two misses and the encouragement: built here and split again by
+ * feedbackParts (2026-12-06). The space stays, so it reads "…14. Good try", not "…14.Good try".
+ */
+const ANSWER_STOP = '. ';
 /** The ways a right answer is told it is right: more than one word, and more than one way */
 export const RIGHT_ANSWER: PlayKey[] = ['right-1', 'right-2', 'right-3', 'right-4'];
 
@@ -776,12 +781,10 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
   }
 
   /**
-   * The answer as the card writes it round the box, for the line that gives it: 6/10 and not 6
-   * for 9/10 − 3/10 = ?/10, 300 cm, 25%, €14, 5√2. The box holds only what goes in it.
-   */
-  /**
-   * The message in three: the words before the answer, the answer, the words after. After two tries the
-   * answer is said louder than "Het antwoord is" and "Goed geprobeerd" round it; any other message is one part.
+   * The message in parts: the words before the answer, the answer, its full stop, and the encouragement.
+   * After two tries the answer is said louder than "Het antwoord is" and "Goed geprobeerd" round it, and
+   * the encouragement goes on a line of its own under it (2026-12-06): balanced as one run of text, the
+   * break fell inside it ("Good try / — you'll get…", "¡Buen / intento"). Any other message is one part.
    */
   get feedbackParts(): string[] {
     const lead = `${this.languageService.translate('answer-is')} `;
@@ -789,11 +792,16 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
       return [this.feedback];
     }
     const answer = this.answerSaid;
-    return this.feedback.startsWith(`${lead}${answer}.`)
-      ? [lead, answer, this.feedback.slice(lead.length + answer.length)]
+    const cheer = this.languageService.translate('good-try');
+    return this.feedback === `${lead}${answer}${ANSWER_STOP}${cheer}`
+      ? [lead, answer, ANSWER_STOP, cheer]
       : [this.feedback];
   }
 
+  /**
+   * The answer as the card writes it round the box, for the line that gives it: 6/10 and not 6
+   * for 9/10 − 3/10 = ?/10, 300 cm, 25%, €14, 5√2. The box holds only what goes in it.
+   */
   get answerSaid(): string {
     if (this.currentQuestion.money) {
       return this.correctAnswerText;
@@ -1189,7 +1197,7 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
 
       // Out of attempts: show the answer itself. A child who only hears "wrong"
       // learns nothing from the question they just spent two tries on.
-      this.feedback = `${this.languageService.translate('answer-is')} ${this.answerSaid}. ` +
+      this.feedback = `${this.languageService.translate('answer-is')} ${this.answerSaid}${ANSWER_STOP}` +
         this.languageService.translate('good-try');
       // The answer is being given away either way, so give the method with
       // it. Money questions used to get nothing here; they now carry their

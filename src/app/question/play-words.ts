@@ -113,7 +113,9 @@ export const PLAY_WORDS: Words<PlayKey> = {
     'welcome-back': 'Welcome back!',
     'resume-start-again': 'Start again',
     'answer-is': 'The answer is',
-    'good-try': "Good try — you'll get the next one!",
+    // Said on a line of its own under the answer (2026-12-06); the no-break spaces here and in nl and es keep
+    // the dash off a line's start and "you'll get", "¡Buen intento", "la próxima" in one piece
+    'good-try': "Good try\u00a0— you'll\u00a0get the next one!",
     'answer-right': 'answer right',
     'right-1': 'Spot on!',
     'right-2': "That's right!",
@@ -199,7 +201,7 @@ export const PLAY_WORDS: Words<PlayKey> = {
     'welcome-back': 'Welkom terug!',
     'resume-start-again': 'Opnieuw beginnen',
     'answer-is': 'Het antwoord is',
-    'good-try': 'Goed geprobeerd — de volgende lukt je!',
+    'good-try': 'Goed geprobeerd\u00a0— de volgende lukt je!',
     'answer-right': 'goed antwoord',
     'right-1': 'Goed gerekend!',
     'right-2': 'Klopt helemaal!',
@@ -285,7 +287,7 @@ export const PLAY_WORDS: Words<PlayKey> = {
     'welcome-back': '¡Bienvenido de nuevo!',
     'resume-start-again': 'Empezar de nuevo',
     'answer-is': 'La respuesta es',
-    'good-try': '¡Buen intento, la próxima te saldrá!',
+    'good-try': '¡Buen\u00a0intento, la\u00a0próxima te saldrá!',
     'answer-right': 'respuesta correcta',
     'right-1': '¡Correcto!',
     'right-2': '¡Exacto!',
