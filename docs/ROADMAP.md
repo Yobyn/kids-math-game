@@ -59,7 +59,11 @@ back. What that cost is recorded under "What the audit found", at the end.
   question and whenever the page goes away, and offered back — never
   restored silently — for four hours. So does the END of a round: a result
   the child never got to see is shown again, and offered from the grade
-  screen, without paying for the round twice.
+  screen, without paying for the round twice. Until questions run 32 that
+  only held for a reload: back onto the result in the same session paid
+  the round again. Now a round is paid once whichever way the child comes
+  back, and the wait after a last miss never moves a child who has already
+  seen the result.
 - Fits a phone on its side, a large tablet, and a device with a notch;
   pinch zoom works.
 - A new version never takes over unannounced: it waits, the child is told
@@ -733,6 +737,64 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 32: one round, counted once (2026-12-07).** Yobyn
+  picked D1 from test report 32. Rounds were played as a child on a phone
+  at 320x568, with touch taps, in nl, en and es, from groep 3, groep 6
+  and klas 2 to 4. A finished round was paid again by any second visit to
+  the result in the same session. Back from "Hoe ver je al bent" or the
+  character, the browser back or Android's back gesture onto the result
+  gave the XP twice (112 for a 9 of 10 instead of 56), 2 rounds and 20
+  sums on the progress screen, the round's own 90% as "your best", and a
+  false "Niveau omhoog!" with a Ronde bril the child never earned. The
+  score stood in the ScoreService until a bonus game or "Opnieuw spelen"
+  let it go, and every visit to the result banked what stood. After a
+  last sum missed twice, the question screen's 1.5 s timer outlived the
+  screen too: a child who tapped Next and went on to the progress screen,
+  the character or a bonus game was pulled back to /result half a second
+  later, out of the game, and "Opnieuw spelen" then a groep landed back on
+  the grades. Now:
+  - the result screen lets the round go the moment it is paid
+    (result.component.ts, the end of `bankRound`), as `openBonus()`
+    already did, so a later visit in the same session shows the saved
+    result, as a reload does: the same stars, tiles, level-up note and
+    prize, with nothing added and no keep offer;
+  - the 1.5 s timer opens the result only for a round still waiting for
+    it (question.component.ts, `isGameComplete()`), so once Next has
+    opened the result it does nothing. A child who waits still gets the
+    result 1.5 s after the second miss, and a child who leaves during the
+    wait (Terug, the header's character, browser back) still gets the
+    round's result, once, as before.
+
+  Played after the change at 320x568 and 360x640: Next and then "Hoe
+  ver je al bent", the character, the bonus game or "Opnieuw spelen" and
+  a groep stay
+  where the child tapped; back onto the result from the progress screen
+  or the character shows the round again with 56 or 60 XP, 1 round and
+  1 history entry; the wait and Terug during the wait reach /result at
+  1.87 s and 1.93 s, as on main; no console errors. Specs play it with
+  the real ScoreService, not a spy on `getFinalScore`: a second result
+  screen in the same session awards nothing (1 history entry, the XP
+  once, 1 round, the same level, items and bonus game) and shows the
+  saved result; leaving by the progress screen, the character, the keep
+  offer or the bonus game and coming back twice pays once; "your best" is
+  the best of the other rounds, also on the round shown again; and after
+  a last miss, no /result once the result has banked the round or a new
+  round has started, /result at 1500 ms for a child who waits, and once
+  for a child who leaves during the wait. The result screen's timeline is
+  not touched. No CSS and no words; the first load stays 360.34 kB. Left
+  for a later run: banking a finished round without the result screen,
+  so a child who leaves during the 1.5 s wait could stay where they went
+  (it needs the bank in a service); what browser back from the result
+  does (it starts a new round at the same groep); the 1.5 s itself, as
+  the worked line of a last sum missed twice is on screen only that long
+  where sums 1 to 9 wait for Next; a stored `previousBest` of none read
+  back as 0 (`parseResult`), so a round shown again says best 0, not
+  none (not on screen today); and the question screen's `watchScore()`
+  subscriptions, never let go; and a guest's unplayed bonus game and
+  saved result are not moved into the new account at sign-up. A child
+  who leaves during the wait and starts a new round within 1.5 s loses
+  the waiting round, as on main, but is no longer sent to an empty
+  result and on to the grades.
 - **Look and feel, run 35: the round track stays in view (2026-12-07).**
   Whole rounds were played as a child on a phone, nine from groep 3 to
   klas 3 at 320, 360 and 390px in nl, en and es, with no errors, and

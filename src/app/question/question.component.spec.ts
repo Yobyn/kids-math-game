@@ -1,11 +1,13 @@
 import { RoundTrackComponent } from './round-track.component';
 import { ElementRef, NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed, fakeAsync, flush } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { SoundService } from '../services/sound.service';
 import { ScoreService } from '../services/score.service';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { ResultComponent } from '../result/result.component';
 import { AskedQuestion, QuestionComponent, RIGHT_ANSWER } from './question.component';
 import { MoneyQuestion } from '../teaching/money';
 import { PLAY_WORDS } from './play-words';
@@ -4790,4 +4792,132 @@ describe('QuestionComponent rounding to one decimal, written with one decimal (2
     expect(component.answerWasCorrect).toBeTrue();
     expect(box().value).toBe('350');
   });
+});
+
+/**
+ * After the last sum is missed twice the answer stays up for 1.5 s, then the round's result opens. That
+ * timer outlived its screen: a child who tapped Next and went on from the result to "Hoe ver je al bent",
+ * the character or a bonus game was pulled back to /result half a second later, and paid for the round
+ * again there (2026-12-07). It now opens the result only for a round still waiting for it.
+ */
+describe('QuestionComponent after the last sum is missed twice (2026-12-07)', () => {
+  let fixture: ComponentFixture<QuestionComponent>;
+  let component: QuestionComponent;
+  let router: Router;
+  let progress: ProgressService;
+
+  /** Nine sums done, the tenth missed twice: its answer and the way to it are on the screen. */
+  function missTheLastTwice() {
+    fixture = TestBed.createComponent(QuestionComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    TestBed.inject(ScoreService).restore({ score: 9, questionsAnswered: 9, correctAnswers: 9 });
+    component.currentQuestion = { num1: 7, num2: 5, operation: '+' };
+    component.correctAnswer = 12;
+    component.isReplay = true;
+    component.userAnswer = '99';
+    component.checkAnswer();
+    component.userAnswer = '98';
+    component.checkAnswer();
+    expect(TestBed.inject(ScoreService).isGameComplete()).toBeTrue();
+  }
+
+  /** What the router does on /result: the result screen opens and banks the round. */
+  function openResult(): ComponentFixture<ResultComponent> {
+    const result = TestBed.createComponent(ResultComponent);
+    result.detectChanges();
+    return result;
+  }
+
+  const toResult = () => (router.navigate as jasmine.Spy).calls.allArgs().filter(args => args[0][0] === '/result').length;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    localStorage.setItem('guest', 'true');
+    localStorage.setItem('difficulty', 'medium');
+    localStorage.setItem('grade', '3');
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule, HttpClientTestingModule],
+      declarations: [QuestionComponent, KeypadComponent, RoundTrackComponent, ResultComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+    router = TestBed.inject(Router);
+    progress = TestBed.inject(ProgressService);
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+  });
+
+  afterEach(() => localStorage.clear());
+
+  it('does not take the child back to /result once the result has banked the round', fakeAsync(() => {
+    missTheLastTwice();
+    component.moveToNextQuestion();
+    expect(router.navigate).toHaveBeenCalledWith(['/result']);
+    const result = openResult();
+    fixture.destroy();
+    result.componentInstance.seeProgress();
+    result.destroy();
+    (router.navigate as jasmine.Spy).calls.reset();
+
+    tick(1600);
+
+    expect(router.navigate).not.toHaveBeenCalledWith(['/result']);
+    expect(progress.getHistory().length).toBe(1);
+    flush();
+  }));
+
+  it('still opens /result 1.5 s after a last miss when the child waits', fakeAsync(() => {
+    missTheLastTwice();
+
+    tick(1499);
+    expect(router.navigate).not.toHaveBeenCalledWith(['/result']);
+    tick(1);
+    expect(router.navigate).toHaveBeenCalledWith(['/result']);
+    expect(toResult()).toBe(1);
+    flush();
+  }));
+
+  it('a child who leaves during the wait still gets the round counted once', fakeAsync(() => {
+    missTheLastTwice();
+    fixture.destroy();
+
+    tick(1500);
+    expect(router.navigate).toHaveBeenCalledWith(['/result']);
+    openResult().destroy();
+    tick(1600);
+
+    expect(toResult()).toBe(1);
+    expect(progress.getHistory().length).toBe(1);
+    expect(progress.getTotals().rounds).toBe(1);
+    flush();
+  }));
+
+  it('goes nowhere once a new round has started during the wait', fakeAsync(() => {
+    missTheLastTwice();
+    fixture.destroy();
+    fixture = TestBed.createComponent(QuestionComponent);
+    fixture.detectChanges();
+    (router.navigate as jasmine.Spy).calls.reset();
+
+    tick(1600);
+
+    expect(router.navigate).not.toHaveBeenCalled();
+    flush();
+  }));
+
+  it('still waits for Next after a right last answer', fakeAsync(() => {
+    fixture = TestBed.createComponent(QuestionComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    TestBed.inject(ScoreService).restore({ score: 9, questionsAnswered: 9, correctAnswers: 9 });
+    component.currentQuestion = { num1: 7, num2: 5, operation: '+' };
+    component.correctAnswer = 12;
+    component.userAnswer = '12';
+    component.checkAnswer();
+
+    tick(5000);
+    expect(router.navigate).not.toHaveBeenCalledWith(['/result']);
+    component.moveToNextQuestion();
+    expect(router.navigate).toHaveBeenCalledWith(['/result']);
+    flush();
+  }));
 });

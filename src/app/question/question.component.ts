@@ -1247,7 +1247,14 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
       this.scoreService.incrementQuestionsAnswered();
       if (this.scoreService.isGameComplete()) {
         this.finishRound();
-        setTimeout(() => this.router.navigate(['/result']), 1500);
+        // Only for a round still waiting for its result: this timer outlives the screen, and once
+        // Next has opened the result (which lets the round go) it pulled a child who had gone on
+        // back to /result (2026-12-07). Left during the wait, the round is still shown, once
+        setTimeout(() => {
+          if (this.scoreService.isGameComplete()) {
+            this.router.navigate(['/result']);
+          }
+        }, 1500);
       }
       // Set focus on the next button after it appears
       setTimeout(() => this.focusNext(), 0);

@@ -85,7 +85,8 @@ export class ResultComponent implements OnInit, OnDestroy {
   avatar!: Avatar;
   /**
    * True when this screen is showing a round that FINISHED earlier and was
-   * never seen — a reload, or the app reopened. Everything on it was already
+   * never seen — a reload, or the app reopened — or one already shown, come
+   * back to in the same session (2026-12-07). Everything on it was already
    * banked at the time; nothing here is awarded again.
    */
   showingAgain = false;
@@ -161,6 +162,11 @@ export class ResultComponent implements OnInit, OnDestroy {
     // account in the background: nothing on this screen waits for it, and a
     // child with no signal never learns it was tried.
     this.progressSync.push().subscribe();
+
+    // Paid, so let it go: a score still standing was banked AGAIN by every later visit here in the
+    // same session, back from "Hoe ver je al bent" or the character (2026-12-07). Later visits show
+    // the saved result instead, as a reload does
+    this.scoreService.resetScore();
   }
 
   /**
