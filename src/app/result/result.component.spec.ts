@@ -1605,3 +1605,112 @@ describe('ResultComponent bringing the prize into view', () => {
     expect(scrollBy).toHaveBeenCalledOnceWith({ top: 116, behavior: 'smooth' });
   }));
 });
+
+/**
+ * Back from "Hoe ver je al bent", from the character or from the keep offer, browser back onto this
+ * screen paid the round again: the score stood in the ScoreService until a bonus game or a new round let
+ * it go, and every visit here banked whatever stood (2026-12-07). These play it with the real service,
+ * as the app does; a spy on getFinalScore hands every screen the same round and cannot show it.
+ */
+describe('ResultComponent paying a round once in a session (2026-12-07)', () => {
+  let progress: ProgressService;
+  let scoreService: ScoreService;
+
+  /** Nine of ten, played through the real counters, as the question screen leaves them. */
+  function finishRound() {
+    scoreService.restore({ score: 20, questionsAnswered: 10, correctAnswers: 9 });
+  }
+
+  function open(): ResultComponent {
+    const fixture = TestBed.createComponent(ResultComponent);
+    fixture.detectChanges();
+    fixture.destroy();
+    return fixture.componentInstance;
+  }
+
+  beforeEach(async () => {
+    localStorage.clear();
+    localStorage.setItem('guest', 'true');
+    localStorage.setItem('grade', '3');
+    localStorage.setItem('difficulty', 'medium');
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule, HttpClientTestingModule],
+      declarations: [ResultComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+
+    progress = TestBed.inject(ProgressService);
+    scoreService = TestBed.inject(ScoreService);
+    spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
+  });
+
+  afterEach(() => localStorage.clear());
+
+  it('pays for the round once when the result screen opens again in the same session (back from Hoe ver je al bent)', () => {
+    spyOn(progress, 'grantBonus').and.callThrough();
+    finishRound();
+    const first = open();
+    const keepsakes = JSON.stringify(progress.getKeepsakes());
+    const bonus = progress.bonusGame();
+    first.seeProgress();
+
+    const second = open();
+
+    expect(progress.getHistory().length).toBe(1);
+    expect(progress.getXp()).toBe(xpForRound(9, 10));
+    expect(progress.getTotals().rounds).toBe(1);
+    expect(JSON.stringify(progress.getKeepsakes())).toBe(keepsakes);
+    expect(progress.grantBonus).toHaveBeenCalledTimes(1);
+    expect(progress.bonusGame()).toBe(bonus);
+    expect(second.roundsPlayed).toBe(1);
+    expect(second.previousBest).not.toBe(90);
+    expect(second.level.level).toBe(first.level.level);
+    expect(second.leveledUp).toBe(first.leveledUp);
+    expect(second.unlocked).toEqual(first.unlocked);
+    expect(second.xpEarned).toBe(xpForRound(9, 10));
+    expect(second.showingAgain).toBeTrue();
+  });
+
+  it('pays for it once whichever way the child leaves the result and comes back', () => {
+    const ways: [string, (screen: ResultComponent) => void][] = [
+      ['Hoe ver je al bent', screen => screen.seeProgress()],
+      ['Je personage', screen => screen.seeCharacter()],
+      ['the keep offer', screen => screen.createAccount()],
+      ['the bonus game', screen => screen.openBonus()]
+    ];
+    ways.forEach(([way, leave], i) => {
+      finishRound();
+      leave(open());
+      leave(open());
+      open();
+
+      expect(progress.getHistory().length).withContext(way).toBe(i + 1);
+      expect(progress.getTotals().rounds).withContext(way).toBe(i + 1);
+      expect(progress.getXp()).withContext(way).toBe((i + 1) * xpForRound(9, 10));
+    });
+  });
+
+  it('keeps "your best" to the other rounds: a round shown again is not its own best', () => {
+    progress.record({ correctAnswers: 7, total: 10, percentage: 70, score: 14, grade: 3, difficulty: 'medium' });
+    finishRound();
+    const first = open();
+    first.seeCharacter();
+
+    const second = open();
+
+    expect(first.previousBest).toBe(70);
+    expect(first.isPersonalBest).toBeTrue();
+    expect(second.previousBest).toBe(70);
+    expect(second.isPersonalBest).toBeTrue();
+    expect(second.roundsPlayed).toBe(2);
+  });
+
+  it('lets the round go once it is paid, so nothing else can bank it', () => {
+    finishRound();
+    open();
+
+    expect(scoreService.getFinalScore().total).toBe(0);
+    expect(scoreService.isGameComplete()).toBeFalse();
+  });
+});
