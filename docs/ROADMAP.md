@@ -733,6 +733,69 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 35: the round track stays in view (2026-12-07).**
+  Whole rounds were played as a child on a phone, nine from groep 3 to
+  klas 3 at 320, 360 and 390px in nl, en and es, with no errors, and
+  where the round track stands as each new question arrives was measured
+  at 320x568, 360x640, 390x844 and on a phone on its side (640x360,
+  568x320). Run 18's rule only ever moved the page down: once a tall card
+  came (a story, coins to count, a number line, the easier offer), the
+  page stayed 89 to 241px down for the rest of the round, even on a plain
+  "12 − 1 =" that needed 25px. On a 320 by 568 phone the ten pips, the ✦
+  and the 🔥 were above the screen on most of a groep 3 to 6 round (groep
+  3 en: whole on 0 of 10 questions), and at 640x360 a klas 2 round never
+  showed the whole track. Check Answer started anywhere from y = 401 to
+  517. Now each new question gets the least scroll its own card needs, up
+  as well as down (question.component.ts, `showCheck`):
+  - Check Answer ends 8px above the screen's foot, never past the top of
+    the card, as in run 18; when the card fits, the page goes to the top
+    or stays there, and when it already stands where the card needs it,
+    the page is not touched;
+  - the keys count with the button: on a phone on its side they stand
+    beside the box and reach lower than Check, and counting only Check
+    cut off their bottom row (0, −, ⌫);
+  - still once a question, instantly, in the frame the card changes: a
+    key, a first miss or a child's own scroll does not move it;
+  - Check Answer is measured at its own size: it pops in from 80%
+    (styles.css, `pop-in`) and was read on the pop's first frame, so run
+    18's rule left it 4 to 5px low (564 of 568, 357 of 360).
+
+  Played after the change: at 320x568 a plain sum lands at 26px with the
+  whole track on screen and Check's foot at 559, a coin count at 130px
+  with Check there too and the track partly off; at 640x360 and 568x320
+  the lower of the keys and Check ends at 351 and 311, every key whole; at
+  390x844 the page never moves. Measured with the designer's mock: Check
+  at 513–560, where Next was; the whole track shows on 4–9 of 10 questions
+  in groep 3 to klas 1 rounds against 0–5 before, at 360x640 groep 5 on 8
+  of 10 against 2, and at 640x360 klas 2 on 10 of 10 against 0, the keypad
+  whole. 390x844 does not change. A quick second tap on Next lands on the
+  new card's Check, as it mostly did before: where the box is empty it
+  shakes and costs no try, but a clock to set starts at 12:00, so its box
+  is never empty, and the tap checks 12:00 and costs a try (both as
+  before). Specs hold a tall card then a plain one coming back up to the
+  plain one's own scroll, Check's foot at 8px above the screen's (caught
+  mid-pop too), the box never above 8px, the keys whole when they reach
+  lower than Check, a fitting card back at the top, no scroll when none
+  is needed, one move a question, and the empty Check after a double tap
+  on Next; run 18's specs pass as written. No CSS and no words; the first
+  load stays 360.34 kB. Seen and left for a later run: tall cards
+  (stories, coins, clocks, the easier offer open) keep the box-top cap, so
+  their track can stay partly off; a card taller than the screen lands
+  with the box at 8px and Check partly or wholly below the screen, as the
+  brief intends (the sum before the button); a double tap on Next onto a
+  clock to set costs a try, as before; on a phone on its side a right
+  answer moves the page 14–21px through `focusNext()`, more often now that
+  the card lands at the foot, and Next has the same pop-in, so measure it
+  then; the sum is barely bigger than the keys and the typed
+  answer smaller (28px against 25.6px keys and a 24px box, all in
+  question.component.css, over its warning); after two misses the card has
+  a tall empty middle (run 31's hidden keys keeping their room, on
+  purpose); a first miss on "put coins down" empties the purse, a question
+  for a learning brief; Next with the easier offer at 320x568 or 640x360,
+  and Next moving 76–78px on hands-on second misses; the grown-ups' plan's
+  wrap; the lone words ("wat je nu / leert" at 320 nl) and `--edge-read`.
+  Still waiting: the double tap on Check on a second try that skips the
+  answer.
 - **Questions, run 31: change counted up from the price, ending on the
   change (2026-12-06).** Rounds were played as a child on a phone, five
   from groep 3 to klas 3 at 320, 360 and 390px in nl, en and es, with no

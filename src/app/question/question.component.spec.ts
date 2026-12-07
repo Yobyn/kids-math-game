@@ -1,6 +1,6 @@
 import { RoundTrackComponent } from './round-track.component';
 import { ElementRef, NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { SoundService } from '../services/sound.service';
 import { ScoreService } from '../services/score.service';
@@ -2095,7 +2095,7 @@ describe('QuestionComponent asking the written forms (sum-form.ts)', () => {
       const [box, check] = [rect('.question-box'), rect('.check-button')];
       // Check Answer is on screen with its margin, or the card already stands at the top
       expect(check.bottom <= window.innerHeight - MARGIN + 0.5 || Math.abs(box.top - MARGIN) < 1).toBeTrue();
-      expect(box.top).toBeGreaterThanOrEqual(MARGIN - 0.5);
+      expect(box.top).toBeGreaterThanOrEqual(MARGIN);
     });
 
     it('moves once for a question, not again while it is answered, and stays for the next one of the same height', () => {
@@ -2113,6 +2113,174 @@ describe('QuestionComponent asking the written forms (sum-form.ts)', () => {
       ask({ num1: 6, num2: 30, operation: '*' });
       expect(window.scrollY).toBe(moved);
     });
+
+    /** Room under the card, so the page can always scroll as far as a test asks of it. */
+    function roomBelow() {
+      (fixture.nativeElement as HTMLElement).style.paddingBottom = `${window.innerHeight}px`;
+    }
+
+    /** The card moved up or down the page until Check Answer ends at this height on the screen, at the page's top. */
+    function checkEndsAt(bottom: number) {
+      window.scrollTo(0, 0);
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.display = 'block';
+      host.style.marginTop = `${parseFloat(host.style.marginTop || '0') + bottom - rect('.check-button').bottom}px`;
+    }
+
+    /** Check Answer at its own size: in the runner it is read on the first frame of its pop-in, at 80%. */
+    function steadyCheck() {
+      const check = fixture.nativeElement.querySelector('.check-button') as HTMLElement;
+      check.style.animation = 'none';
+      check.style.transition = 'none';
+      return check;
+    }
+
+    /** Check Answer ends 8px above the screen's foot, or the card already stands 8px from the top. */
+    function checkLanded() {
+      const [box, check] = [rect('.question-box'), rect('.check-button')];
+      expect(Math.abs(check.bottom - (window.innerHeight - MARGIN)) <= 1 || Math.abs(box.top - MARGIN) < 1)
+        .withContext(`Check's foot at ${check.bottom} of ${window.innerHeight}, the box's top at ${box.top}`).toBeTrue();
+      expect(box.top).toBeGreaterThanOrEqual(MARGIN);
+    }
+
+    it('comes back up for a plain sum after a taller card, to the least that sum needs (2026-12-07)', () => {
+      // A story, coins or a number line left the page far down, and the round track stayed above the
+      // screen for the rest of a 320 by 568 phone's round: a plain sum after it now comes back up
+      underTheScreen();
+      roomBelow();
+      steadyCheck();
+      ask({ num1: 8, num2: 60, operation: '*' });
+      const least = window.scrollY;
+      expect(least).toBeGreaterThan(0);
+      checkLanded();
+
+      const buttons = fixture.nativeElement.querySelector('.button-container') as HTMLElement;
+      buttons.style.marginTop = '120px';
+      ask({ num1: 9, num2: 70, operation: '*' });
+      const tall = window.scrollY;
+      expect(tall).toBeGreaterThan(least);
+      checkLanded();
+
+      buttons.style.marginTop = '';
+      ask({ num1: 6, num2: 30, operation: '*' });
+      expect(window.scrollY).toBeLessThan(tall);
+      expect(window.scrollY).toBe(least);
+      checkLanded();
+    });
+
+    it('lands Check Answer as it stands once it has popped in, not as it is caught mid-pop (2026-12-07)', () => {
+      // A new Check Answer pops in from 80% of its size (styles.css): measured then, it ended 4 to 5px low
+      underTheScreen();
+      roomBelow();
+      const check = steadyCheck();
+      check.style.transform = 'scale(0.8)';
+      ask({ num1: 8, num2: 60, operation: '*' });
+      check.style.transform = '';
+      checkLanded();
+    });
+
+    it('goes back to the top for a card that fits (2026-12-07)', () => {
+      build('nl');
+      ask({ num1: 7, num2: 40, operation: '*' });
+      roomBelow();
+      checkEndsAt(window.innerHeight - MARGIN - 30);
+      if (rect('.question-box').top < MARGIN) {
+        pending('the runner window is too short for the card to fit');
+      }
+      // left down the page by the card before, or by the child
+      window.scrollTo(0, 60);
+      expect(window.scrollY).toBe(60);
+      ask({ num1: 8, num2: 60, operation: '*' });
+      expect(window.scrollY).toBe(0);
+    });
+
+    it('keeps the keys whole when they reach lower than Check Answer, as on a phone on its side (2026-12-07)', () => {
+      document.documentElement.setAttribute('data-fit', 'short');
+      try {
+        build('nl');
+        component.useKeypad = true;
+        ask({ num1: 7, num2: 40, operation: '*' });
+        window.scrollTo(0, 0);
+        const host = fixture.nativeElement as HTMLElement;
+        host.style.display = 'block';
+        roomBelow();
+        steadyCheck();
+        // The keys stand beside the box and end 60px under Check Answer, which itself ends 40px under the screen
+        const keys = fixture.nativeElement.querySelector('app-keypad') as HTMLElement;
+        keys.style.position = 'relative';
+        keys.style.top = `${rect('.check-button').bottom + 60 - rect('app-keypad').bottom}px`;
+        host.style.paddingTop = `${Math.max(0, window.innerHeight + 40 - rect('.check-button').bottom)}px`;
+        if (rect('app-keypad').bottom - rect('.question-box').top > window.innerHeight - 2 * MARGIN) {
+          pending('the runner window is too short for the box and the keys to fit together');
+        }
+
+        ask({ num1: 8, num2: 60, operation: '*' });
+        expect(rect('app-keypad').bottom).toBeLessThanOrEqual(window.innerHeight - MARGIN + 1);
+        expect(rect('app-keypad').bottom).toBeGreaterThanOrEqual(window.innerHeight - MARGIN - 1);
+        expect(rect('.check-button').bottom).toBeLessThanOrEqual(window.innerHeight - MARGIN);
+        expect(rect('.question-box').top).toBeGreaterThanOrEqual(MARGIN);
+      } finally {
+        document.documentElement.setAttribute('data-fit', 'stack');
+      }
+    });
+
+    it('does not scroll when the page already stands where the card needs it (2026-12-07)', () => {
+      build('nl');
+      ask({ num1: 7, num2: 40, operation: '*' });
+      roomBelow();
+      checkEndsAt(window.innerHeight - MARGIN - 30);
+      const scrollBy = spyOn(window, 'scrollBy').and.callThrough();
+      ask({ num1: 8, num2: 60, operation: '*' });
+      expect(scrollBy).not.toHaveBeenCalled();
+
+      checkEndsAt(window.innerHeight + 40);
+      ask({ num1: 9, num2: 70, operation: '*' });
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+      ask({ num1: 6, num2: 30, operation: '*' });
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+    });
+
+    it('moves once for a question: not on a key, not on a first miss, not for a child who scrolled down (2026-12-07)', () => {
+      underTheScreen();
+      roomBelow();
+      component.useKeypad = true;
+      ask({ num1: 8, num2: 60, operation: '*' });
+      const scrollBy = spyOn(window, 'scrollBy').and.callThrough();
+
+      const below = window.scrollY + 50;
+      window.scrollTo(0, below);
+      component.onKeypadPress('4');
+      fixture.detectChanges();
+      component.checkAnswer();
+      fixture.detectChanges();
+      expect(component.wrongAttempts).toBe(1);
+      component.onKeypadPress('4');
+      fixture.detectChanges();
+      expect(scrollBy).not.toHaveBeenCalled();
+      expect(window.scrollY).toBe(below);
+    });
+
+    it('lets a quick second tap on Next land on the new Check Answer for nothing: a shake, no try spent (2026-12-07)', fakeAsync(() => {
+      build('nl');
+      ask({ num1: 7, num2: 40, operation: '*' });
+      component.userAnswer = '280';
+      component.checkAnswer();
+      fixture.detectChanges();
+      spyOn(component, 'generateQuestion').and.callFake(() => {
+        component.currentQuestion = { num1: 8, num2: 60, operation: '*' };
+      });
+
+      (fixture.nativeElement.querySelector('.next-button') as HTMLElement).click();
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.check-button') as HTMLElement).click();
+      fixture.detectChanges();
+
+      expect(component.showShakeAnimation).toBeTrue();
+      expect(component.wrongAttempts).toBe(0);
+      expect(component.answerWasCorrect).toBeNull();
+      expect(component.feedback).toBe('');
+      flush();
+    }));
   });
 
   it('puts the box where the "?" is in the workbook', () => {
