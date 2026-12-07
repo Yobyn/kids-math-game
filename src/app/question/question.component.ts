@@ -96,6 +96,7 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
   @ViewChild('verdict') verdict?: ElementRef;
   @ViewChild('questionBox') questionBox?: ElementRef;
   @ViewChild('checkButton') checkButton?: ElementRef;
+  @ViewChild('keypad', { read: ElementRef }) keypad?: ElementRef;
   /** The question Check Answer was last brought on screen for (showCheck). */
   private shownQuestion?: unknown;
   
@@ -629,6 +630,14 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
    * comes up only as far as the button needs, and never past the top of
    * the card: the sum is to be seen before the button. Once for a
    * question, so a child who scrolls back is not pulled down again.
+   *
+   * Up as well as down (2026-12-07): it only ever went down, so after one
+   * tall card (a story, coins, a number line) the page stayed down for the
+   * rest of the round, and on a 320 by 568 phone the round track was above
+   * the screen on most questions. Each question now gets the least scroll
+   * its own card needs, which also puts Check Answer in the same place,
+   * where Next was. The keys count with the button: on a phone on its side
+   * they stand beside the box and reach lower, and their bottom row was cut.
    */
   private showCheck() {
     if (!this.questionBox || !this.checkButton || typeof window === 'undefined') {
@@ -636,11 +645,22 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
     }
     const margin = 8;
     const top = (this.questionBox.nativeElement as HTMLElement).getBoundingClientRect().top;
-    const bottom = (this.checkButton.nativeElement as HTMLElement).getBoundingClientRect().bottom;
-    // As far as the button needs, and no further than the card's top allows (as the games' board-view.ts does;
-    // not imported from there: sharing it between the two lazy chunks put 30 bytes in the first load)
-    const by = Math.min(bottom + margin - window.innerHeight, top - margin);
-    if (by > 0) {
+    // Keys set aside after an answer keep their place's rect, so they count only while they are in use. A
+    // safeguard: Check Answer, which this runs for, is only there before an answer, while Next is not shown
+    const keys = this.keypad && !this.answerGiven ? (this.keypad.nativeElement as HTMLElement).getBoundingClientRect().bottom : -Infinity;
+    // A new Check Answer pops in from 80% of its size (styles.css, pop-in) and is measured as it starts: its foot
+    // is taken from its centre and its own height, where it stands once grown, or it lands 4 to 5px low
+    const check = this.checkButton.nativeElement as HTMLElement;
+    const popping = check.getBoundingClientRect();
+    const bottom = Math.max(keys, (popping.top + popping.bottom + check.offsetHeight) / 2);
+    // As far as the button needs, no further than the card's top allows (that cap as the games' board-view.ts
+    // has it, which only scrolls down; not imported from there: sharing it between the two lazy chunks put 30
+    // bytes in the first load), and never above the page's own top. Whole pixels, each rounded towards its own
+    // margin, so the box never stands above 8px nor the button's foot below it, and a card where the page
+    // already stands is left alone.
+    const foot = bottom + margin - window.innerHeight;
+    const by = Math.max(-window.scrollY, Math.min(Math.ceil(foot), Math.floor(top - margin)));
+    if (by) {
       window.scrollBy(0, by);
     }
   }
