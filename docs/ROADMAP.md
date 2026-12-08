@@ -737,6 +737,91 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 36: the game speaks the child's language to a
+  screen reader too (2026-12-08).** Yobyn decided on 2026-12-07 that the
+  page's language and every word a screen reader reads follow the
+  language the child chose, and allowed about 0.3 kB more in the first
+  load for this run only. Whole rounds were played as a child on a phone
+  (nl groep 3 and es 1º at 320x568 and 390x844, nl klas 2, es 2º de ESO,
+  en groep 3), with a clock to read, a clock to set, coins and a decimal
+  box in nl, en and es, recording the page's `lang` and the screen
+  reader's view of every screen. `<html lang>` said "en" on every screen
+  in every language, after a switch and after a reload, so VoiceOver and
+  TalkBack read Dutch and Spanish sums in an English voice. Among the
+  words read were English ones never translated: the character was "Your
+  character" everywhere (the grade screen's button read "Your character
+  Jouw figuur", the result's "Your character Doe het aan"), the keypad
+  was "Number pad" with "delete", "minus", "point" and "comma", and the
+  stars were "2 / 3 ★", "two slash three black star", at the moment of
+  reward. Now:
+  - the page's `lang` is the chosen language from the first screen, on
+    every switch and after a reload (language.service.ts, its
+    constructor); index.html keeps `lang="en"` for the moment before the
+    app starts, and with nothing stored it stays "en";
+  - the character is named with the first load's own word, "Jouw figuur"
+    / "Tu personaje" / "Your character" (avatar.component.ts and .html),
+    and follows a switch;
+  - each language button carries its own `lang` (`en`, `nl`, `es`), so
+    "English", "Nederlands" and "Español" are each read in their own
+    voice;
+  - the keypad's group and its keys are read in the child's words:
+    "Cijfertoetsen" / "Teclado de números" / "Number pad", "wissen" /
+    "borrar" / "delete", "min" / "menos" / "minus", "punt" / "punto" /
+    "point", "komma" / "coma" / "comma" (play-words.ts, which the keypad
+    now adds as it opens; `keyLabel()` gives the word's key, a digit
+    itself);
+  - the stars are counted in words, "2 van de 3 sterren" / "2 de 3
+    estrellas" / "2 of 3 stars", on the result's star row
+    (`stars-of-three`, play-words.ts) and the progress screen's best
+    (`best-stars-of-three`, progress-words.ts: no two lazy screens share
+    a key);
+  - the character inside the grade screen's button and the result's
+    try-on button is hidden from a screen reader, as the button already
+    says its name: "Jouw figuur", "Doe het aan". The title, result and
+    progress heroes keep their name: there they are the picture on the
+    page.
+
+  English reads as before but for the stars ("2 of 3 stars") and the two
+  buttons, which lose their "Your character" prefix. Nothing on screen
+  changes: the grade, climb, a question before and after two misses, the
+  result, progress and character screens are pixel-identical to main at
+  320x568 and 390x844 in nl, en and es (the title screen's form moves a
+  pixel or two between two shots of main itself). Played after the
+  change in nl, es and en: `lang` right on every screen, after a switch
+  on the character screen and after a reload; no "Your character",
+  "Number pad", "delete", "minus", "point", "comma" or "/ 3 ★" read in nl
+  or es; no errors. Specs hold the page's `lang` at start for a stored
+  nl, es and en, "en" with nothing stored, and after a switch; the
+  character's name in nl, es and en, as a drawing and as a still, after
+  a switch; each
+  language button's `lang` in every page language; the keypad's group
+  and keys in nl, es and en with their faces unchanged, and following a
+  switch mid-round; the minus in a Dutch round as "min", and in en and
+  es; the comma key in a Dutch decimal round as "komma", its box still
+  text; the stars in nl, es and en on both screens; the two buttons'
+  pictures hidden and their names exactly their words. The specs that
+  pinned "delete", "minus" and "point" keep their English values and
+  gain nl and es; screen-words.spec.ts adds the keypad (and the progress
+  screen's own words) to the screens that bring their words. test.ts
+  puts the page's `lang` back to "en" after every spec. No CSS; the first
+  load goes from 360.34 kB to 360.47 kB (main.js +135 bytes).
+  Done here: the screen-reader words in English left by runs 30 to 34.
+  Left for a later run: the game's name "Math Game" in nl and es (the
+  page title, the title screen's heading, the manifest and the
+  home-screen name; read in a Dutch voice now, "Mat Gaam"): a name or a
+  phrase is Yobyn's decision, and translating it costs first-load bytes
+  that need their own allowance; the answer box has no name and is read
+  as "?"; the character screen's swatches share one name per row ("Huid"
+  six times, "Oogkleur" four times); a month shown in the browser's
+  language, not the child's (`toLocaleDateString(undefined, …)` in
+  avatar-chooser.component.ts and scrapbook.component.ts); the score and
+  streak chips' `aria-label` on a plain `span`, which many screen readers
+  ignore; the coins to use read as the child's own ("Jouw munten 10c",
+  the tray's `money-purse` word); and "2c" read as "2 c" (for the
+  learning designer). On a real
+  phone the progress screen's earned names may now hyphenate by their
+  own language's rules (`hyphens: auto`), the intended effect of a right
+  `lang`.
 - **Questions, run 32: one round, counted once (2026-12-07).** Yobyn
   picked D1 from test report 32. Rounds were played as a child on a phone
   at 320x568, with touch taps, in nl, en and es, from groep 3, groep 6

@@ -10,6 +10,14 @@ import {
   keyLabel,
   placeholderFor
 } from './answer-entry';
+import { PLAY_WORDS, PlayKey } from '../question/play-words';
+import { Language } from '../services/language.service';
+
+/** What a screen reader hears for a key in a language: a word from the round's words, or the digit itself. */
+function said(lang: Language, key: string): string {
+  const label = keyLabel(key);
+  return label === key ? key : PLAY_WORDS[lang][label as PlayKey];
+}
 
 /** Every key pressed in turn, starting from an empty box. */
 function type(keys: string): string {
@@ -28,14 +36,18 @@ describe('the keys there are', () => {
 
   it('draws the delete key rather than spelling it, and says it out loud', () => {
     expect(keyFace(DELETE_KEY)).not.toBe(DELETE_KEY);
-    expect(keyLabel(DELETE_KEY)).toBe('delete');
-    // "⌫" is not a word, so the label has to be one
+    expect(said('en', DELETE_KEY)).toBe('delete');
+    // "⌫" is not a word, so the label has to be one, in the child's language (2026-12-08)
+    expect(said('nl', DELETE_KEY)).toBe('wissen');
+    expect(said('es', DELETE_KEY)).toBe('borrar');
     expect(keyLabel(DELETE_KEY)).toMatch(/[a-z]/);
   });
 
   it('draws the minus as the sums write it, −, and says "minus", while it still types "-"', () => {
     expect(keyFace('-')).toBe('\u2212');
-    expect(keyLabel('-')).toBe('minus');
+    expect(said('en', '-')).toBe('minus');
+    expect(said('nl', '-')).toBe('min');
+    expect(said('es', '-')).toBe('menos');
     expect(applyKey('', '-')).toBe('-');
   });
 
@@ -218,7 +230,9 @@ describe('the money keypad', () => {
   });
 
   it('says "point", because "." is not a word', () => {
-    expect(keyLabel(DECIMAL_KEY)).toBe('point');
+    expect(said('en', DECIMAL_KEY)).toBe('point');
+    expect(said('nl', DECIMAL_KEY)).toBe('punt');
+    expect(said('es', DECIMAL_KEY)).toBe('punto');
     expect(keyFace(DECIMAL_KEY)).toBe('.');
   });
 });

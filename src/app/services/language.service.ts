@@ -286,7 +286,14 @@ export type TranslationKeys =
   | 'event-winter'
   | 'event-spring'
   | 'event-autumn'
-  | 'book-back';
+  | 'book-back'
+  | 'keypad'
+  | 'key-delete'
+  | 'key-minus'
+  | 'key-point'
+  | 'key-comma'
+  | 'stars-of-three'
+  | 'best-stars-of-three';
 
 export type Language = 'en' | 'nl' | 'es';
 
@@ -416,7 +423,10 @@ export class LanguageService {
     }
   };
 
-  constructor() {}
+  constructor() {
+    // A screen reader picks its voice from the page's lang, which said "en" whatever the child chose (2026-12-08)
+    this.currentLanguage.subscribe(lang => document.documentElement.lang = lang);
+  }
 
   setLanguage(lang: Language) {
     if (!SUPPORTED_LANGUAGES.includes(lang)) {

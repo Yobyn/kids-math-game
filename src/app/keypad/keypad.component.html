@@ -1,4 +1,4 @@
-<div class="keypad" role="group" aria-label="Number pad">
+<div class="keypad" role="group" [attr.aria-label]="languageService.translate('keypad')">
   <ng-container *ngFor="let key of keys">
     <button type="button"
             class="key"

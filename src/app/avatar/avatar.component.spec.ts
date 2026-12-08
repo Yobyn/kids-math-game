@@ -15,6 +15,7 @@ import {
 } from './avatar-model';
 import { HAT_LINE, SPRITE } from './avatar-parts';
 import { AvatarStillService } from './avatar-still.service';
+import { LanguageService } from '../services/language.service';
 
 /**
  * The component chooses WHICH parts to draw, in which colours, framing and
@@ -407,5 +408,56 @@ describe('AvatarComponent: the 3D still', () => {
     component.look = '3d';
     show();
     expect(img()).not.toBeNull();
+  });
+});
+
+describe('AvatarComponent: named in the child’s language (2026-12-08)', () => {
+  // "Your character" in every language, so the grade screen's button read "Your character Jouw figuur"
+  let fixture: ComponentFixture<AvatarComponent>;
+  let component: AvatarComponent;
+  let stills: AvatarStillService;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    localStorage.setItem('language', 'nl');
+    await TestBed.configureTestingModule({ declarations: [AvatarComponent] }).compileComponents();
+    stills = TestBed.inject(AvatarStillService);
+    fixture = TestBed.createComponent(AvatarComponent);
+    component = fixture.componentInstance;
+  });
+
+  afterEach(() => localStorage.clear());
+
+  const names = () => {
+    const still = fixture.nativeElement.querySelector('img.still') as HTMLImageElement | null;
+    const drawing = fixture.nativeElement.querySelector('svg') as SVGSVGElement | null;
+    return still ? still.getAttribute('alt') : drawing!.getAttribute('aria-label');
+  };
+
+  it('names the drawing in the language chosen, and follows a switch', () => {
+    component.ngOnChanges();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('img.still')).toBeNull();
+    expect(names()).toBe('Jouw figuur');
+
+    TestBed.inject(LanguageService).setLanguage('es');
+    fixture.detectChanges();
+    expect(names()).toBe('Tu personaje');
+
+    TestBed.inject(LanguageService).setLanguage('en');
+    fixture.detectChanges();
+    expect(names()).toBe('Your character');
+  });
+
+  it('names the 3D still in the language chosen, and follows a switch', () => {
+    spyOn(stills, 'cached').and.returnValue('data:image/png;base64,kept');
+    component.ngOnChanges();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('img.still')).not.toBeNull();
+    expect(names()).toBe('Jouw figuur');
+
+    TestBed.inject(LanguageService).setLanguage('es');
+    fixture.detectChanges();
+    expect(names()).toBe('Tu personaje');
   });
 });

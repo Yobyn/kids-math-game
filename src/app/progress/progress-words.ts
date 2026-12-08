@@ -15,10 +15,12 @@ export type ProgressKey =
   | 'progress-empty'
   | 'things-earned'
   | 'more-to-win'
-  | 'open-book';
+  | 'open-book'
+  | 'best-stars-of-three';
 
 // 'answer-right-in-all' says what the result screen's 'answer-right' does (question/play-words.ts):
-// no two lazy screens share a key, and both singulars stay out of the first load
+// no two lazy screens share a key, and both singulars stay out of the first load. The same for
+// 'best-stars-of-three' and the result's 'stars-of-three': the best stars read in words, not "2 / 3 ★" (2026-12-08)
 
 export const PROGRESS_WORDS: Words<ProgressKey> = {
   en: {
@@ -31,7 +33,8 @@ export const PROGRESS_WORDS: Words<ProgressKey> = {
     'progress-empty': 'Play a round and this fills up.',
     'things-earned': 'Things you have earned',
     'more-to-win': 'There is more to win — keep playing.',
-    'open-book': 'Your book'
+    'open-book': 'Your book',
+    'best-stars-of-three': '{stars} of 3 stars'
   },
   nl: {
     'your-best': 'Je beste tot nu toe',
@@ -43,7 +46,8 @@ export const PROGRESS_WORDS: Words<ProgressKey> = {
     'progress-empty': 'Speel een ronde en dit vult zich.',
     'things-earned': 'Wat je hebt verdiend',
     'more-to-win': 'Er is meer te winnen — blijf spelen.',
-    'open-book': 'Jouw boek'
+    'open-book': 'Jouw boek',
+    'best-stars-of-three': '{stars} van de 3 sterren'
   },
   es: {
     'your-best': 'Tu mejor resultado',
@@ -55,6 +59,7 @@ export const PROGRESS_WORDS: Words<ProgressKey> = {
     'progress-empty': 'Juega una ronda y esto se llenará.',
     'things-earned': 'Lo que has ganado',
     'more-to-win': 'Hay más por ganar: sigue jugando.',
-    'open-book': 'Tu libro'
+    'open-book': 'Tu libro',
+    'best-stars-of-three': '{stars} de 3 estrellas'
   }
 };

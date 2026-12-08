@@ -3,7 +3,7 @@
        ring, the stars over it, and what they did — never a report card.
        What it says is decided in round-card.ts. -->
   <div class="hero">
-    <div class="stars" role="img" [attr.aria-label]="starsEarned + ' / 3 ★'">
+    <div class="stars" role="img" [attr.aria-label]="starsLabel">
       <svg *ngFor="let star of [1, 2, 3]"
            class="star"
            [class.earned]="star <= starsShown"
@@ -107,7 +107,8 @@
           (click)="seeCharacter()">
     <span *ngIf="tryOnIcon; else character" aria-hidden="true">{{ tryOnIcon }}</span>
     <ng-template #character>
-      <app-avatar [avatar]="tryOn" [size]="32" [framing]="newThing?.slot === 'top' ? 'full' : 'portrait'"></app-avatar>
+      <app-avatar [avatar]="tryOn" [size]="32" [framing]="newThing?.slot === 'top' ? 'full' : 'portrait'"
+                  aria-hidden="true"></app-avatar>
     </ng-template>
     <span>{{ languageService.translate(justEarnedSomething ? 'put-it-on' : 'your-character') }}</span>
   </button>

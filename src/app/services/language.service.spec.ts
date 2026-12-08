@@ -161,6 +161,44 @@ describe('the way back and the way on, in the grade screen\'s own words (2026-11
   });
 });
 
+describe('LanguageService: the page says which language it is in, for a screen reader\'s voice (2026-12-08)', () => {
+  // The page said "en" from the first screen to the last, so VoiceOver and TalkBack read
+  // "Hoeveel kinderen zitten er nog in de bus?" in an English voice, word by mangled word
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.lang = 'en';
+  });
+
+  it('says the stored language as it starts, before the first screen is drawn', () => {
+    (['nl', 'es', 'en'] as const).forEach(lang => {
+      document.documentElement.lang = 'xx';
+      localStorage.setItem('language', lang);
+      new LanguageService();
+      expect(document.documentElement.lang).withContext(lang).toBe(lang);
+    });
+  });
+
+  it('says English when nothing is stored, as index.html does before the app starts', () => {
+    document.documentElement.lang = 'xx';
+    new LanguageService();
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('follows a switch at once', () => {
+    localStorage.setItem('language', 'nl');
+    const service = new LanguageService();
+    service.setLanguage('es');
+    expect(document.documentElement.lang).toBe('es');
+    service.setLanguage('en');
+    expect(document.documentElement.lang).toBe('en');
+    // and keeps it across a reload
+    service.setLanguage('nl');
+    new LanguageService();
+    expect(document.documentElement.lang).toBe('nl');
+  });
+});
+
 describe('the title screen\'s welcome in Dutch (2026-11-09)', () => {
   it('asks to do rekenen, as groep 3 to 8 call it, in Dutch rather than English put into Dutch', () => {
     // was "Laten we wat wiskunde leren!", "let's learn some math" word for word

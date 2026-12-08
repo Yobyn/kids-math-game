@@ -88,14 +88,19 @@ export function keyFace(key: string): string {
   return key === DELETE_KEY ? '⌫' : key === '-' ? '\u2212' : key;
 }
 
-/** What a screen reader should say, since "⌫" and "." are not words. */
+/**
+ * What a screen reader should say, since "⌫" and "." are not words: the key
+ * of a word in the child's language (question/play-words.ts), or a digit
+ * itself, which the reader says in the page's language. They were English
+ * words in every language (2026-12-08).
+ */
 export function keyLabel(key: string): string {
   if (key === DELETE_KEY) {
-    return 'delete';
+    return 'key-delete';
   }
   // Read aloud as "hyphen" or "dash" otherwise
   if (key === '-') {
-    return 'minus';
+    return 'key-minus';
   }
-  return key === DECIMAL_KEY ? 'point' : key;
+  return key === DECIMAL_KEY ? 'key-point' : key;
 }

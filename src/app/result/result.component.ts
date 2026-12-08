@@ -238,6 +238,11 @@ export class ResultComponent implements OnInit, OnDestroy {
     return starsFor(this.percentage);
   }
 
+  /** The stars counted in words for a screen reader: "2 / 3 ★" was read "two slash three black star" (2026-12-08). */
+  get starsLabel(): string {
+    return this.languageService.translate('stars-of-three').replace('{stars}', String(this.starsEarned));
+  }
+
   private prefersReducedMotion(): boolean {
     return typeof window !== 'undefined' && !!window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;

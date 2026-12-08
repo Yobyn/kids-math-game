@@ -11,6 +11,7 @@ import { ResultComponent } from '../result/result.component';
 import { AskedQuestion, QuestionComponent, RIGHT_ANSWER } from './question.component';
 import { MoneyQuestion } from '../teaching/money';
 import { PLAY_WORDS } from './play-words';
+import { LanguageService } from '../services/language.service';
 import { ProgressService } from '../services/progress.service';
 import { MAX_PICKED, fewestPieces } from '../teaching/coin-pick';
 import { KeypadComponent } from '../keypad/keypad.component';
@@ -2586,6 +2587,10 @@ describe('QuestionComponent asking the written forms (sum-form.ts)', () => {
     component.onKeypadPress('7');
     fixture.detectChanges();
     expect(box.value).toBe('0,7');
+    // Said in Dutch too, and the box stays text: Firefox reads a number box by the page's lang (2026-12-08)
+    const comma = (Array.from(fixture.nativeElement.querySelectorAll('.key')) as HTMLElement[]).find(key => key.textContent!.trim() === ',')!;
+    expect(comma.getAttribute('aria-label')).toBe('komma');
+    expect(box.type).toBe('text');
     component.checkAnswer();
     expect(component.answerWasCorrect).toBe(true);
   });
@@ -3735,10 +3740,17 @@ describe('QuestionComponent typing below nought on the keypad (2026-10-28)', () 
   afterEach(() => localStorage.clear());
 
   it('draws the minus key as −, the sign the sum is written with, and says "minus"', () => {
-    const minus = (Array.from(fixture.nativeElement.querySelectorAll('.key')) as HTMLElement[])
-      .find(key => key.getAttribute('aria-label') === 'minus')!;
-    expect(minus.textContent!.trim()).toBe('\u2212');
+    // This round is in Dutch, and the key says so in Dutch: "min" (2026-12-08)
+    const minus = () => (Array.from(fixture.nativeElement.querySelectorAll('.key')) as HTMLElement[])
+      .find(key => key.textContent!.trim() === '\u2212')!;
+    expect(minus().getAttribute('aria-label')).toBe('min');
     expect(fixture.nativeElement.querySelector('.math-problem')!.textContent).toContain('\u221218');
+    TestBed.inject(LanguageService).setLanguage('en');
+    fixture.detectChanges();
+    expect(minus().getAttribute('aria-label')).toBe('minus');
+    TestBed.inject(LanguageService).setLanguage('es');
+    fixture.detectChanges();
+    expect(minus().getAttribute('aria-label')).toBe('menos');
   });
 
   it('shows −9 in the box as it is typed, and marks it as −9', () => {

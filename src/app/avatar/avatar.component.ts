@@ -2,6 +2,7 @@ import { Component, Input, OnChanges } from '@angular/core';
 import { Avatar, FULL_VIEW_BOX, PORTRAIT_VIEW_BOX, defaultAvatar } from './avatar-model';
 import { AvatarLayers, SPRITE, avatarLayers, avatarVars } from './avatar-parts';
 import { AvatarStillService } from './avatar-still.service';
+import { LanguageService } from '../services/language.service';
 
 let instances = 0;
 
@@ -45,7 +46,12 @@ export class AvatarComponent implements OnChanges {
   private asked = 0;
   private lastKey = '';
 
-  constructor(private stills: AvatarStillService) {}
+  constructor(private stills: AvatarStillService, private words: LanguageService) {}
+
+  /** Its name for a screen reader, in the child's language: it was "Your character" in all three (2026-12-08). */
+  get label(): string {
+    return this.words.translate('your-character');
+  }
 
   ngOnChanges() {
     if (this.look !== '3d') {

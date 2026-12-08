@@ -1714,3 +1714,73 @@ describe('ResultComponent paying a round once in a session (2026-12-07)', () => 
     expect(scoreService.isGameComplete()).toBeFalse();
   });
 });
+
+describe('ResultComponent: read in the child’s language (2026-12-08)', () => {
+  // The stars were read "2 / 3 ★", "two slash three black star", at the moment of reward; and the
+  // way to the character read "Your character Doe het aan", the picture's name before the button's
+  let fixture: ComponentFixture<ResultComponent>;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    localStorage.setItem('guest', 'true');
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule, HttpClientTestingModule],
+      declarations: [ResultComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+  });
+
+  afterEach(() => {
+    fixture?.destroy();
+    localStorage.clear();
+  });
+
+  function finishIn(language: string, correctAnswers: number) {
+    localStorage.setItem('language', language);
+    spyOn(TestBed.inject(ScoreService), 'getFinalScore').and.returnValue({
+      score: correctAnswers * 2, total: 10, correctAnswers, percentage: correctAnswers * 10
+    });
+    fixture = TestBed.createComponent(ResultComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const starsHeard = (page: HTMLElement) => page.querySelector('.stars')!.getAttribute('aria-label');
+
+  it('counts the stars in Dutch words', () => {
+    expect(starsHeard(finishIn('nl', 8))).toBe('2 van de 3 sterren');
+  });
+
+  it('counts the stars in Spanish words', () => {
+    expect(starsHeard(finishIn('es', 8))).toBe('2 de 3 estrellas');
+  });
+
+  it('counts the stars in English words', () => {
+    expect(starsHeard(finishIn('en', 8))).toBe('2 of 3 stars');
+  });
+
+  it('counts the stars a round earned, nought to three', () => {
+    expect(starsHeard(finishIn('en', 10))).toBe('3 of 3 stars');
+    fixture.destroy();
+    (TestBed.inject(ScoreService).getFinalScore as jasmine.Spy).and.returnValue({ score: 2, total: 10, correctAnswers: 1, percentage: 10 });
+    fixture = TestBed.createComponent(ResultComponent);
+    fixture.detectChanges();
+    expect(starsHeard(fixture.nativeElement)).toBe('0 of 3 stars');
+  });
+
+  it('names the way to the character in its own words only, the picture on it being decoration', () => {
+    SEASONAL_EVENTS.forEach(event => TestBed.inject(ProgressService).earnEvent(event.id));
+    TestBed.inject(ProgressService).addXp(xpToReach(3));
+    const page = finishIn('nl', 5);
+    const door = page.querySelector('.see-character')!;
+    const drawn = door.querySelector('app-avatar');
+    expect(drawn).not.toBeNull();
+    expect(drawn!.getAttribute('aria-hidden')).toBe('true');
+    expect(door.textContent!.trim()).toBe('Jouw figuur');
+  });
+
+  it('keeps the hero’s character named: there it is the picture on the page', () => {
+    const page = finishIn('nl', 9);
+    expect(page.querySelector('.hero app-avatar')!.getAttribute('aria-hidden')).toBeNull();
+  });
+});
