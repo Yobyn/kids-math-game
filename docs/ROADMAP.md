@@ -737,6 +737,67 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 33: a growth factor worked as 100% and the part on
+  top or off, as klas 2 works "€80 + 15%" (2026-12-08).** Rounds were
+  played as a child on a phone from groep 3 to klas 4 at 320, 360 and
+  390px in nl, en and es, sums were drawn at every moment from groep 3
+  to klas 4 (6557 distinct), and every sum the `groeifactor` topic can
+  make (110: eleven factors on 100 to 1000) was listed with its line now
+  and the line proposed. The growth factor (klas 3 E, klas 4 B and M)
+  was worked after two misses through 1%: "900 × 1,15" as "1% van 900 =
+  9 → 115 × 9 = 1035", "500 × 0,8" as "1% van 500 = 5 → 80 × 5 = 400".
+  That is the question again with the comma moved, harder than the
+  question, and it never says what the factor stands for: 100% and 15%
+  on top. On 100 it took another route ("1,03 = 103% → 103% van 100 =
+  103"). Klas 3 brings the factor in from the percentage (100% + 15% =
+  115%, groeifactor 1,15), and the teacher works it without a calculator
+  the klas 2 way. Now (written-form.ts, `klas34WorkedStep`, one
+  `groeifactor` branch for every amount, 100 too) the line is three
+  steps: the factor read as 100% and the part on top or off, that part
+  of the amount, and the amount with it added or taken off:
+  - "1,15 = 100% + 15% → 15% van 900 = 135 → 900 + 135 = 1035";
+  - "0,8 = 100% − 20% → 20% van 500 = 100 → 500 − 100 = 400";
+  - "1,03 = 100% + 3% → 3% van 100 = 3 → 100 + 3 = 103";
+  - "1.15 = 100% + 15% → 15% of 1000 = 150 → 1000 + 150 = 1150" in
+    English, "1,25 = 100% + 25% → 25% de 1000 = 250 → 1000 + 250 =
+    1250" in Spanish, through the existing `StepWords.of`.
+
+  The factor is written as the card writes it, the minus a real one,
+  each step at most 18 characters (182 of 221px at 320px, one row each;
+  the box grows by one row). Next does not move on a typed card; with
+  the easier offer open it sits 21–24px lower, and at 568x320 it is
+  below the screen until the offer is answered, where before it was
+  partly cut. There is no × in the line. The card, the answer, the box,
+  the marking, the generator and the grown-ups' plan's question and
+  answer are unchanged; the plan shows the new Dutch line. Every other
+  form's line is byte for byte as before (a seeded fingerprint of every
+  year's and every topic's draws, in nl, en and es, before and after:
+  only `groeifactor` lines differ). Specs hold all 110 sums in nl, en
+  and es, each step read back by the spec itself: three steps of at most
+  18 characters, no ×, no : and no 1%; the factor as the card writes it
+  is 100% with the part on top (+) or off (−) and 100 ± the part is the
+  factor; that part of the amount in the child's own word, a whole
+  number; the amount with it on or off, true, ending on the answer as
+  the card marks it; no number past the amount or the answer; and the
+  brief's 13 examples word for word. The six expectations that pinned
+  the old lines now pin the new one. No CSS and no words;
+  written-form.ts is lazy and the first load stays 360.47 kB. Done here:
+  the growth factor through 1%, left by questions runs 26, 29, 30 and 31
+  and look-and-feel run 31. Left for a later run: growth over two steps
+  (`groei-2`, klas 4 M and E, "800 × 1,2² → … → 800 × 1,44 = 1152", next
+  in line for the klas; it could be worked twice the way this run works
+  one step); "50 → 60: groeifactor = ?", which school asks and the
+  generator never does; `procent-stappen` ("1,1 × 0,9 = 0,99"),
+  unchanged; the low-groep money items (piles of five or more coins with
+  no line, "10c × 4" in that order, cents written "c" and read "2 c",
+  the groep 5 bridge through the next ten cents, the coin purse emptied
+  after a first miss); "1/6 = 1/6" as a step, the area line that repeats
+  the question, te-keer-te near a ten (34 × 29 through 34 × 9, not 34 ×
+  30 − 34), and the 1.5 s the last sum's line is on screen; the
+  generator's set of factors and amounts, unchanged; and Next with the
+  easier offer open, now 21–24px lower under the third row and at
+  568x320 below the screen until "Nee, ga door" (before it was partly
+  cut).
 - **Look and feel, run 36: the game speaks the child's language to a
   screen reader too (2026-12-08).** Yobyn decided on 2026-12-07 that the
   page's language and every word a screen reader reads follow the

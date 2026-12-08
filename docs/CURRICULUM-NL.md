@@ -201,7 +201,7 @@ no round asks a times table or a division inside the tables on its own.
 | M | Equations with brackets, and with x on both sides | 2(x + 3) = 14, 5x − 4 = 3x + 8 → x = ? |
 | M | Powers of negative numbers | (−2)³ = ?, −3² = ? |
 | M | Scientific notation read as a number | 3,2 · 10³ = ?, 4 · 10⁻² = ? |
-| E | Growth factors, one step (worked "1% van 200 = 2 → 105 × 2 = 210"; on 100, "1,03 = 103% → 103% van 100 = 103") | 200 × 1,05 = ?, 50 → 60: groeifactor = ? |
+| E | Growth factors, one step (worked as klas 2's "€80 + 15%": "1,05 = 100% + 5% → 5% van 200 = 10 → 200 + 10 = 210", "0,8 = 100% − 20% → 20% van 500 = 100 → 500 − 100 = 400") | 200 × 1,05 = ?, 50 → 60: groeifactor = ? (not asked yet) |
 | E | x² = a number | x² = 49 → de positieve x = ? |
 | E | Pythagoras with one decimal | 5 en 7 → ? (op 1 decimaal) |
 

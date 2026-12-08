@@ -898,13 +898,14 @@ function klas34WorkedStep(form: string, num1: number, num2: number, point: strin
   if (form === 'wetenschap-min') {
     return `${num1 / 1000} : ${num2} = ${decimal(num1 / num2, 3, point)}`;
   }
-  // 200 × 1,05: 1% of 200 is 2, and 105% is 105 of those
-  // 100 × 1,03: 1% of 100 is 1, and 103 × 1 says nothing, so 1,03 is read as 103%
-  if (form === 'groeifactor' && num2 === 100) {
-    return `${decimal(num1, 2, point)} = ${num1}% → ${num1}% van 100 = ${num1}`;
-  }
+  // 900 × 1,15: the factor is 100% and the part on top or off, worked as klas 2 works "€80 + 15%", and on 100
+  // too; never through 1% (2026-12-08). It was "1% van 900 = 9 → 115 × 9 = 1035", the question again
   if (form === 'groeifactor') {
-    return `1% van ${num2} = ${num2 / 100} → ${num1} × ${num2 / 100} = ${decimal(num1 * num2, 2, point)}`;
+    const sign = num1 > 100 ? '+' : '\u2212';
+    const percent = Math.abs(num1 - 100);
+    const part = num2 * percent / 100;
+    return `${decimal(num1, 2, point)} = 100% ${sign} ${percent}% → ${percent}% van ${num2} = ${part} → `
+      + `${num2} ${sign} ${part} = ${decimal(num1 * num2, 2, point)}`;
   }
   // 100 × 1,1²: 1,1 × 1,1 = 1,21 first
   if (form === 'groei-2') {
