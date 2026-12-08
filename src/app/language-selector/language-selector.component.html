@@ -3,6 +3,7 @@
           (click)="switchLanguage(lang.code)"
           [class.active]="(languageService.getCurrentLang() | async) === lang.code"
           [attr.aria-label]="lang.name"
+          [attr.lang]="lang.code"
           class="lang-btn">
     <span class="flag">{{ lang.flag }}</span>
     <span class="lang-name">{{ lang.name }}</span>

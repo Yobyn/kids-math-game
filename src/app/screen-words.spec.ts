@@ -10,6 +10,7 @@ import { GradeSelectComponent } from './grade-select/grade-select.component';
 import { DifficultySelectComponent } from './difficulty-select/difficulty-select.component';
 import { QuestionComponent } from './question/question.component';
 import { RoundTrackComponent } from './question/round-track.component';
+import { KeypadComponent } from './keypad/keypad.component';
 import { CoinPickerComponent } from './money/coin-picker.component';
 import { ResultComponent } from './result/result.component';
 import { ProgressComponent } from './progress/progress.component';
@@ -18,6 +19,7 @@ import { AvatarChooserComponent } from './avatar/avatar-chooser.component';
 import { LOGIN_WORDS } from './login/login-words';
 import { SELECT_WORDS } from './grade-select/select-words';
 import { PLAY_WORDS } from './question/play-words';
+import { PROGRESS_WORDS } from './progress/progress-words';
 import { ITEM_WORDS } from './avatar/item-words';
 import { BonusComponent } from './bonus/bonus.component';
 import { BalloonsComponent } from './bonus/balloons.component';
@@ -37,9 +39,11 @@ describe('a screen fetched on its own brings its own words', () => {
     ['difficulty', DifficultySelectComponent, [SELECT_WORDS]],
     ['round', QuestionComponent, [PLAY_WORDS]],
     ['round track', RoundTrackComponent, [PLAY_WORDS]],
+    // Its group and its keys, read on every question (2026-12-08)
+    ['keypad', KeypadComponent, [PLAY_WORDS]],
     ['coin tray', CoinPickerComponent, [PLAY_WORDS]],
     ['result', ResultComponent, [PLAY_WORDS, ITEM_WORDS]],
-    ['progress', ProgressComponent, [ITEM_WORDS]],
+    ['progress', ProgressComponent, [ITEM_WORDS, PROGRESS_WORDS]],
     ['scrapbook', ScrapbookComponent, [ITEM_WORDS]],
     ['dressing up', AvatarChooserComponent, [ITEM_WORDS]],
     ['bonus game', BonusComponent, [BONUS_WORDS]],
@@ -70,6 +74,15 @@ describe('a screen fetched on its own brings its own words', () => {
         wordSets.forEach(words => Object.keys(words.en).forEach(key =>
           expect(service.translate(key as any)).withContext(`${name} ${lang}: ${key}`).toBe((words[lang] as any)[key])));
       });
+    });
+  });
+
+  it('has the words a screen reader says for the keypad and the stars, in every language (2026-12-08)', () => {
+    const play = ['keypad', 'key-delete', 'key-minus', 'key-point', 'key-comma', 'stars-of-three'];
+    SUPPORTED_LANGUAGES.forEach(lang => {
+      play.forEach(key => expect((PLAY_WORDS[lang] as any)[key]).withContext(`${lang}: ${key}`).toBeTruthy());
+      expect((PROGRESS_WORDS[lang] as any)['best-stars-of-three']).withContext(`${lang}: best-stars-of-three`).toContain('{stars}');
+      expect((PLAY_WORDS[lang] as any)['stars-of-three']).withContext(`${lang}: stars-of-three`).toContain('{stars}');
     });
   });
 

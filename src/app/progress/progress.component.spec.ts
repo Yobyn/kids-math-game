@@ -328,3 +328,38 @@ describe('ProgressComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/grade']);
   });
 });
+
+describe('ProgressComponent: the best stars counted in words (2026-12-08)', () => {
+  // Read "2 / 3 ★", "two slash three black star"
+  let fixture: ComponentFixture<ProgressComponent>;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      declarations: [ProgressComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+  });
+
+  afterEach(() => localStorage.clear());
+
+  function bestHeardIn(language: string): string | null {
+    localStorage.setItem('language', language);
+    TestBed.inject(ProgressService).record({ correctAnswers: 8, total: 10, percentage: 80, score: 16, grade: 2 });
+    fixture = TestBed.createComponent(ProgressComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement.querySelector('.count[data-kind="best"] .best-stars').getAttribute('aria-label');
+  }
+
+  it('in Dutch', () => expect(bestHeardIn('nl')).toBe('2 van de 3 sterren'));
+  it('in Spanish', () => expect(bestHeardIn('es')).toBe('2 de 3 estrellas'));
+  it('in English', () => expect(bestHeardIn('en')).toBe('2 of 3 stars'));
+
+  it('and follows a switch of language', () => {
+    bestHeardIn('nl');
+    TestBed.inject(LanguageService).setLanguage('es');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.best-stars').getAttribute('aria-label')).toBe('2 de 3 estrellas');
+  });
+});

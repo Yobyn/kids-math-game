@@ -70,6 +70,11 @@ export class ProgressComponent implements OnInit {
     return Math.round(Math.min(Math.max(this.level.fraction, 0), 1) * 100);
   }
 
+  /** The best stars counted in words for a screen reader: "2 / 3 ★" was read "two slash three black star" (2026-12-08). */
+  starsLabel(stars?: number): string {
+    return this.languageService.translate('best-stars-of-three').replace('{stars}', String(stars || 0));
+  }
+
   /** What a count says it counts, in the singular for one: "1 ronde gespeeld", never "1 rondes". */
   labelFor(kind: TileKind, value?: number): TranslationKeys {
     const labels: Record<TileKind, TranslationKeys> = {

@@ -42,6 +42,11 @@ document.documentElement.setAttribute('data-fit', 'stack');
 // without this the geometry tests pass or fail depending on the draw.
 afterEach(() => document.documentElement.setAttribute('data-fit', 'stack'));
 
+// The same for the page's language, which LanguageService sets from the
+// language a spec stored (2026-12-08): back to index.html's "en", so no spec
+// inherits the last one's.
+afterEach(() => document.documentElement.lang = 'en');
+
 /**
  * Pictures of the 3D character are off unless a spec turns them on. Every
  * screen shows the character, and drawing it in 3D for each of hundreds of

@@ -4,7 +4,7 @@
      [src]="still"
      [attr.width]="size"
      [attr.height]="height"
-     alt="Your character">
+     [alt]="label">
 <svg class="avatar"
      [class.hop]="hop"
      *ngIf="!still"
@@ -13,7 +13,7 @@
      [attr.viewBox]="viewBox"
      [attr.style]="vars"
      role="img"
-     aria-label="Your character"
+     [attr.aria-label]="label"
      focusable="false">
   <!-- A hat worn over the head hides the hair above its brim, so it sits on
        the head instead of floating on top of the hair -->

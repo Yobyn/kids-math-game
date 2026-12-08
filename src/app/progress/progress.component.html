@@ -33,7 +33,7 @@
         <div class="count-value">{{ tile.value }}</div>
       </ng-container>
       <ng-template #best>
-        <div class="count-value best-stars" role="img" [attr.aria-label]="tile.stars + ' / 3 ★'">
+        <div class="count-value best-stars" role="img" [attr.aria-label]="starsLabel(tile.stars)">
           <svg *ngFor="let star of [1, 2, 3]" class="star" [class.earned]="star <= (tile.stars || 0)"
                viewBox="0 0 40 40" aria-hidden="true">
             <path d="M20 2L24.7 14.5L38.1 15.1L27.6 23.5L31.2 36.4L20 29L8.8 36.4L12.4 23.5L1.9 15.1L15.3 14.5Z"></path>

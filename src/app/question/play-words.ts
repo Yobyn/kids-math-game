@@ -89,7 +89,15 @@ export type PlayKey =
   | 'sum-triangle'
   | 'sum-largest-x'
   | 'sum-total-factor'
-  | 'play-again';
+  | 'play-again'
+  // Read by a screen reader only, never shown: the keypad's group and the keys that are not digits,
+  // and the result's stars, which were English in every language (2026-12-08)
+  | 'keypad'
+  | 'key-delete'
+  | 'key-minus'
+  | 'key-point'
+  | 'key-comma'
+  | 'stars-of-three';
 
 export const PLAY_WORDS: Words<PlayKey> = {
   en: {
@@ -178,7 +186,13 @@ export const PLAY_WORDS: Words<PlayKey> = {
     'sum-hypotenuse': 'Right-angled triangle: the long side?',
     'sum-triangle': 'Area of the triangle',
     'sum-largest-x': 'largest x =',
-    'sum-total-factor': 'The growth factor in all?'
+    'sum-total-factor': 'The growth factor in all?',
+    'keypad': 'Number pad',
+    'key-delete': 'delete',
+    'key-minus': 'minus',
+    'key-point': 'point',
+    'key-comma': 'comma',
+    'stars-of-three': '{stars} of 3 stars'
   },
   nl: {
     'praise-3': 'Knap gewerkt!',
@@ -264,7 +278,13 @@ export const PLAY_WORDS: Words<PlayKey> = {
     'sum-hypotenuse': 'Rechthoekige driehoek: de schuine zijde?',
     'sum-triangle': 'Oppervlakte van de driehoek',
     'sum-largest-x': 'grootste x =',
-    'sum-total-factor': 'De groeifactor in totaal?'
+    'sum-total-factor': 'De groeifactor in totaal?',
+    'keypad': 'Cijfertoetsen',
+    'key-delete': 'wissen',
+    'key-minus': 'min',
+    'key-point': 'punt',
+    'key-comma': 'komma',
+    'stars-of-three': '{stars} van de 3 sterren'
   },
   es: {
     'praise-3': '¡Un trabajo brillante!',
@@ -350,6 +370,12 @@ export const PLAY_WORDS: Words<PlayKey> = {
     'sum-hypotenuse': 'Triángulo rectángulo: ¿la hipotenusa?',
     'sum-triangle': 'Área del triángulo',
     'sum-largest-x': 'x mayor =',
-    'sum-total-factor': '¿El factor de crecimiento total?'
+    'sum-total-factor': '¿El factor de crecimiento total?',
+    'keypad': 'Teclado de números',
+    'key-delete': 'borrar',
+    'key-minus': 'menos',
+    'key-point': 'punto',
+    'key-comma': 'coma',
+    'stars-of-three': '{stars} de 3 estrellas'
   }
 };

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { KeypadComponent } from './keypad.component';
 import { KEYPAD_KEYS } from './answer-entry';
+import { Language, LanguageService } from '../services/language.service';
 
 describe('KeypadComponent', () => {
   let fixture: ComponentFixture<KeypadComponent>;
@@ -11,6 +12,8 @@ describe('KeypadComponent', () => {
   }
 
   beforeEach(async () => {
+    // The keys are read in the child's language (2026-12-08): these are the English ones
+    localStorage.clear();
     await TestBed.configureTestingModule({
       declarations: [KeypadComponent]
     }).compileComponents();
@@ -19,6 +22,8 @@ describe('KeypadComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
+
+  afterEach(() => localStorage.clear());
 
   it('draws a key for every key there is', () => {
     expect(keys().length).toBe(KEYPAD_KEYS.length);
@@ -139,5 +144,78 @@ describe('KeypadComponent', () => {
 
     expect(marked.length).toBe(2);
     expect(marked.map(key => key.getAttribute('aria-label')).sort()).toEqual(['delete', 'minus']);
+  });
+});
+
+describe('KeypadComponent: read in the child\u2019s language (2026-12-08)', () => {
+  // "Number pad", "delete", "minus" and "comma" were English in every language: the most-heard
+  // English in the game, on every question of every round
+  let fixture: ComponentFixture<KeypadComponent>;
+  let component: KeypadComponent;
+
+  const keys = (): HTMLButtonElement[] => Array.from(fixture.nativeElement.querySelectorAll('.key'));
+  const named = (face: string) => keys().find(key => key.textContent!.trim() === face)!.getAttribute('aria-label');
+  const group = () => (fixture.nativeElement.querySelector('[role="group"]') as HTMLElement).getAttribute('aria-label');
+
+  async function open(lang: Language) {
+    localStorage.clear();
+    localStorage.setItem('language', lang);
+    await TestBed.configureTestingModule({ declarations: [KeypadComponent] }).compileComponents();
+    fixture = TestBed.createComponent(KeypadComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  /** Each key's name: the minus keypad, then the decimal one with a point and with a comma. */
+  function heard(): Array<string | null> {
+    component.decimal = false;
+    component.comma = false;
+    fixture.detectChanges();
+    const minusPad = [group(), named('\u232B'), named('\u2212'), named('7')];
+    component.decimal = true;
+    fixture.detectChanges();
+    const point = named('.');
+    component.comma = true;
+    fixture.detectChanges();
+    return [...minusPad, point, named(',')];
+  }
+
+  afterEach(() => localStorage.clear());
+
+  it('speaks Dutch in Dutch', async () => {
+    await open('nl');
+    expect(heard()).toEqual(['Cijfertoetsen', 'wissen', 'min', '7', 'punt', 'komma']);
+  });
+
+  it('speaks Spanish in Spanish', async () => {
+    await open('es');
+    expect(heard()).toEqual(['Teclado de números', 'borrar', 'menos', '7', 'punto', 'coma']);
+  });
+
+  it('speaks English exactly as before', async () => {
+    await open('en');
+    expect(heard()).toEqual(['Number pad', 'delete', 'minus', '7', 'point', 'comma']);
+  });
+
+  it('keeps the faces as they were, in every language', async () => {
+    for (const lang of ['nl', 'es', 'en'] as Language[]) {
+      TestBed.resetTestingModule();
+      await open(lang);
+      expect(keys().map(key => key.textContent!.trim())).withContext(lang)
+        .toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '\u2212', '0', '\u232B']);
+      component.decimal = true;
+      component.comma = true;
+      fixture.detectChanges();
+      expect(keys().map(key => key.textContent!.trim())).withContext(lang).toContain(',');
+    }
+  });
+
+  it('follows a switch of language mid-round', async () => {
+    await open('nl');
+    expect(named('\u232B')).toBe('wissen');
+    TestBed.inject(LanguageService).setLanguage('es');
+    fixture.detectChanges();
+    expect(group()).toBe('Teclado de números');
+    expect(named('\u232B')).toBe('borrar');
   });
 });

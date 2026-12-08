@@ -78,6 +78,20 @@ describe('LanguageSelectorComponent on a small screen', () => {
     });
   });
 
+  it('names each language in its own voice, whatever language the page is in (2026-12-08)', () => {
+    // Once the page says nl, a Dutch voice would read "English" and "Español" in Dutch sounds
+    (['en', 'nl', 'es'] as const).forEach(pageLanguage => {
+      TestBed.inject(LanguageService).setLanguage(pageLanguage);
+      fixture.detectChanges();
+      const buttons = fixture.nativeElement.querySelectorAll('.lang-btn');
+      component.languages.forEach((language, index) => {
+        expect(buttons[index].getAttribute('lang')).withContext(pageLanguage).toBe(language.code);
+        expect(buttons[index].getAttribute('aria-label')).withContext(pageLanguage).toBe(language.name);
+      });
+    });
+    expect(component.languages.map(language => language.name)).toEqual(['English', 'Nederlands', 'Español']);
+  });
+
   it('keeps the written name in the document, only hiding it visually', () => {
     const names = Array.from(fixture.nativeElement.querySelectorAll('.lang-name'))
       .map((el: any) => el.textContent.trim());

@@ -749,3 +749,31 @@ describe('GradeSelectComponent locking a year not built yet', () => {
     expect(component.suggestedGrade === undefined || component.suggestedGrade <= 5).toBeTrue();
   });
 });
+
+describe('GradeSelectComponent: the way to the character, named once (2026-12-08)', () => {
+  // It read "Your character Jouw figuur": the picture's name, then the button's own words
+  let fixture: ComponentFixture<GradeSelectComponent>;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      declarations: [GradeSelectComponent, AvatarComponent]
+    }).compileComponents();
+  });
+
+  afterEach(() => localStorage.clear());
+
+  (['nl', 'es', 'en'] as const).forEach(language => {
+    it(`in ${language}, says its words and leaves the picture on it out`, () => {
+      localStorage.setItem('language', language);
+      fixture = TestBed.createComponent(GradeSelectComponent);
+      fixture.detectChanges();
+      const door = fixture.nativeElement.querySelector('.your-character') as HTMLElement;
+      const picture = door.querySelector('app-avatar')!;
+      expect(picture.getAttribute('aria-hidden')).toBe('true');
+      const words = Array.from(door.children).filter(child => child !== picture).map(child => child.textContent!.trim()).join(' ');
+      expect(words).toBe({ nl: 'Jouw figuur', es: 'Tu personaje', en: 'Your character' }[language]);
+    });
+  });
+});

@@ -1,5 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { DECIMAL_KEY, KEYPAD_KEYS, KEYPAD_KEYS_DECIMAL, KEYPAD_KEYS_NO_MINUS, keyFace, keyLabel } from './answer-entry';
+import { LanguageService, TranslationKeys } from '../services/language.service';
+import { PLAY_WORDS } from '../question/play-words';
 
 /**
  * The touch keypad, so the phone's own keyboard never covers the question.
@@ -43,6 +45,11 @@ export class KeypadComponent {
   /** The key that was pressed. What it means is the answer box's business. */
   @Output() press = new EventEmitter<string>();
 
+  /** Its group and its keys are read in the child's language, with the round's words (2026-12-08). */
+  constructor(public languageService: LanguageService) {
+    languageService.extend(PLAY_WORDS);
+  }
+
   get keys(): string[] {
     return this.decimal ? KEYPAD_KEYS_DECIMAL : this.minus ? KEYPAD_KEYS : KEYPAD_KEYS_NO_MINUS;
   }
@@ -52,7 +59,8 @@ export class KeypadComponent {
   }
 
   label(key: string): string {
-    return this.comma && key === DECIMAL_KEY ? 'comma' : keyLabel(key);
+    const said = this.comma && key === DECIMAL_KEY ? 'key-comma' : keyLabel(key);
+    return said === key ? key : this.languageService.translate(said as TranslationKeys);
   }
 
   onPress(key: string) {
