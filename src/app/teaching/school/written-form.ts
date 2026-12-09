@@ -907,10 +907,17 @@ function klas34WorkedStep(form: string, num1: number, num2: number, point: strin
     return `${decimal(num1, 2, point)} = 100% ${sign} ${percent}% → ${percent}% van ${num2} = ${part} → `
       + `${num2} ${sign} ${part} = ${decimal(num1 * num2, 2, point)}`;
   }
-  // 100 × 1,1²: 1,1 × 1,1 = 1,21 first
+  // 800 × 1,2²: growth over two steps is worked as two klas 3 growth steps, the second part of the new amount,
+  // as school works the table 800 → 960 → 1152 (2026-12-09). It was "1,2 × 1,2 = 1,44 → 800 × 1,44 = 1152", ending on 8 × 144
   if (form === 'groei-2') {
-    const factor = tenths(Math.sqrt(num1), point);
-    return `${factor} × ${factor} = ${decimal(num1, 2, point)} → ${num2} × ${decimal(num1, 2, point)} = ${decimal(num1 * num2, 2, point)}`;
+    const factor = Math.round(Math.sqrt(num1)) * 10;
+    const sign = factor > 100 ? '+' : '−';
+    const percent = Math.abs(factor - 100);
+    const first = num2 * percent / 100;
+    const middle = factor > 100 ? num2 + first : num2 - first;
+    const second = middle * percent / 100;
+    return `${tenths(Math.sqrt(num1), point)} = 100% ${sign} ${percent}% → ${percent}% van ${num2} = ${first} → ${num2} ${sign} ${first} = ${middle}`
+      + ` → ${percent}% van ${middle} = ${second} → ${middle} ${sign} ${second} = ${decimal(num1 * num2, 2, point)}`;
   }
   // √50: 50 is 25 × 2, and √25 = 5
   if (form === 'wortel-vereenvoudig') {

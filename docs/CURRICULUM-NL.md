@@ -211,7 +211,7 @@ no round asks a times table or a division inside the tables on its own.
 | --- | --- | --- |
 | B | Klas 3's end, revisited | 200 × 1,05, x² = 49 |
 | M | Quadratic equations by factorising | x² − 5x + 6 = 0 → de grootste x = ? |
-| M | Exponential growth over more steps | 100 × 1,1² = ?, verdubbelt elke 3 jaar: na 9 jaar ×? |
+| M | Exponential growth over more steps (worked a step at a time, each as klas 3's growth factor, the second part of the new amount: "1,2 = 100% + 20% → 20% van 800 = 160 → 800 + 160 = 960 → 20% van 960 = 192 → 960 + 192 = 1152") | 100 × 1,1² = ?, verdubbelt elke 3 jaar: na 9 jaar ×? |
 | M | Working with roots | √50 = ?√2, √12 × √3 = ? |
 | E | Trigonometry with nice answers | sin 30° × 10 = ?, tan 45° × 7 = ? |
 | E | Formulas rearranged | A = l × b, A = 36, l = 9 → b = ? |
@@ -341,7 +341,9 @@ its groep:
    notation ("3,2 · 10³", "4 · 10⁻²"); E brings a growth factor ("200 ×
    1,05") and "x² = 49 (x > 0)". Klas 4: B is klas 3's end; M brings a
    quadratic by factorising ("x² − 5x + 6 = 0, grootste x"), growth over two
-   steps ("100 × 1,1²") and roots made simpler ("√50 = ?√2"); E brings
+   steps ("100 × 1,1²"), worked after two tries as two growth steps, each
+   100% and the part on top or off, the second part of the new amount
+   (2026-12-09), and roots made simpler ("√50 = ?√2"); E brings
    trigonometry with the nice ratios ("sin 30° × 10", cos 60°, tan 45°), a
    formula rearranged ("A = l × b, A = 36, l = 9 → b") and percentages over
    two steps as one factor ("+10% → −10% → × 0,99"). Klas 4 never asks a
