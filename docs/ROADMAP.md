@@ -737,6 +737,100 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 37: Kikkersprong, the number line as a bonus game,
+  step 1 (2026-12-09).** Yobyn decided on 2026-12-07 on a new, separate
+  bonus game for the number line, and later for setting the clock, beside
+  Balspel, Springbal and Ballonnen, lazy-loaded and built a step per run.
+  The three games were played as a child (nl 320x568, en 390x844, es
+  568x320): all three are reflex games about sums, and none asks where a
+  number lives. On the round's placing card a child missed twice was shown
+  where they had put the arrow but not which number that was, and on a
+  −10 to 10 line two arrows a mark apart ran into each other. Now a
+  finished round offers one of FOUR games, a quarter each: 🐸 Kikkersprong
+  / Frog Hop / Salto de rana (`/bonus/frog`, frog.component.ts, rules in
+  frog-hop.ts). A frog sits on the left end of one number line, the line
+  the round draws for the child's groep (0 to 20 for groep 3, 0 to 10 on
+  its warm-up, which no round asks; the tens and one ten for groep 4; to
+  1000 and one hundred for groep 5; to 10 000 and one thousand for groep
+  6; tenths for groep 7 and 8, with a groep 6 line for groep 7; −10 to 10
+  for klas 1; −10 to 10 or tenths for klas 2 to 4; the warm-up plays last
+  year's line). Ten numbers are asked, "Spring naar 13", the number at
+  1.75rem in the shared chip. The child presses anywhere on the board below
+  the chip, slides and lets go: a ring snaps to the nearest mark, its number
+  never shown before the landing (a screen reader hears it: the board is a
+  slider, ←/→ and Enter or Space), and the frog hops there (380–500 ms, an
+  arc of 24–56px, a squash). The number first time scores as the other
+  games do (2, 3, 4, 5 in a row) with a chime and its number under the
+  line; a first miss shows the number landed on in a bubble above the frog
+  and a chevron towards the one asked, with only a soft tap (no hearts, no
+  buzz); a second miss shows the right mark beating with its number below
+  the line, "13 hoort hier", with the same soft tap (the brief names no
+  sound there), and the frog hops there by itself; found on
+  the second try scores 1. The landed number is above the frog and the
+  right one below the line, so the two never meet. A hop track of ten dots
+  stands in the hearts' place. The start card sits at the board's foot,
+  under the line and the frog, with no 3-2-1; Start spends the bonus, and
+  without one the game sends the child to the grades. The end card is the
+  shared one: "🐸 Goed gesprongen!", the points, "✓ 8 getallen gevonden",
+  the XP paid once, and the best kept as `frog` with the other games'
+  bests. Under reduced motion the frog is on the new mark at once, with
+  the same feedback. Every colour is a token. Turning the phone mid-game
+  refits the board when its width changes and brings it on screen again
+  (review: the line was letterboxed, so at 568 a tap on 5 landed on 7
+  and the bubble stood 72px off the mark tapped); a height-only resize,
+  a URL bar folding away, never moves the line. The chevron is hidden
+  from a screen reader.
+
+  The first load had 3 bytes of room: the result button's routes, icons and
+  names moved unchanged from bonus-games.ts (which ProgressService carries
+  into the first load) to a new bonus/bonus-offer.ts that only the result
+  screen imports, and the frog's name went to play-words.ts. The first load
+  went from 360.47 kB to 360.19 kB (main.js −285 bytes); the only frog in
+  main.js is the id in the pick. The bonus chunk grows by about 25 kB (the
+  shell's shared CSS is copied into each game). frog.component.css is
+  3.3 kB compiled. Balspel, Springbal and Ballonnen are unchanged but for
+  coming up 1 in 4 instead of 1 in 3; the round's number-line card is
+  unchanged. Specs hold the pick at 0, 0.25, 0.5 and 0.75; the result
+  button in nl, en and es for all four games; 1000 games per grade 1 to 10,
+  with and without the warm-up, each line equal to the round's line for that
+  groep and every one of them played, every number asked on a mark, never a
+  written one, never where the frog sits, never twice in a row, written as
+  the round writes it ("−4", "3,7", "3.7", "10 000"), and right only when
+  the mark's value is the number asked; tap, slide and keyboard; the
+  aimed number never on screen; scoring, the bubble, the chevron, the
+  second miss, the end after exactly ten numbers; reduced motion; and the
+  sizes at 320, 360, 390 and 568x320, and a turn mid-game both ways, the
+  taps aimed at the marks as drawn. Existing specs changed only for the
+  fourth game: the result spec draws Springbal with 0.25, not 0.5, and its
+  names list has the frog; progress.service.spec.ts picks among four games;
+  screen-words.spec.ts holds FrogComponent.
+
+  Next, a step per run (the whole game's plan, design brief 37): 2, feel:
+  a moving how-to-play picture of the frog on the start card, a fly the
+  frog catches with its tongue on a right landing, ripples on landing, a
+  soft hop sound, and the mid-game "Nieuw record!" the other three have;
+  3, Springen (mode B): "Spring van 38 naar 65" with jump buttons +10, +1,
+  −10, −1 (+100 from groep 5) on the empty number line, a gold fly for the
+  fewest hops, groep 4 to 6; 4, Kikkerklok (mode C): the clock face as a
+  pond with lily pads on the hours, the hands dragged to the time asked
+  (question/clock-face.ts), the rounds' steps for groep 3 to 5, 24-hour
+  times and "how many minutes later" from groep 6, and a mode choice on the
+  start card for a groep with both; 5, challenge for the older groeps: an
+  empty line with only its ends written, scored by how close the landing
+  is, and for the klassen −100 to 100 in tens, hundredths and simple
+  fractions on the line, with a fly that moves now and then; 6, polish: a
+  layout made for a phone on its side, the grown-ups' screen counting the
+  numbers found, and an accessibility pass. Left for a later run: on a
+  phone on its side the start card covers the line (Start and Verder are
+  on screen); klas 2 to 4 play easy lines until step 5; the track's ring
+  moves to the next dot as a number is settled, before it is asked; the
+  line's end marks sit 24px in from the board's edges, not the brief's
+  22px, to leave "10 000" room at 320; the result screen's comment still
+  says "one of two" games; Balspel, Springbal and Ballonnen still refit
+  only before Start, so after a turn Ballonnen loses taps; a turn before
+  Start leaves Start below the screen in all four games (no scroll to the
+  board before Start); and no spec yet holds that a height-only resize
+  never refits, nor matches the width check to the 240px least board.
 - **Questions, run 33: a growth factor worked as 100% and the part on
   top or off, as klas 2 works "€80 + 15%" (2026-12-08).** Rounds were
   played as a child on a phone from groep 3 to klas 4 at 320, 360 and

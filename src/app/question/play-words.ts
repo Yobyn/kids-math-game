@@ -41,6 +41,7 @@ export type PlayKey =
   | 'bonus-game'
   | 'bonus-jump'
   | 'bonus-balloons'
+  | 'bonus-frog'
   | 'check'
   | 'next'
   | 'money-total'
@@ -138,6 +139,7 @@ export const PLAY_WORDS: Words<PlayKey> = {
     'bonus-game': 'Ball game',
     'bonus-jump': 'Bounce ball',
     'bonus-balloons': 'Balloons',
+    'bonus-frog': 'Frog Hop',
     'check': 'Check Answer',
     'next': 'Next Question',
     'money-total': 'You buy a toy for {first} and a book for {second}. How much altogether?',
@@ -230,6 +232,7 @@ export const PLAY_WORDS: Words<PlayKey> = {
     'bonus-game': 'Balspel',
     'bonus-jump': 'Springbal',
     'bonus-balloons': 'Ballonnen',
+    'bonus-frog': 'Kikkersprong',
     'check': 'Controleer antwoord',
     'next': 'Volgende vraag',
     'money-total': 'Je koopt speelgoed voor {first} en een boek voor {second}. Hoeveel is dat samen?',
@@ -322,6 +325,7 @@ export const PLAY_WORDS: Words<PlayKey> = {
     'bonus-game': 'Juego de pelota',
     'bonus-jump': 'Pelota saltarina',
     'bonus-balloons': 'Globos',
+    'bonus-frog': 'Salto de rana',
     'check': 'Comprobar',
     'next': 'Siguiente',
     'money-total': 'Compras un juguete por {first} y un libro por {second}. ¿Cuánto es en total?',

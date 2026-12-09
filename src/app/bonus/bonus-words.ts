@@ -24,7 +24,17 @@ export type BonusKey =
   | 'bonus-best'
   | 'bonus-new-best'
   | 'bonus-sums-right'
-  | 'bonus-sum-right';
+  | 'bonus-sum-right'
+  | 'frog-title'
+  | 'frog-how'
+  | 'frog-ask'
+  | 'frog-here'
+  | 'frog-goes-here'
+  | 'frog-finished'
+  | 'frog-found'
+  | 'frog-found-one'
+  | 'frog-track'
+  | 'frog-board';
 
 export const BONUS_WORDS: Words<BonusKey> = {
   en: {
@@ -50,7 +60,17 @@ export const BONUS_WORDS: Words<BonusKey> = {
     'bonus-best': 'Best so far',
     'bonus-new-best': 'New best!',
     'bonus-sums-right': 'sums right',
-    'bonus-sum-right': 'sum right'
+    'bonus-sum-right': 'sum right',
+    'frog-title': 'Frog Hop',
+    'frog-how': 'Tap the line where the number goes. The frog hops there!',
+    'frog-ask': 'Hop to {n}',
+    'frog-here': 'This is {n}',
+    'frog-goes-here': '{n} goes here',
+    'frog-finished': 'Great hopping!',
+    'frog-found': 'numbers found',
+    'frog-found-one': 'number found',
+    'frog-track': 'of 10 numbers',
+    'frog-board': 'The number line with the frog'
   },
   nl: {
     'bonus-title': 'Balspel',
@@ -75,7 +95,17 @@ export const BONUS_WORDS: Words<BonusKey> = {
     'bonus-best': 'Beste tot nu toe',
     'bonus-new-best': 'Nieuw record!',
     'bonus-sums-right': 'sommen goed',
-    'bonus-sum-right': 'som goed'
+    'bonus-sum-right': 'som goed',
+    'frog-title': 'Kikkersprong',
+    'frog-how': 'Tik op de lijn waar het getal hoort. De kikker springt erheen!',
+    'frog-ask': 'Spring naar {n}',
+    'frog-here': 'Hier is {n}',
+    'frog-goes-here': '{n} hoort hier',
+    'frog-finished': 'Goed gesprongen!',
+    'frog-found': 'getallen gevonden',
+    'frog-found-one': 'getal gevonden',
+    'frog-track': 'van 10 getallen',
+    'frog-board': 'De getallenlijn met de kikker'
   },
   es: {
     'bonus-title': 'Juego de pelota',
@@ -100,6 +130,16 @@ export const BONUS_WORDS: Words<BonusKey> = {
     'bonus-best': 'Mejor hasta ahora',
     'bonus-new-best': '¡Nuevo récord!',
     'bonus-sums-right': 'sumas bien',
-    'bonus-sum-right': 'suma bien'
+    'bonus-sum-right': 'suma bien',
+    'frog-title': 'Salto de rana',
+    'frog-how': 'Toca la recta donde va el número. ¡La rana salta allí!',
+    'frog-ask': 'Salta al {n}',
+    'frog-here': 'Aquí está el {n}',
+    'frog-goes-here': 'El {n} va aquí',
+    'frog-finished': '¡Buenos saltos!',
+    'frog-found': 'números encontrados',
+    'frog-found-one': 'número encontrado',
+    'frog-track': 'de 10 números',
+    'frog-board': 'La recta numérica con la rana'
   }
 };

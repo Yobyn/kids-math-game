@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { BONUS_ICONS, BONUS_NAMES, BONUS_ROUTES } from '../bonus/bonus-games';
+import { BONUS_ICONS, BONUS_NAMES, BONUS_ROUTES } from '../bonus/bonus-offer';
 import { ScoreService } from '../services/score.service';
 import { LanguageService, TranslationKeys } from '../services/language.service';
 import { ProgressService } from '../services/progress.service';
@@ -473,7 +473,7 @@ export class ResultComponent implements OnInit, OnDestroy {
     return this.progressService.hasBonus();
   }
 
-  /** Which of the three games it is: picked at random as the round earned it (bonus-games.ts). */
+  /** Which of the four games it is: picked at random as the round earned it (bonus-games.ts). */
   get bonusIcon(): string {
     return BONUS_ICONS[this.progressService.bonusGame() || 'pong'];
   }

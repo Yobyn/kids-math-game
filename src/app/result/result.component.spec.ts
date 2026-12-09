@@ -1308,12 +1308,13 @@ describe('ResultComponent offering the bonus game a round earns', () => {
     open(10);
     expect(progress.hasBonus()).toBeTrue();
     expect(offer()).not.toBeNull();
-    const names = ['bonus-game', 'bonus-jump', 'bonus-balloons'].map(key => component.languageService.translate(key as any));
+    const names = ['bonus-game', 'bonus-jump', 'bonus-balloons', 'bonus-frog'].map(key => component.languageService.translate(key as any));
     expect(names.some(name => offer()!.textContent!.includes(name))).toBeTrue();
   });
 
   it('offers one of the games at random, and the same one if the screen is opened again (Yobyn, 2026-10-10)', () => {
-    spyOn(Math, 'random').and.returnValue(0.5);
+    // A quarter each since Kikkersprong (2026-12-09): 0.25 is Springbal, 0.5 now Ballonnen
+    spyOn(Math, 'random').and.returnValue(0.25);
     open(10);
     expect(progress.bonusGame()).toBe('jump');
     expect(offer()!.textContent).toContain('🏀');
@@ -1332,6 +1333,27 @@ describe('ResultComponent offering the bonus game a round earns', () => {
     expect(offer()!.textContent).toContain(component.languageService.translate('bonus-balloons' as any));
     offer()!.click();
     expect(router.navigate).toHaveBeenCalledWith(['/bonus/balloons']);
+  });
+
+  it('offers Kikkersprong as the fourth game, by its frog and name in every language (2026-12-09)', () => {
+    open(10);
+    const offers: { [lang: string]: string[] } = {
+      nl: ['🏓 Balspel', '🏀 Springbal', '🎈 Ballonnen', '🐸 Kikkersprong'],
+      en: ['🏓 Ball game', '🏀 Bounce ball', '🎈 Balloons', '🐸 Frog Hop'],
+      es: ['🏓 Juego de pelota', '🏀 Pelota saltarina', '🎈 Globos', '🐸 Salto de rana']
+    };
+    const routes = ['/bonus', '/bonus/jump', '/bonus/balloons', '/bonus/frog'];
+    Object.keys(offers).forEach(lang => {
+      component.languageService.setLanguage(lang as any);
+      (['pong', 'jump', 'balloons', 'frog'] as const).forEach((game, i) => {
+        progress.grantBonus(game);
+        fixture.detectChanges();
+        expect(offer()!.textContent!.trim()).withContext(`${lang} ${game}`).toBe(offers[lang][i]);
+        (router.navigate as jasmine.Spy).calls.reset();
+        offer()!.click();
+        expect(router.navigate).toHaveBeenCalledOnceWith([routes[i]]);
+      });
+    });
   });
 
   it('opens it with the round let go, so coming back to this screen cannot pay the round twice', () => {

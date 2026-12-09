@@ -23,6 +23,7 @@ import { PROGRESS_WORDS } from './progress/progress-words';
 import { ITEM_WORDS } from './avatar/item-words';
 import { BonusComponent } from './bonus/bonus.component';
 import { BalloonsComponent } from './bonus/balloons.component';
+import { FrogComponent } from './bonus/frog.component';
 import { BONUS_WORDS } from './bonus/bonus-words';
 
 /**
@@ -47,7 +48,9 @@ describe('a screen fetched on its own brings its own words', () => {
     ['scrapbook', ScrapbookComponent, [ITEM_WORDS]],
     ['dressing up', AvatarChooserComponent, [ITEM_WORDS]],
     ['bonus game', BonusComponent, [BONUS_WORDS]],
-    ['balloon game', BalloonsComponent, [BONUS_WORDS]]
+    ['balloon game', BalloonsComponent, [BONUS_WORDS]],
+    // Kikkersprong (2026-12-09)
+    ['frog game', FrogComponent, [BONUS_WORDS]]
   ];
 
   afterEach(() => localStorage.clear());

@@ -265,4 +265,27 @@ test('a reading face is light and chrome is dark, so the two never swap', () => 
   assert.ok(luminance(channels(t.surface).rgb) < 0.05, 'chrome stays dark');
 });
 
+test('Kikkersprong paints with the theme\'s tokens only (2026-12-09)', () => {
+  // Drawn in SVG, where a fill could hide in the template or the code as
+  // easily as in the stylesheet: all three are read
+  const t = tokens();
+  const files = ['frog.component.css', 'frog.component.html', 'frog.component.ts']
+    .map(name => path.join(APP, 'bonus', name));
+  // A hex or rgb() anywhere; a colour's name as a value, quoted or declared (not white-space)
+  const literal = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|["'\s](?:white|black|red|green|blue|yellow|orange|purple|pink|gr[ae]y|gold|silver)["';\s]/i;
+  for (const file of files) {
+    // Comments, and the tokens' own names (--accent-blue-text), say colours without painting them
+    const source = stripComments(fs.readFileSync(file, 'utf8')).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '')
+      .replace(/--[a-z0-9-]+/gi, '');
+    assert.ok(!literal.test(source), `${path.basename(file)} names a colour: ${(literal.exec(source) || [])[0]}`);
+  }
+  const css = stripComments(fs.readFileSync(files[0], 'utf8'));
+  for (const m of css.matchAll(/(?:^|[;{\s])(fill|stroke|color|background)\s*:\s*([^;}]+)/g)) {
+    const value = m[2].trim();
+    const used = [...value.matchAll(/var\(--([a-z0-9-]+)\)/g)].map(v => v[1]);
+    assert.ok(used.length || /^(none|transparent|currentColor)$/.test(value), `${m[1]}: ${value} is not a token`);
+    used.forEach(name => assert.ok(t[name], `--${name} is not a token in styles.css`));
+  }
+});
+
 module.exports = { isLightFill, lightFills, contrast };
