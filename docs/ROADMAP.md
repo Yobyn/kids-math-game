@@ -737,6 +737,85 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 34: growth over two steps worked as two growth steps,
+  each the klas 3 way, the second part of the new amount (2026-12-09).**
+  Rounds were played as a child on a phone (groep 4, groep 6, klas 1, klas
+  2 and klas 4 at 320, 360 and 390px in nl, en and es, klas 4 M with every
+  question missed twice), sums were drawn at every moment from groep 3 to
+  klas 4 (6598 distinct), and every sum the `groei-twee-stappen` topic can
+  make (45: 1,1² 1,2² 1,5² 0,9² 0,8² on 100 to 900) was listed in nl, en
+  and es with its line now and the line proposed. Growth over two steps
+  (klas 4 M, 29% of its sums, and E, 11%) was worked after two misses as
+  "1,2 × 1,2 = 1,44 → 800 × 1,44 = 1152": every one of the 45 ended on a
+  product such as 8 × 144 or 9 × 225 with the comma hidden, harder than
+  the question, and never said what the factor stands for, while run 33's
+  one-step factor, three cards away in the same round, now does. School
+  works "800 × 1,2²" with a table, 800 → 960 → 1152, each arrow × 1,2 and
+  each a klas 3 growth step. Now (written-form.ts, `klas34WorkedStep`, the
+  `groei-2` branch only) the line is five steps: the factor read as 100%
+  and the part on top or off, that part of the amount, the first year,
+  that part of the new amount, and the second year ending on the answer:
+  - "1,2 = 100% + 20% → 20% van 800 = 160 → 800 + 160 = 960 → 20% van 960
+    = 192 → 960 + 192 = 1152";
+  - "0,8 = 100% − 20% → 20% van 900 = 180 → 900 − 180 = 720 → 20% van 720
+    = 144 → 720 − 144 = 576";
+  - "1.2 = 100% + 20% → 20% of 500 = 100 → 500 + 100 = 600 → 20% of 600 =
+    120 → 600 + 120 = 720" in English, "1,5 = 100% + 50% → 50% de 800 =
+    400 → 800 + 400 = 1200 → 50% de 1200 = 600 → 1200 + 600 = 1800" in
+    Spanish, through the existing `StepWords.of`.
+
+  The second part is taken of 960, not of 800 again, so the line shows why
+  the answer is 1152 and not 800 + 40% = 1120. The factor is written as
+  the card writes it, the minus a real one, each step at most 18
+  characters (182 of 221px at 320px, one step a row; at 360, 390 and
+  568x320 two short steps sometimes share a row, and in en at 568x320 29
+  of the 45 lines take three rows). There is no ×, no ² and no comma
+  after the factor. The card, the answer, the box, the marking, the
+  generator and the grown-ups' plan's question ("800 × 1,2²") and answer
+  are unchanged; the plan shows the new Dutch line. Every other form's
+  line, run 33's one-step factor too, is byte for byte as before (a seeded
+  fingerprint of every year's and every topic's draws, 42 000 rows in nl,
+  en and es, before and after: the 421 rows that differ are all
+  `groei-2`). The box grows from 80px to 143px in portrait (two rows to
+  five), and at 568x320 from 59px (one row) to 143px in nl and es, 101px
+  for en's three-row lines. Measured after two real misses on a real
+  `groei-2` card, beside main, in px from the top of the screen: on a
+  typed card in portrait Next does not move (508–555 at 320x568, 598–645
+  at 360x740 and 390x844) and `focusNext()` needs no scroll. With the
+  easier offer open at 320x568, `focusNext()` now scrolls 61px in nl and
+  79px in en and es (before none in nl, 16px in en and es) and Next lands
+  516–563 on a 568px screen, on screen; at 360x740 and 390x844 Next is
+  lower and on screen, 637–684 in nl, 616–663 in en and 634–681 in es. At
+  568x320 without the offer, `focusNext()` scrolls 160px in nl and es,
+  118px for en's three-row lines (before 76px), and Next is on screen,
+  266–314. At 568x320 with the offer open, `focusNext()` scrolls 186px and
+  stops with the verdict 8px from the top. The offer's own buttons ("Ja,
+  makkelijker", "Nee, ga door") now sit at 293–341, cut 21px of their 48
+  below the screen (before whole, 209–257) but still readable and
+  tappable. Next, 367–415, is wholly below the screen (before 11px below);
+  after "Nee, ga door" or "Ja, makkelijker" it lands on screen at 248–296.
+  That is run 33's note, a little further down; no CSS was added
+  (question.component.css is over its 4 kB warning). Specs read back every
+  step of all 45 sums in nl, en and es and hold the brief's 13 examples
+  word for word. The expectation that pinned the old line now pins the new
+  one. No words were added; written-form.ts is lazy and the first load
+  stays 360.19 kB. Done here: growth over two steps, left by questions run
+  33. Left for a later run: `procent-stappen` ("1,25 × 0,75 = 0,9375", the
+  step from "+25%" to "1,25" and the product hidden), a different card
+  that needs its own design and maybe a new set of factors; "50 → 60:
+  groeifactor = ?" and doubling times ("verdubbelt elke 3 jaar"), which
+  the generator never asks; the generator's set of factors and amounts for
+  `groei-2`, unchanged; a measure story's line that opens on the answer
+  ("9 km = 9000 m → 1 km = 1000 m → 9 × 1000 = 9000", where a teacher
+  writes "1 km = 1000 m → 9 × 1000 = 9000 → 9 km = 9000 m"), new; the
+  low-groep money items, "1/6 = 1/6" as a step, the area line that repeats
+  the question, te-keer-te near a ten, cents written "c", the 1.5 s the
+  last sum's line is on screen (now five steps; QA saw one go before it
+  could be read), and the answer box's screen-reader name; focus once the
+  easier offer is answered, which goes to the page and not to Next (on
+  main too); and at 568x320 with the easier offer open, the offer's
+  buttons cut 21px of 48 and Next wholly below the screen until the offer
+  is answered.
 - **Look and feel, run 37: Kikkersprong, the number line as a bonus game,
   step 1 (2026-12-09).** Yobyn decided on 2026-12-07 on a new, separate
   bonus game for the number line, and later for setting the clock, beside

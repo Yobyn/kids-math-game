@@ -587,7 +587,9 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     // The growth factor as 100% and the part on top, as klas 2 works €80 + 15% (2026-12-08; was 1% van 200 = 2 → 105 × 2 = 210)
     expect(formWorkedStep('groeifactor', 105, 200, '*')).toBe('1,05 = 100% + 5% → 5% van 200 = 10 → 200 + 10 = 210');
     expect(formWorkedStep('kwadratisch', 5, 2, '-')).toBe('2 × 3 = 6, 2 + 3 = 5 → x = 2 of x = 3');
-    expect(formWorkedStep('groei-2', 121, 100, '*')).toBe('1,1 × 1,1 = 1,21 → 100 × 1,21 = 121');
+    // Growth over two steps as two growth steps, the second part of the new amount (2026-12-09; was 1,1 × 1,1 = 1,21 → 100 × 1,21 = 121)
+    expect(formWorkedStep('groei-2', 121, 100, '*'))
+      .toBe('1,1 = 100% + 10% → 10% van 100 = 10 → 100 + 10 = 110 → 10% van 110 = 11 → 110 + 11 = 121');
     expect(formWorkedStep('wortel-vereenvoudig', 10, 2, '/')).toBe('50 = 25 × 2 → √25 = 5');
     expect(formWorkedStep('sin-30', 50, 10, '*')).toBe('sin 30° = 0,5 → 0,5 × 10 = 5');
     expect(formWorkedStep('herleiden', 36, 9, '/')).toBe('b = A : l → 36 : 9 = 4');
@@ -2370,5 +2372,114 @@ describe('a growth factor worked as 100% and the part on top or off, as klas 2 w
     expect(formWorkedStep('groeifactor', 115, 900, '*')).toBe('1,15 = 100% + 15% → 15% van 900 = 135 → 900 + 135 = 1035');
     expect(formWorkedStep('groeifactor', 80, 500, '*', '.', { of: 'of', or: 'or', language: 'en' }))
       .toBe('0.8 = 100% − 20% → 20% of 500 = 100 → 500 − 100 = 400');
+  });
+});
+
+describe('growth over two steps worked as two growth steps, each the klas 3 way, the second part of the new amount (2026-12-09)', () => {
+  // Every sum the topic makes (groep.ts, groei-twee-stappen): five factors squared, in hundredths, on 100 to 900 in hundreds
+  const FACTORS = [121, 144, 225, 81, 64];
+  const SUMS = FACTORS.map(num1 => Array.from({ length: 9 }, (_, at) => ({ num1, num2: 100 * (at + 1) })))
+    .reduce((all, list) => all.concat(list), [] as { num1: number; num2: number }[]);
+  // nl and es write a comma, en a point, and each says its own "of"
+  const LANGUAGES: { point: string; words: StepWords }[] = [
+    { point: ',', words: { of: 'van', or: 'of', language: 'nl' } },
+    { point: '.', words: { of: 'of', or: 'or', language: 'en' } },
+    { point: ',', words: { of: 'de', or: 'o', language: 'es' } }
+  ];
+  /** A factor read back in hundredths as the card writes it: "1,2" is 120, "0.8" is 80. NaN for "1,20" or the other sign. */
+  const hundredthsOf = (text: string, point: string) => {
+    const parts = text.match(new RegExp(`^(0|[1-9]\\d*)(?:\\${point}(\\d?[1-9]))?$`));
+    return parts ? Number(parts[1]) * 100 + Number((parts[2] || '').padEnd(2, '0')) : NaN;
+  };
+  const by = (sign: string, from: number, part: number) => sign === '+' ? from + part : sign === '−' ? from - part : NaN;
+  /** Every sum in every language, with its line read back step by step. */
+  const LINES = LANGUAGES.map(({ point, words }) => SUMS.map(sum => {
+    const line = formWorkedStep('groei-2', sum.num1, sum.num2, '*', point, words) || '';
+    const steps = line.split(' → ');
+    // 1,2 = 100% + 20%
+    const factor = (steps[0] || '').match(/^(\S+) = 100% ([+−]) (\d+)%$/);
+    // 20% van 800 = 160
+    const first = (steps[1] || '').match(/^([1-9]\d*)% (\S+) ([1-9]\d*) = ([1-9]\d*)$/);
+    // 800 + 160 = 960
+    const year1 = (steps[2] || '').match(/^([1-9]\d*) ([+−]) ([1-9]\d*) = ([1-9]\d*)$/);
+    // 20% van 960 = 192
+    const second = (steps[3] || '').match(/^([1-9]\d*)% (\S+) ([1-9]\d*) = ([1-9]\d*)$/);
+    // 960 + 192 = 1152
+    const year2 = (steps[4] || '').match(/^([1-9]\d*) ([+−]) ([1-9]\d*) = (\S+)$/);
+    return { ...sum, point, words, line, steps, factor, first, year1, second, year2, answer: sum.num1 * sum.num2 / 100 };
+  })).reduce((all, list) => all.concat(list), []);
+  const checked = (rule: (worked: typeof LINES[0]) => boolean) =>
+    LINES.filter(worked => !rule(worked)).map(worked => `${worked.num2} × ${worked.num1} (${worked.words.language}): ${worked.line}`);
+
+  it('has every sum the topic makes to go through', () => {
+    expect(SUMS.length).toBe(45);
+    const every = new Set(SUMS.map(sum => `${sum.num1} ${sum.num2}`));
+    made('groei-twee-stappen', 600).forEach(sum => expect(every.has(`${sum.num1} ${sum.num2}`)).withContext(`${sum.num1} ${sum.num2}`).toBeTrue());
+  });
+
+  it('works growth over two steps as two growth steps, the second part of the new amount (2026-12-09)', () => {
+    // 2. five steps, short enough for a phone; no ×, :, ÷, ², √ or ASCII minus; no 1% and no 20% twice as 40%:
+    // the only percentages are the 100% of the factor and p, three times
+    expect(checked(worked => worked.steps.length === 5 && worked.steps.every(step => step.length <= 18)
+      && !/[×:÷²√-]/.test(worked.line) && !/(^|\D)(1|40)%/.test(worked.line) && !!worked.factor
+      && (worked.line.match(/\d+%/g) || []).join(' ') === `100% ${worked.factor[3]}% ${worked.factor[3]}% ${worked.factor[3]}%`).slice(0, 5)).toEqual([]);
+    // 3. the factor as the card writes it, in the child's sign, is 100% and p% on top (+) or off (−), read back:
+    // 1,2 is 120, 120 × 120 = 14400 = 144 × 100, and 100 + 20 is 120
+    expect(checked(worked => !!worked.factor && worked.factor[1] === tenths(Math.sqrt(worked.num1), worked.point)
+      && hundredthsOf(worked.factor[1], worked.point) ** 2 === worked.num1 * 100
+      && worked.factor[2] === (worked.num1 > 100 ? '+' : '−')
+      && by(worked.factor[2], 100, Number(worked.factor[3])) === hundredthsOf(worked.factor[1], worked.point)
+      && [10, 20, 50].includes(Number(worked.factor[3]))).slice(0, 5)).toEqual([]);
+    // 4. p% of the amount in the child's own word, a whole number: 20% van 800 = 160, 160 × 100 = 800 × 20
+    expect(checked(worked => !!worked.factor && !!worked.first && worked.first[1] === worked.factor[3]
+      && worked.first[2] === worked.words.of && Number(worked.first[3]) === worked.num2
+      && Number(worked.first[4]) * 100 === worked.num2 * Number(worked.first[1])).slice(0, 5)).toEqual([]);
+    // 5. the first year: the amount with that part on or off, the factor's sign, true
+    expect(checked(worked => !!worked.factor && !!worked.first && !!worked.year1
+      && Number(worked.year1[1]) === worked.num2 && worked.year1[2] === worked.factor[2] && worked.year1[3] === worked.first[4]
+      && by(worked.year1[2], worked.num2, Number(worked.year1[3])) === Number(worked.year1[4])).slice(0, 5)).toEqual([]);
+    // 6. the second part is of the new amount, never the first again: 20% van 960 = 192, not 160 (800 + 40% = 1120)
+    expect(checked(worked => !!worked.factor && !!worked.first && !!worked.year1 && !!worked.second
+      && worked.second[1] === worked.factor[3] && worked.second[2] === worked.words.of
+      && worked.second[3] === worked.year1[4] && Number(worked.second[3]) !== worked.num2
+      && Number(worked.second[4]) * 100 === Number(worked.second[3]) * Number(worked.second[1])
+      && worked.second[4] !== worked.first[4]).slice(0, 5)).toEqual([]);
+    // 7. the second year, the factor's sign and true, ends on the answer as the card writes it and marks it right
+    expect(checked(worked => !!worked.factor && !!worked.second && !!worked.year2
+      && worked.year2[1] === worked.second[3] && worked.year2[2] === worked.factor[2] && worked.year2[3] === worked.second[4]
+      && by(worked.year2[2], Number(worked.year2[1]), Number(worked.year2[3])) === worked.answer
+      && worked.year2[4] === decimal(worked.num1 * worked.num2, 2, worked.point)
+      && typedDecimal(worked.year2[4], 2) === worked.num1 * worked.num2
+      && worked.line.endsWith(` = ${worked.answer}`)).slice(0, 5)).toEqual([]);
+    // 8. no step harder than the question: no number past the amount or the answer, a percentage of a whole ten each time,
+    // and every number after the factor whole
+    expect(checked(worked => (worked.line.match(/\d+([.,]\d+)?/g) || [])
+      .every(number => Number(number.replace(',', '.')) <= Math.max(worked.num2, worked.answer))
+      && !!worked.first && !!worked.second && Number(worked.first[3]) % 10 === 0 && Number(worked.second[3]) % 10 === 0
+      && worked.steps.slice(1).every(step => !/\d[.,]\d/.test(step))).slice(0, 5)).toEqual([]);
+  });
+
+  it('writes the brief\'s worked examples word for word, in Dutch, English and Spanish', () => {
+    const [dutch, english, spanish] = LANGUAGES;
+    const EXAMPLES: [number, number, { point: string; words: StepWords }, string][] = [
+      [144, 800, dutch, '1,2 = 100% + 20% → 20% van 800 = 160 → 800 + 160 = 960 → 20% van 960 = 192 → 960 + 192 = 1152'],
+      [225, 900, dutch, '1,5 = 100% + 50% → 50% van 900 = 450 → 900 + 450 = 1350 → 50% van 1350 = 675 → 1350 + 675 = 2025'],
+      [121, 100, dutch, '1,1 = 100% + 10% → 10% van 100 = 10 → 100 + 10 = 110 → 10% van 110 = 11 → 110 + 11 = 121'],
+      [81, 300, dutch, '0,9 = 100% − 10% → 10% van 300 = 30 → 300 − 30 = 270 → 10% van 270 = 27 → 270 − 27 = 243'],
+      [64, 900, dutch, '0,8 = 100% − 20% → 20% van 900 = 180 → 900 − 180 = 720 → 20% van 720 = 144 → 720 − 144 = 576'],
+      [121, 600, dutch, '1,1 = 100% + 10% → 10% van 600 = 60 → 600 + 60 = 660 → 10% van 660 = 66 → 660 + 66 = 726'],
+      [64, 400, dutch, '0,8 = 100% − 20% → 20% van 400 = 80 → 400 − 80 = 320 → 20% van 320 = 64 → 320 − 64 = 256'],
+      [144, 500, english, '1.2 = 100% + 20% → 20% of 500 = 100 → 500 + 100 = 600 → 20% of 600 = 120 → 600 + 120 = 720'],
+      [144, 900, english, '1.2 = 100% + 20% → 20% of 900 = 180 → 900 + 180 = 1080 → 20% of 1080 = 216 → 1080 + 216 = 1296'],
+      [81, 100, english, '0.9 = 100% − 10% → 10% of 100 = 10 → 100 − 10 = 90 → 10% of 90 = 9 → 90 − 9 = 81'],
+      [144, 900, spanish, '1,2 = 100% + 20% → 20% de 900 = 180 → 900 + 180 = 1080 → 20% de 1080 = 216 → 1080 + 216 = 1296'],
+      [64, 900, spanish, '0,8 = 100% − 20% → 20% de 900 = 180 → 900 − 180 = 720 → 20% de 720 = 144 → 720 − 144 = 576'],
+      [225, 800, spanish, '1,5 = 100% + 50% → 50% de 800 = 400 → 800 + 400 = 1200 → 50% de 1200 = 600 → 1200 + 600 = 1800']
+    ];
+    EXAMPLES.forEach(([num1, num2, { point, words }, line]) =>
+      expect(formWorkedStep('groei-2', num1, num2, '*', point, words)).withContext(`${num2} × ${num1}`).toBe(line));
+    // as the grown-ups' plan calls it, with the Dutch defaults
+    expect(formWorkedStep('groei-2', 144, 800, '*'))
+      .toBe('1,2 = 100% + 20% → 20% van 800 = 160 → 800 + 160 = 960 → 20% van 960 = 192 → 960 + 192 = 1152');
   });
 });
