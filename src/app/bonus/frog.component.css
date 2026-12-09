@@ -1,0 +1,209 @@
+/* Kikkersprong (2026-12-09): only what the shared shell (bonus.component.css,
+   game-sum.css) does not have. Every colour is a token from styles.css. */
+
+/* The hop track, in the hearts' place: a dot for each number */
+.frog-track {
+  display: inline-flex;
+  gap: 6px;
+  align-self: center;
+}
+
+.frog-dot {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--edge);
+}
+
+.frog-dot.found {
+  background: var(--good-on-dark);
+}
+
+.frog-dot.lost {
+  background: var(--text-dim);
+  opacity: 0.5;
+}
+
+.frog-dot.now {
+  border: 2px solid var(--accent-blue-text);
+}
+
+/* The board aims: a press and a slide must never scroll the page */
+.frog-board {
+  display: block;
+  width: 100%;
+  touch-action: none;
+}
+
+.frog-board:focus-visible {
+  outline: 2px solid var(--accent-blue-text);
+  outline-offset: -3px;
+}
+
+.frog-axis {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.frog-end,
+.frog-written {
+  fill: var(--text);
+}
+
+.frog-mark {
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+}
+
+.frog-mark.big {
+  stroke: var(--text);
+}
+
+.frog-written,
+.frog-tag,
+.frog-chevron,
+.frog-float {
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.frog-written,
+.frog-tag {
+  font-size: 15px;
+}
+
+.frog-tag {
+  fill: var(--good-on-dark);
+}
+
+.frog-aim circle,
+.frog-goal {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.frog-aim circle {
+  stroke: var(--accent-blue-text);
+}
+
+.frog-aim path,
+.frog-chevron {
+  fill: var(--accent-blue-text);
+}
+
+/* The right mark after a second miss, beating softly until the frog is on it */
+.frog-goal {
+  stroke: var(--good-on-dark);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: frog-beat 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes frog-beat {
+  to { transform: scale(1.3); }
+}
+
+.frog-skin {
+  fill: var(--good-on-dark);
+}
+
+.frog-eye {
+  fill: var(--surface-read);
+}
+
+.frog-pupil {
+  fill: var(--surface);
+}
+
+.frog-smile {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* Right on the mark, so the exact spot is clear */
+.frog-pad {
+  fill: var(--accent-blue-text);
+  opacity: 0.6;
+}
+
+/* Across as a slide, up and down as an arc (--arc, longer hops higher), a squash on landing */
+.frog {
+  transition: transform 0.38s linear;
+}
+
+.frog-arc.hopping {
+  animation: frog-arc 0.38s;
+}
+
+@keyframes frog-arc {
+  0% { transform: translateY(0); animation-timing-function: ease-out; }
+  50% { transform: translateY(var(--arc)); animation-timing-function: ease-in; }
+  100% { transform: translateY(0); }
+}
+
+.frog-arc.hopping .frog-body {
+  animation: frog-squash 0.16s ease-out 0.38s;
+}
+
+@keyframes frog-squash {
+  from { transform: scale(1.25, 0.75); }
+}
+
+.frog-chevron {
+  font-size: 22px;
+}
+
+.frog-float {
+  font-size: 18px;
+  fill: var(--text);
+  animation: frog-float 0.8s ease-out forwards;
+}
+
+@keyframes frog-float {
+  to { transform: translateY(-36px); opacity: 0; }
+}
+
+/* Under reduced motion nothing beats or floats (the frog's own hop is left out in the code) */
+.calm .frog-goal,
+.calm .frog-float {
+  animation: none;
+}
+
+/* The number landed on, above the frog: the light reading face of the chip */
+.frog-bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 0.1rem 0.45rem;
+  border-radius: 10px;
+  background: var(--surface-read);
+  color: var(--text-read);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--glow);
+}
+
+/* The asked number: the words at 1rem, the number big and bold */
+.frog-ask {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.frog-number {
+  font-size: 1.75rem;
+}
+
+/* The start card at the board's foot, so the line and the frog are seen above it */
+.frog-start {
+  top: auto;
+  bottom: 12px;
+  transform: translateX(-50%);
+}
+
+.frog-start p {
+  margin: 0 0 0.25rem;
+}

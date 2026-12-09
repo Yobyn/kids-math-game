@@ -1,0 +1,418 @@
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Router } from '@angular/router';
+import { LanguageService, TranslationKeys } from '../services/language.service';
+import { FieldPulseService } from '../services/field-pulse.service';
+import { ProgressService } from '../services/progress.service';
+import { ProgressSyncService } from '../services/progress-sync.service';
+import { AvatarService } from '../services/avatar.service';
+import { SoundService } from '../services/sound.service';
+import { bonusXp } from '../levels/level-curve';
+import { BONUS_WORDS } from './bonus-words';
+import { BOARD_MARGIN, END_PULSE, HIT_PULSE, MIN_BOARD } from './bonus.component';
+import { prefersReducedMotion } from './drawing';
+import { END_BUZZ, POINT_BUZZ } from './game-feel';
+import { SUMS_BEST_KEY, recordBonusBest } from './bonus-best';
+import { showWholeBoard } from './board-view';
+import { GameLevel, REVEAL_MISSED, REVEAL_RIGHT } from './game-sums';
+import { levelFor } from './game-level';
+import { FROG_NUMBERS, FrogGame, Landed, askNext, frogDone, frogWritten, land, newFrogGame } from './frog-hop';
+
+/** The board is at most this many times as tall as it is wide: room above the line to hop, below it to aim. */
+export const FROG_SHAPE = 1.3;
+/** Where the line runs, down the board: above the middle, so a finger aiming below it hides nothing. */
+export const LINE_AT = 0.4;
+/** The line's end marks, in from the board's edges: room for an end's number, and an arrowhead beyond. */
+export const LINE_END = 24;
+/** How long a hop takes, and how much longer the longest one, in milliseconds. */
+export const HOP_MS = 380;
+export const HOP_LONG_MS = 120;
+/** How high a hop leaps, in pixels: the shortest, and the longest. */
+export const ARC_LOW = 24;
+export const ARC_HIGH = 56;
+/** After a second miss, how long the right mark is shown before the frog hops there by itself. */
+export const GIVE_MS = 600;
+
+interface Mark {
+  x: number;
+  /** How tall it stands: a written number's 16px, every fifth 12px, the rest 8px. */
+  size: number;
+}
+
+/** A number on the board, at its mark. */
+interface Said {
+  mark: number;
+  text: string;
+}
+
+/**
+ * Kikkersprong, the fourth bonus game (Yobyn, 2026-12-07: the number line
+ * as a game of its own, built a step a run; this is step 1, 2026-12-09).
+ * A frog sits on a number line, a number is asked, and the child presses
+ * below the line, slides to aim and lets go: the frog hops to the mark.
+ * Every landing says where the frog is, so a miss is "a bit further", never
+ * "wrong": no hearts, no buzz. Its rules are in frog-hop.ts.
+ *
+ * The shell is the other three games' (bonus.component.css, game-sum.css),
+ * the board an SVG drawn in the theme's tokens. The number aimed at is never
+ * shown before the frog lands, or a child would slide until it said 13; a
+ * screen reader hears it, as on the round's number-line card.
+ */
+@Component({
+  selector: 'app-frog',
+  templateUrl: './frog.component.html',
+  styleUrls: ['./bonus.component.css', './game-sum.css', './frog.component.css']
+})
+export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChild('board', { static: true }) boardRef!: ElementRef<HTMLElement>;
+  @ViewChild('line', { static: true }) lineRef!: ElementRef<SVGSVGElement>;
+  @ViewChild('chip') chipRef?: ElementRef<HTMLElement>;
+
+  /** Whose line: the year and climb of the round that earned the game. */
+  level: GameLevel = { grade: 1 };
+  game: FrogGame = newFrogGame(this.level);
+  started = false;
+  ended = false;
+  points = 0;
+  /** The XP the game paid, once it has ended, and this game's best for this child. */
+  xpWon = 0;
+  best = 0;
+  newBest = false;
+
+  width = 288;
+  height = MIN_BOARD;
+  marks: Mark[] = [];
+  /** The marks with their number written under them: the ends, and a line of twenty's middle. */
+  labels: Said[] = [];
+
+  /** Where the frog is drawn; it leaves for a mark as the hop starts. */
+  frogMark = 0;
+  /** Hops so far, so each one's leap starts afresh, and the one in the air's time and height. */
+  hops = 0;
+  hopMs = HOP_MS;
+  arcPx = ARC_LOW;
+  /** The mark the ring is on while the child aims, or null. */
+  aim: number | null = null;
+  /** In the air, or the number standing answered: no landing until the next is asked. */
+  busy = false;
+
+  /** The asked number's chip: the words before the number, the number, the words after; one, fresh each time. */
+  chips: string[][] = [];
+  chipState: '' | 'right' | 'missed' = '';
+  /** After a miss, the number landed on, above the frog, and which way the asked one is. */
+  bubble: (Said & { toward: string }) | null = null;
+  /** Found, or shown after a second miss: the number under the line, and a ring on it when shown. */
+  tag: Said | null = null;
+  goal = false;
+  /** "+3" over the frog for a number found. */
+  float: string | null = null;
+  /** One dot a number: found, not found, the one now, or still to come (the hop track). */
+  track: string[] = [];
+
+  readonly calm = prefersReducedMotion();
+  /** Each number's outcome so far: found or not. */
+  private outcomes: boolean[] = [];
+  private pressing = false;
+  private timers: number[] = [];
+
+  constructor(
+    public languageService: LanguageService,
+    private pulseService: FieldPulseService,
+    private router: Router,
+    private changes: ChangeDetectorRef,
+    private progressService: ProgressService,
+    private progressSync: ProgressSyncService,
+    private avatarService: AvatarService,
+    private soundService: SoundService
+  ) {
+    languageService.extend(BONUS_WORDS);
+  }
+
+  /** Only a finished round opens the game: without one there is nothing to play for. */
+  ngOnInit() {
+    this.level = levelFor(this.progressService.getHistory(), this.languageService.getLanguage());
+    this.game = newFrogGame(this.level);
+    this.showAsked();
+    if (!this.progressService.hasBonus()) {
+      this.router.navigate(['/grade']);
+    }
+  }
+
+  ngAfterViewInit() {
+    this.fit();
+    this.changes.detectChanges();
+    // On a phone held sideways the board runs past the screen, and Start with it
+    showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
+  }
+
+  ngOnDestroy() {
+    this.timers.forEach(timer => clearTimeout(timer));
+  }
+
+  /** The board takes the screen's width and the height left below the points, as the other games' do. */
+  fit() {
+    const board = this.boardRef.nativeElement;
+    this.width = Math.max(240, Math.round(board.clientWidth));
+    const room = window.innerHeight - board.getBoundingClientRect().top - BOARD_MARGIN;
+    this.height = Math.round(Math.min(Math.max(room, MIN_BOARD), this.width * FROG_SHAPE));
+    this.layLine();
+  }
+
+  /**
+   * Before Start the board follows every resize. Mid-game only a new width
+   * refits it (2026-12-09: a phone turned mid-game letterboxed the line, so a
+   * tap landed a mark or two off and the bubble left the frog). The game is
+   * kept in marks, so the line is laid again where the finger is, and the
+   * whole board brought on screen as at Start; a URL bar folding away changes
+   * only the height and never moves the line.
+   */
+  @HostListener('window:resize')
+  onResize() {
+    if (!this.started) {
+      this.fit();
+    } else if (Math.round(this.boardRef.nativeElement.clientWidth) !== this.width) {
+      this.fit();
+      this.changes.detectChanges();
+      showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
+    }
+  }
+
+  get lineY(): number {
+    return Math.round(this.height * LINE_AT);
+  }
+
+  /** Where a mark is across the board. */
+  markX(mark: number): number {
+    return LINE_END + (this.width - 2 * LINE_END) * mark / this.game.line.steps;
+  }
+
+  /** The mark nearest a finger, along the line. */
+  markAt(x: number): number {
+    const steps = this.game.line.steps;
+    return Math.min(steps, Math.max(0, Math.round((x - LINE_END) / (this.width - 2 * LINE_END) * steps)));
+  }
+
+  /** Over a mark, kept in from the board's edges so a bubble at an end of the line is never cut off. */
+  bubbleX(mark: number): number {
+    return Math.min(this.width - 32, Math.max(32, this.markX(mark)));
+  }
+
+  /** A mark's number as the child's school writes it: 3,7 in Dutch and Spanish, 3.7 in English. */
+  written(mark: number): string {
+    return frogWritten(this.game.line, mark, this.languageService.getLanguage() === 'en' ? '.' : ',');
+  }
+
+  /** A hop's time and height grow with how far it goes along the line. */
+  hopTime(from: number, to: number): number {
+    return Math.round(HOP_MS + HOP_LONG_MS * Math.abs(to - from) / this.game.line.steps);
+  }
+
+  arc(from: number, to: number): number {
+    return Math.round(ARC_LOW + (ARC_HIGH - ARC_LOW) * Math.abs(to - from) / this.game.line.steps);
+  }
+
+  start() {
+    if (this.started) {
+      return;
+    }
+    // Spent as it starts: leaving half way does not buy another go
+    if (!this.progressService.useBonus()) {
+      this.router.navigate(['/grade']);
+      return;
+    }
+    this.started = true;
+    this.showAsked();
+    showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
+  }
+
+  /** The number asked, in the chip, and the track and the line it is on. */
+  showAsked() {
+    this.layLine();
+    this.chipShows('frog-ask', this.game.target, '');
+    this.showTrack();
+  }
+
+  pressed(event: PointerEvent) {
+    const chip = this.chipRef?.nativeElement;
+    if (!this.started || this.ended || this.busy || (chip && event.clientY < chip.getBoundingClientRect().bottom)) {
+      return;
+    }
+    event.preventDefault();
+    try {
+      this.lineRef.nativeElement.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer already gone: the slide is followed on the board alone
+    }
+    this.pressing = true;
+    this.aimAt(event);
+  }
+
+  moved(event: PointerEvent) {
+    if (this.pressing) {
+      this.aimAt(event);
+    }
+  }
+
+  released(event: PointerEvent) {
+    if (this.pressing) {
+      this.pressing = false;
+      this.aimAt(event);
+      this.hop(this.aim as number);
+    }
+  }
+
+  cancelled() {
+    this.pressing = false;
+    this.aim = null;
+  }
+
+  /** ← and → move the aim a mark, from the frog; Enter or Space hops there. */
+  key(event: KeyboardEvent) {
+    if (!this.started || this.ended || this.busy) {
+      return;
+    }
+    const way = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (way) {
+      event.preventDefault();
+      this.aim = Math.min(this.game.line.steps, Math.max(0, (this.aim ?? this.frogMark) + way));
+    } else if ((event.key === 'Enter' || event.key === ' ') && this.aim !== null) {
+      event.preventDefault();
+      this.hop(this.aim);
+    }
+  }
+
+  /** The frog hops to a mark, and lands when the hop is over; at once under reduced motion. */
+  hop(mark: number) {
+    this.aim = null;
+    if (!this.started || this.ended || this.busy) {
+      return;
+    }
+    const streak = this.game.streak;
+    const { game, landed, points } = land(this.game, mark);
+    if (landed === 'none') {
+      return;
+    }
+    this.game = game;
+    this.busy = true;
+    this.bubble = null;
+    this.float = null;
+    this.leap(mark);
+    if (this.calm) {
+      this.landed(mark, landed, points, streak);
+    } else {
+      this.after(this.hopMs, () => this.landed(mark, landed, points, streak));
+    }
+  }
+
+  /** Back to choosing what to play next. */
+  done() {
+    this.router.navigate(['/grade']);
+  }
+
+  private aimAt(event: PointerEvent) {
+    const box = this.lineRef.nativeElement.getBoundingClientRect();
+    this.aim = this.markAt((event.clientX - box.left) * this.width / box.width);
+  }
+
+  private leap(to: number) {
+    this.hopMs = this.hopTime(this.frogMark, to);
+    this.arcPx = this.arc(this.frogMark, to);
+    this.hops++;
+    this.frogMark = to;
+  }
+
+  /**
+   * Where the frog came down. The number: points, a chime, and its number
+   * under the line. A first miss: the number landed on, above the frog, and
+   * a chevron towards the one asked; only a soft tap is heard. A second: the
+   * right mark and its number, and the frog hops there by itself.
+   */
+  private landed(mark: number, landed: Landed, points: number, streak: number) {
+    const target = this.game.target;
+    if (landed !== 'right') {
+      this.bubble = { mark, text: this.written(mark), toward: target > mark ? '›' : '‹' };
+      this.soundService.playTap();
+    }
+    if (landed === 'miss') {
+      this.busy = false;
+      return;
+    }
+    this.outcomes.push(landed === 'right');
+    this.tag = { mark: target, text: this.written(target) };
+    this.showTrack();
+    if (landed === 'given') {
+      this.goal = true;
+      this.chipShows('frog-goes-here', target, 'missed');
+      this.after(GIVE_MS, () => {
+        this.bubble = null;
+        this.leap(target);
+      });
+      this.after(REVEAL_MISSED * 1000, () => this.next());
+      return;
+    }
+    this.points = this.game.points;
+    this.float = `+${points}`;
+    this.chipShows('', target, 'right');
+    this.soundService.playStar(Math.min(4, streak));
+    this.soundService.vibrate(POINT_BUZZ);
+    this.pulseService.pulse(HIT_PULSE);
+    const box = this.boardRef.nativeElement.getBoundingClientRect();
+    this.pulseService.tap(box.left + this.markX(mark), box.top + this.lineY);
+    this.after(REVEAL_RIGHT * 1000, () => this.next());
+  }
+
+  /** The next number, or the end after the tenth. */
+  private next() {
+    this.tag = null;
+    this.goal = false;
+    this.bubble = null;
+    this.float = null;
+    if (frogDone(this.game)) {
+      this.end();
+      return;
+    }
+    this.game = askNext(this.game);
+    this.busy = false;
+    this.showAsked();
+  }
+
+  /** The game's XP, paid once as it ends, and kept like a round's; its best kept with the other games' bests. */
+  private end() {
+    this.ended = true;
+    this.xpWon = bonusXp(this.points);
+    this.progressService.addXp(this.xpWon);
+    const record = recordBonusBest(this.progressService.ownerKey(SUMS_BEST_KEY), 'frog', this.points);
+    this.best = record.best;
+    this.newBest = record.beaten;
+    this.avatarService.refresh();
+    this.progressSync.push().subscribe();
+    this.pulseService.pulse(END_PULSE);
+    if (this.points > 0) {
+      this.soundService.playSuccess();
+      this.soundService.vibrate(END_BUZZ);
+    }
+  }
+
+  /** The chip's words round the number: "Spring naar 13", "13 hoort hier", or "✓ 13" with no key. */
+  private chipShows(key: TranslationKeys | '', mark: number, state: '' | 'right' | 'missed') {
+    const [before, after] = key ? this.languageService.translate(key).split('{n}') : ['✓ ', ''];
+    this.chips = [[before, this.written(mark), after || '']];
+    this.chipState = state;
+  }
+
+  private showTrack() {
+    const now = this.started && !this.ended ? this.outcomes.length : -1;
+    this.track = Array.from({ length: FROG_NUMBERS }, (_, i) =>
+      i < this.outcomes.length ? (this.outcomes[i] ? 'found' : 'lost') : i === now ? 'now' : '');
+  }
+
+  private layLine() {
+    const { steps, labelled } = this.game.line;
+    this.marks = Array.from({ length: steps + 1 }, (_, mark) =>
+      ({ x: this.markX(mark), size: labelled.indexOf(mark) >= 0 ? 16 : mark % 5 === 0 ? 12 : 8 }));
+    this.labels = labelled.map(mark => ({ mark, text: this.written(mark) }));
+  }
+
+  private after(ms: number, then: () => void) {
+    this.timers.push(window.setTimeout(then, ms));
+  }
+}

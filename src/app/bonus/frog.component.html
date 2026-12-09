@@ -1,0 +1,90 @@
+<div class="bonus">
+  <h1>{{ languageService.translate('frog-title') }}</h1>
+
+  <!-- The points, big, and in the hearts' place a hop track: a dot for each of the ten numbers -->
+  <div class="bonus-bar">
+    <span class="bonus-points" aria-live="polite">{{ points }}</span>
+    <span class="frog-track" role="img" [attr.aria-label]="game.settled + ' ' + languageService.translate('frog-track')">
+      <span *ngFor="let dot of track" class="frog-dot" [ngClass]="dot"></span>
+    </span>
+  </div>
+
+  <!-- See-through: the particle field behind every screen shows through the board -->
+  <div class="bonus-board" #board>
+    <!-- The whole board aims: only the finger's x counts, so it can press below the line and hide nothing -->
+    <svg #line class="frog-board" [class.calm]="calm" [attr.viewBox]="'0 0 ' + width + ' ' + height" [style.height.px]="height"
+         role="slider" tabindex="0" [attr.aria-label]="languageService.translate('frog-board')"
+         [attr.aria-valuetext]="written(aim ?? frogMark)"
+         (pointerdown)="pressed($event)" (pointermove)="moved($event)" (pointerup)="released($event)" (pointercancel)="cancelled()"
+         (keydown)="key($event)">
+      <!-- The line, a little past both ends, with an arrowhead on each, as the round's card draws it -->
+      <line class="frog-axis" [attr.x1]="12" [attr.x2]="width - 12" [attr.y1]="lineY" [attr.y2]="lineY"></line>
+      <path class="frog-end" [attr.d]="'M8 ' + lineY + ' l7 -4.5 v9 z'"></path>
+      <path class="frog-end" [attr.d]="'M' + (width - 8) + ' ' + lineY + ' l-7 -4.5 v9 z'"></path>
+      <line *ngFor="let mark of marks" class="frog-mark" [class.big]="mark.size === 16"
+            [attr.x1]="mark.x" [attr.x2]="mark.x" [attr.y1]="lineY - mark.size / 2" [attr.y2]="lineY + mark.size / 2"></line>
+      <text *ngFor="let label of labels" class="frog-written" [attr.x]="markX(label.mark)" [attr.y]="lineY + 25">{{ label.text }}</text>
+
+      <!-- Found, or shown after a second miss: under the line, below its written numbers, never where the bubble is.
+           Once the right mark is shown, no chevron points at it -->
+      <circle *ngIf="goal && tag" class="frog-goal" [attr.cx]="markX(tag.mark)" [attr.cy]="lineY" r="11"></circle>
+      <text *ngIf="tag" class="frog-tag" [attr.x]="markX(tag.mark)" [attr.y]="lineY + 47">{{ tag.text }}</text>
+
+      <!-- Aiming: a ring on the nearest mark and an arrow over it, never its number -->
+      <g *ngIf="aim !== null" class="frog-aim" [attr.transform]="'translate(' + markX(aim) + ' ' + lineY + ')'">
+        <circle r="11"></circle>
+        <path d="M-5 -31 h10 l-5 7 z"></path>
+      </g>
+
+      <!-- The frog, on its mark: it slides across as it leaps up (the arc), and squashes as it lands -->
+      <g class="frog" [style.transform]="'translate(' + markX(frogMark) + 'px, ' + lineY + 'px)'"
+         [style.transition-duration.ms]="calm ? 0 : hopMs">
+        <g *ngFor="let hop of [hops]" class="frog-arc" [class.hopping]="hop > 0 && !calm"
+           [style.--arc]="-arcPx + 'px'" [style.animation-duration.ms]="hopMs">
+          <g class="frog-body" [style.animation-delay.ms]="hopMs">
+            <ellipse class="frog-pad" rx="6" ry="1.5"></ellipse>
+            <ellipse class="frog-skin" cy="-11" rx="15" ry="10"></ellipse>
+            <circle class="frog-eye" cx="-6" cy="-20" r="4.5"></circle>
+            <circle class="frog-eye" cx="6" cy="-20" r="4.5"></circle>
+            <circle class="frog-pupil" cx="-5.5" cy="-20" r="2"></circle>
+            <circle class="frog-pupil" cx="6.5" cy="-20" r="2"></circle>
+            <path class="frog-smile" d="M-6 -11 q6 5 12 0"></path>
+          </g>
+        </g>
+      </g>
+      <text *ngIf="bubble && !goal" class="frog-chevron" aria-hidden="true" [attr.x]="markX(bubble.mark) + (bubble.toward === '›' ? 23 : -23)" [attr.y]="lineY - 4">{{ bubble.toward }}</text>
+      <text *ngIf="float" class="frog-float" [attr.x]="markX(frogMark)" [attr.y]="lineY - 34">{{ float }}</text>
+    </svg>
+
+    <!-- A miss: the number landed on, above the frog (its own words for a screen reader) -->
+    <div *ngIf="bubble" class="frog-bubble" role="status"
+         [attr.aria-label]="languageService.translate('frog-here').replace('{n}', bubble.text)"
+         [style.left.px]="bubbleX(bubble.mark)"
+         [style.top.px]="lineY - 30">{{ bubble.text }}</div>
+
+    <!-- The number to hop to, on the board where the eyes are; it stands answered for a moment when it is settled -->
+    <ng-container *ngIf="started && !ended">
+      <div #chip class="bonus-sum frog-ask" *ngFor="let chip of chips"
+           [class.right]="chipState === 'right'" [class.missed]="chipState === 'missed'" aria-live="polite">{{ chip[0] }}<b class="frog-number">{{ chip[1] }}</b>{{ chip[2] }}</div>
+    </ng-container>
+
+    <!-- At the bottom, so the line and the frog are seen above it; no 3-2-1: nothing moves until the child does -->
+    <div class="bonus-card frog-start" *ngIf="!started">
+      <p>{{ languageService.translate('frog-how') }}</p>
+      <button type="button" class="bonus-button" (click)="start()">{{ languageService.translate('bonus-start') }}</button>
+    </div>
+
+    <div class="bonus-card" *ngIf="ended" role="status">
+      <!-- The hops are praised, not the child -->
+      <p class="bonus-well-played">🐸 {{ languageService.translate('frog-finished') }}</p>
+      <p class="bonus-won"><span class="bonus-won-number">{{ points }}</span> {{ languageService.translate(points === 1 ? 'bonus-point-won' : 'bonus-points-won') }}</p>
+      <p class="bonus-solved" *ngIf="game.found > 0">✓ {{ game.found }} {{ languageService.translate(game.found === 1 ? 'frog-found-one' : 'frog-found') }}</p>
+      <p class="bonus-xp">+{{ xpWon }} {{ languageService.translate('xp') }}</p>
+      <p class="bonus-best" *ngIf="best > 0">
+        <span class="bonus-new-best" *ngIf="newBest">🏆 {{ languageService.translate('bonus-new-best') }}</span>
+        {{ languageService.translate('bonus-best') }}: {{ best }}
+      </p>
+      <button type="button" class="bonus-button" (click)="done()">{{ languageService.translate('bonus-done') }}</button>
+    </div>
+  </div>
+</div>
