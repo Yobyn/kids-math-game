@@ -22,6 +22,13 @@
 const THEN = ' → ';
 
 /**
+ * The most jumps of one a sum within 10 is counted in. Past that groep 3 knows the sum by its shape
+ * (4 + 4, 4 + 5, 4 + 6, 5 + 5) and does not count it; that is so only at 3, as at 2 the sums with a 3
+ * (3 + 3, 3 + 4, 3 + 7) would go quiet too, and taking away 3 would be counted up rather than back.
+ */
+const MOST_JUMPS = 3;
+
+/**
  * How the fact is reached, or undefined when there is no step worth showing —
  * a fact whose "method" is just the answer again teaches nothing.
  */
@@ -56,6 +63,11 @@ function smallSum(num1: number, num2: number): { a: number; b: number } | undefi
   return { a: num1 / unit, b: num2 / unit };
 }
 
+/** Jumps of one on the number line, as groep 3 counts: 5 + 1 + 1 = 7, 8 - 1 - 1 - 1 = 5. */
+function jumps(from: number, sign: '+' | '-', count: number): string {
+  return `${from}${` ${sign} 1`.repeat(count)} = ${sign === '+' ? from + count : from - count}`;
+}
+
 /** A whole number in its places, the biggest first: 534 as 500, 30 and 4; 4770 as 4000, 700 and 70. */
 function places(value: number): number[] {
   const parts: number[] = [];
@@ -82,6 +94,19 @@ function addition(num1: number, num2: number): string | undefined {
   const total = num1 + num2;
 
   if (num1 < 10 && num2 < 10) {
+    // Groep 3, within 10: counted on from the bigger number in jumps of one, 2 + 5 as 5 + 2 and then
+    // 5 + 1 + 1. Every sum within 10 was quiet, "the method would just be the answer again"; that is
+    // true only of one more (6 + 1 is the next number), which stays quiet (2026-12-10)
+    const smaller = Math.min(num1, num2);
+    if (Number.isInteger(num1) && Number.isInteger(num2) && smaller >= 1 && total <= 10) {
+      if (smaller > MOST_JUMPS) {
+        return undefined;
+      }
+      if (num1 < num2) {
+        return `${num1} + ${num2} = ${num2} + ${num1}${THEN}${jumps(num2, '+', num1)}`;
+      }
+      return smaller === 1 ? undefined : jumps(num1, '+', num2);
+    }
     const bridge = 10 - num1;
     const rest = num2 - bridge;
     if (total <= 10 || bridge <= 0 || rest <= 0) {
@@ -134,6 +159,19 @@ function subtraction(num1: number, num2: number): string | undefined {
   // would be worse than saying nothing
   if (answer < 0) {
     return undefined;
+  }
+
+  // Groep 3, within 10: a little is counted back, 8 - 3 as 8 - 1 - 1 - 1; more, or close to the first
+  // number, is counted up from what is taken (aanvullen), 7 - 5 as 5 + 2 = 7. One less is the number
+  // before, and stays quiet as every sum within 10 was (2026-12-10)
+  if (Number.isInteger(num1) && Number.isInteger(num2) && num1 <= 10 && num2 >= 1 && num2 < num1) {
+    if (num2 === 1) {
+      return undefined;
+    }
+    if (num2 <= MOST_JUMPS && num2 <= answer) {
+      return jumps(num1, '-', num2);
+    }
+    return `${num2} + ${answer} = ${num1}${THEN}${num1} - ${num2} = ${answer}`;
   }
 
   if (num1 > 10 && num1 < 20 && num2 < 10 && answer < 10 && answer >= 0) {

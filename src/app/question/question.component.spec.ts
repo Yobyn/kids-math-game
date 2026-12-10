@@ -1238,16 +1238,28 @@ describe('QuestionComponent showing how', () => {
   });
 
   it('says nothing when the fact has no method worth showing', () => {
-    // 3 + 4 never crosses ten; the "method" would be the answer again
-    ask(3, 4);
+    // 4 + 5 is known by its shape, not counted. This was 3 + 4, quiet as every sum within ten was; it
+    // is now counted on from the 4 (2026-12-10)
+    ask(4, 5);
 
-    answer('6');
     answer('8');
+    answer('10');
 
     expect(component.wrongAttempts).toBe(2);
     expect(component.workedLine).toBe('');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.worked-step')).toBeNull();
+  });
+
+  it('counts a sum within ten on from the bigger number, one jump at a time, wrapped between its steps (2026-12-10)', () => {
+    ask(3, 4);
+
+    answer('6');
+    answer('8');
+    fixture.detectChanges();
+
+    const parts: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.worked-part'));
+    expect(parts.map(part => part.textContent)).toEqual(['3 + 4 = 4 + 3', '→ 4 + 1 + 1 + 1 = 7']);
   });
 
   it('gives a money question its own line, not the sum behind it', () => {
@@ -3007,6 +3019,80 @@ describe('QuestionComponent telling a sum as a story (verhaaltjessommen, 2026-10
     answer('2');
     // not "20 + 60 = 80 → 2 + 6 = 8 → 20 + 60 = 80"
     expect(component.workedLine).toBe('2 + 6 = 8 → 20 + 60 = 80');
+  });
+
+  it('does not put a story\'s sum in front of a line that opens on it, and keeps it first where the line does not (2026-12-10)', () => {
+    // The language is held for the whole test bed: a second build alone would still speak the first
+    const speak = (language: string, grade = '1') => {
+      build(language, grade);
+      component.languageService.setLanguage(language as any);
+    };
+    const missed = (question: AskedQuestion) => {
+      ask(question);
+      answer('1');
+      answer('0');
+      return component.workedLine;
+    };
+    speak('nl');
+    const stickers = { num1: 2, num2: 5, operation: '+', story: { id: 'plus-stickers', who: 8, other: 0 } };
+    ask(stickers);
+    expect(component.storyLine).toContain('Julia heeft 2 stickers. Julia krijgt er 5 bij.');
+    // not "2 + 5 = 7 → 2 + 5 = 5 + 2 → 5 + 1 + 1 = 7"
+    expect(missed(stickers)).toBe('2 + 5 = 5 + 2 → 5 + 1 + 1 = 7');
+    // a line that is the story's sum stays that sum
+    expect(missed({ num1: 9, num2: 1, operation: '+', story: BIRDS })).toBe('9 + 1 = 10');
+
+    speak('en');
+    const cookies = { num1: 8, num2: 3, operation: '-', story: { id: 'min-koekjes', who: 8, other: 0 } };
+    ask(cookies);
+    expect(component.storyLine).toContain('Julia has 8 cookies. Julia eats 3.');
+    expect(missed(cookies)).toBe('8 \u2212 3 = 5 → 8 \u2212 1 \u2212 1 \u2212 1 = 5');
+
+    speak('es');
+    const galletas = { num1: 7, num2: 5, operation: '-', story: { id: 'min-koekjes', who: 8, other: 0 } };
+    ask(galletas);
+    expect(component.storyLine).toContain('Julia tiene 7 galletas. Se come 5.');
+    // ends on the story's sum, which it then says once
+    expect(missed(galletas)).toBe('5 + 2 = 7 → 7 \u2212 5 = 2');
+
+    // A written form's line keeps the story's sum in front, as before, even where it opens on it
+    speak('nl', '7');
+    expect(missed({ num1: 12, num2: 15, operation: '-', form: 'negatief', story: { id: 'negatief-kouder', who: 0, other: 1 } }))
+      .toBe('12 \u2212 15 = \u22123 → 12 \u2212 15 = 12 + \u221215 → 15 \u2212 12 = 3 → \u22123');
+  });
+
+  it('works a groep 3 sum within ten on the card the same in every language, with the card\'s minus (2026-12-10)', () => {
+    const lines: { [sum: string]: string } = {
+      '2 + 5': '2 + 5 = 5 + 2 → 5 + 1 + 1 = 7',
+      '3 + 4': '3 + 4 = 4 + 3 → 4 + 1 + 1 + 1 = 7',
+      '1 + 4': '1 + 4 = 4 + 1 → 4 + 1 = 5',
+      '6 + 3': '6 + 1 + 1 + 1 = 9',
+      '2 + 2': '2 + 1 + 1 = 4',
+      '7 + 3': '7 + 1 + 1 + 1 = 10',
+      '8 − 3': '8 − 1 − 1 − 1 = 5',
+      '10 − 2': '10 − 1 − 1 = 8',
+      '5 − 3': '3 + 2 = 5 → 5 − 3 = 2',
+      '7 − 5': '5 + 2 = 7 → 7 − 5 = 2',
+      '10 − 4': '4 + 6 = 10 → 10 − 4 = 6',
+      '9 − 8': '8 + 1 = 9 → 9 − 8 = 1',
+      '6 + 1': '',
+      '4 + 5': '',
+      '5 + 5': '',
+      '7 − 1': ''
+    };
+    ['nl', 'en', 'es'].forEach(language => {
+      build(language);
+      component.languageService.setLanguage(language as any);
+      expect(component.languageService.getLanguage()).toBe(language as any);
+      Object.keys(lines).forEach(sum => {
+        const [num1, sign, num2] = sum.split(' ');
+        ask({ num1: +num1, num2: +num2, operation: sign === '+' ? '+' : '-' });
+        answer('99');
+        answer('98');
+        expect(component.wrongAttempts).withContext(`${language} ${sum}`).toBe(2);
+        expect(component.workedLine).withContext(`${language} ${sum}`).toBe(lines[sum]);
+      });
+    });
   });
 
   it('shows the sum first after two tries, and keeps the fact behind it as the sum', () => {

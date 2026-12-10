@@ -1236,8 +1236,12 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
       // Written as the workbook writes it: 23 : 4 = 5 rest 3, 3 m = 300 cm, ¼ van 20 = 5
       const storySum = this.inCardSigns(this.storyLine ? this.writtenSum() : '');
       const line = this.inCardSigns(step);
-      // A step that ends on the story's own sum already says it: "2 + 6 = 8 → 20 + 60 = 80", not that sum twice
-      const saysSum = storySum !== '' && (line === storySum || line.endsWith(` → ${storySum}`));
+      // A step that ends on the story's own sum already says it: "2 + 6 = 8 → 20 + 60 = 80", not that sum twice.
+      // So does a sum's line that opens on it, "2 + 5 = 5 + 2 → 5 + 1 + 1 = 7": not "2 + 5 = 7" in front. A
+      // written form's line keeps the sum in front as before: klas 1 and 2's "12 − 15 = 12 + −15 → …"
+      // opens on it too, and was not weighed in this change (2026-12-10)
+      const opensOnSum = !this.currentQuestion.form && line.startsWith(`${storySum.split(' = ')[0]} = `);
+      const saysSum = storySum !== '' && (line === storySum || line.endsWith(` → ${storySum}`) || opensOnSum);
       this.workedLine = longGrouped([saysSum ? '' : storySum, line].filter(Boolean).join(' → '));
       this.showOkButton = true;
       this.results.push(false);
