@@ -142,7 +142,7 @@ describe('the facts an adult is asked to practise', () => {
   });
 
   it('shows a fact missed in a written form as it was asked, with the fact that form is taught through', () => {
-    // 10 - 7 alone has no method worth showing; 7 + ? = 10 is worked out by taking away
+    // 7 + ? = 10 is worked out by taking away, as the form asks it (10 - 7 alone is counted up: 7 + 3 = 10)
     const plan = practicePlan([], [{ ...fact(10, 7, '-'), form: 'aanvullen' }, { ...fact(7, 7, '+'), form: 'dubbel' }]);
 
     expect(plan.facts.map(item => item.question)).toEqual(['7 + ? = 10', '7 + 7']);
@@ -342,9 +342,17 @@ describe('the facts an adult is asked to practise', () => {
   });
 
   it('leaves the line off a fact that has no method worth showing', () => {
-    const plan = practicePlan([], [fact(2, 3, '+')]);
+    // 4 + 5 is known by its shape. This was 2 + 3, quiet as every sum within ten was; it is now counted
+    // on from the 3 (2026-12-10)
+    const plan = practicePlan([], [fact(4, 5, '+')]);
 
     expect(plan.facts[0].worked).toBeUndefined();
+  });
+
+  it('carries the jumps a sum within ten is counted in, from the bigger number (2026-12-10)', () => {
+    const plan = practicePlan([], [fact(2, 3, '+')]);
+
+    expect(plan.facts[0].worked).toBe('2 + 3 = 3 + 2 → 3 + 1 + 1 = 5');
   });
 
   it('shows a money question as the pile it was, with its own method', () => {

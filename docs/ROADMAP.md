@@ -737,6 +737,91 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 35: a sum within 10 counted in jumps of one on the
+  number line, as groep 3 counts it (2026-12-10).** Rounds were played as a
+  child on a phone (groep 3 B and M, groep 4, 5 and 6, klas 1, at 320, 360
+  and 390px in nl, en and es, every even question missed twice), and 20 000
+  sums per moment were drawn for groep 3 to 6. In groep 3 a sum within 10
+  missed twice got the answer and nothing else: every plain sum of groep 3 B,
+  46% of groep 3 M's ("2 + 5", "10 − 4", "3 − 1" were played), with 380px
+  of empty card down to Next. That was the quiet rule of runs 14 and 20,
+  "single figures within 10" left quiet because "the method would just be
+  the answer again". It holds for one more and one less, but not for 2 + 5,
+  which groep 3 counts on from the 5, in the jumps the same round's number
+  line cards already write. This run overturns that rule. Now
+  (worked-step.ts, a within-10 branch in `addition` and in `subtraction`)
+  the sums are worked as groep 3 is taught to count them, in jumps of one:
+  - on from the bigger number: "2 + 5 = 5 + 2 → 5 + 1 + 1 = 7", "6 + 3"
+    as "6 + 1 + 1 + 1 = 9";
+  - back a little, when what is taken is 3 at most and no more than what
+    is left: "8 − 1 − 1 − 1 = 5", "10 − 1 − 1 = 8";
+  - otherwise up from the smaller (aanvullen): "5 + 2 = 7 → 7 − 5 = 2",
+    "4 + 6 = 10 → 10 − 4 = 6".
+
+  Exactly 24 of the 90 stay quiet: one more (x + 1 with the 1 second),
+  one less (x − 1) and the facts known by their shape, 4 + 4, 4 + 5, 4 + 6
+  and 5 + 5. Three jumps at most (`MOST_JUMPS`, which can drop to two if a
+  school would rather move to the structures sooner); two steps at most, of
+  18 characters at most; every number 1 to 10. The lines are for whole
+  numbers only: a jump of one is not counted in halves, so "2.5 + 1.5"
+  stays quiet, as it was (review). The lines are the same in
+  nl, en and es, with the card's "−". Told as a story, a line that opens on
+  the story's own sum no longer gets that sum in front: the stickers story
+  on 2 + 5 is "2 + 5 = 5 + 2 → 5 + 1 + 1 = 7", not "2 + 5 = 7 → 2 + 5 =
+  5 + 2 → …" (question.component.ts, one more `saysSum` case). The brief
+  expected no other line to open on its story's sum, but the fingerprint
+  found klas 1 and 2's `negatief` stories do ("12 − 15 = 12 + −15 → …"):
+  the brief's check had looked for "12 − 15 = = ", the card's "=" twice,
+  and so found none. So a written form's line keeps the story's sum in
+  front, as before, and a spec holds it. The grown-ups' plan carries the
+  new lines ("2 + 3 = 3 + 2 → 3 + 1 + 1 = 5").
+
+  Nothing else moved. A seeded fingerprint of every worked line, groep 3 to
+  klas 4, every moment and every topic, in nl, en and es (42 000 rows), was
+  taken before and after: the 1146 rows that differ are all plain sums of
+  `plus-tot-10-klein`, `min-tot-10-klein`, `plus-tot-10`, `min-tot-10` and
+  `dubbel-tot-10`, quiet before. A second fingerprint was taken on the card
+  itself, with every line composed after two real misses, bare and told as
+  up to three fitting stories, 22 560 rows. The 1224 rows that differ are
+  all in those five topics, and no line says its sum twice. Specs, written
+  first and run red on main (8 failed), hold the brief's 13 card examples
+  and 4 story examples word for word in nl, en and es. They sweep all 90
+  sums and 1500 drawn ones by the rules above, and check the bare 3 + 4 in
+  its two `.worked-part`s and the plan's 2 + 3. The global sweep "never
+  prints a sum that does not hold" now reads a step as a chain, left to
+  right, with a sum allowed on the right ("2 + 5 = 5 + 2"). It refuses a
+  chain that mixes + with ×, and still catches a false step: three mutants
+  (a false swap, a false count-up, one jump short) each failed it. The
+  three specs that pinned the old quiet now pin 9 + 1, 6 + 1, 7 − 1, 4 + 5
+  and 5 + 5 (worked-step), 4 + 5 (card) and 4 + 5 (plan). Measured after
+  two real misses on groep 3 M rounds, beside main, in px from the top of
+  the screen: at 320x568 the widest line, "3 + 4 = 4 + 3 → 4 + 1 + 1 + 1 =
+  7", takes two rows (96 and 148px) and Next does not move (508–555 in nl,
+  en and es; 514–561 with the easier offer open, on screen). At 568x320 the
+  line is one row and Next is on screen (266–314, was 267–315). With the
+  offer open on a bare card, Next is at 283–331, 11px of its 48 below the
+  screen (on main, with no line, 267–315). "Nee, ga door" stays whole at
+  209–257, and after either button Next is on screen at 203–251. That is
+  where a story card with a line already stands: 281–329 on main and now.
+  No words, no CSS; worked-step.ts and the composer are in the lazy question
+  chunk, main.js is byte for byte as before and the first load stays
+  360.19 kB. Left for a later run: doubles of 2 and 3 counted on
+  ("3 + 1 + 1 + 1 = 6") rather than said as a double;
+  "1 + 6 = 6 + 1 → 6 + 1 = 7", the swap as asked, whose second step is the
+  one more that is otherwise kept quiet (a teacher may rather have
+  "1 + 6 = 6 + 1" alone); groep 3 E's bridge from the smaller number
+  ("3 + 9" as "3 + 7 = 10 → 10 + 2 = 12", where a teacher starts at 9);
+  klas 1 and 2's `negatief` story line that opens on
+  its own sum after the sum itself; pictures after two misses (dots, a
+  rekenrek, a drawn number line with arcs), a design run that needs CSS;
+  money piles of five coins or more and "5c × 7" in that order; cents
+  written "c"; te × te near a ten; the measure story and other story lines
+  that open on the answer; the area line and "1/6 = 1/6"; `procent-stappen`
+  and the growth factor asked the other way round; the coin purse emptied
+  after a first miss; the hyphen minus in the grown-ups' plan's lines; at
+  568x320 with the easier offer open, Next 11px below the screen until the
+  offer is answered; and the test-order flake older than this run
+  (language.service.spec.ts:202 and seed 74888).
 - **Look and feel, run 38: Kikkersprong step 2a, the landing
   (2026-12-10).** Seven whole games of Kikkersprong were played as a child
   (nl 320x568 groep 3, es 320x568 klas 2, nl 320x568 under reduced motion,
@@ -4417,9 +4502,12 @@ order; a single screenshot cannot show whether a tap did anything.
   the tests read every printed step back as arithmetic rather than checking
   its wording.
   What is missing: facts whose method is just the answer again get no line,
-  which is right, but it means the youngest players (whose sums never cross
-  ten) rarely see one. Money questions used to get none at all; they now
-  carry their own, built where the question is (see Money, above).
+  which is right, but it meant the youngest players (whose sums never cross
+  ten) rarely saw one; since 2026-12-10 (questions run 35) groep 3's sums
+  within 10 are counted in jumps of one, and only one more, one less and
+  the facts known by their shape stay quiet. Money questions used to get
+  none at all; they now carry their own, built where the question is (see
+  Money, above).
 
 ### Keeping a child coming back
 

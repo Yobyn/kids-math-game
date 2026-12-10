@@ -53,8 +53,8 @@ the change: "€3,35 + 65c = €4", "€4 + €6 = €10" (2026-12-06).
 
 | Moment | What is asked | Example |
 | --- | --- | --- |
-| B | Adding and taking away within 10, small numbers | 3 + 2, 7 − 1 |
-| M | +/− within 10, all of it; aanvullen to 10 | 6 + 4, 9 − 5, 7 + ? = 10 |
+| B | Adding and taking away within 10, small numbers (worked after two tries in jumps of one on the number line, from the bigger number: 2 + 5 = 5 + 2 → 5 + 1 + 1 = 7; back: 8 − 1 − 1 − 1 = 5; up from the smaller when they are close: 5 + 2 = 7 → 7 − 5 = 2; one more, one less and 4 + 4, 4 + 5, 4 + 6, 5 + 5 stay quiet) | 3 + 2, 7 − 1 |
+| M | +/− within 10, all of it (worked the same way); aanvullen to 10 | 6 + 4, 9 − 5, 7 + ? = 10 |
 | M | Adding within 20 without crossing the ten (worked from the ones after two tries: 3 + 4 = 7 → 10 + 7 = 17) | 13 + 4, 17 − 5 |
 | M | Doubles within 10 | 4 + 4, dubbel 5 |
 | M | Getallenlijn 0 to 20: welk getal hoort bij de pijl? | the arrow at 13 |

@@ -4,25 +4,51 @@ import { workedStep } from './worked-step';
 /**
  * Reads a printed step back as arithmetic. A worked example that is wrong is
  * worse than none at all, so the tests check the sums rather than the wording.
+ * Each step has one "=": on its right the number it comes to, or the sum it is
+ * swapped for, "2 + 5 = 5 + 2", which must then come to the same (2026-12-10).
+ * `right` is that side as a number, so a line that ends on a sum is no answer.
  */
-function equations(step: string): { left: string; right: number }[] {
+function equations(step: string): { left: string; right: number; said: string }[] {
   return step.split('→').map(part => {
-    const [left, right] = part.split('=');
-    return { left: left.trim(), right: Number(right.trim()) };
+    const sides = part.split('=');
+    if (sides.length !== 2) {
+      throw new Error(`not one "=" in ${part}`);
+    }
+    const [left, said] = sides.map(side => side.trim());
+    return { left, right: Number(said), said };
   });
 }
 
+/**
+ * A sum read left to right, however long: "5 + 1 + 1" is 7, a lone number is
+ * itself. Only + and - or only × and ÷ in one sum, so left to right is the
+ * order it is worked in; a chain that mixed them is refused, not guessed at
+ * (it read only "a op b" before the counted jumps of 2026-12-10).
+ */
 function evaluate(expression: string): number {
-  const [a, operator, b] = expression.split(' ');
-  const left = Number(a);
-  const right = Number(b);
-  switch (operator) {
-    case '+': return left + right;
-    case '-': return left - right;
-    case '×': return left * right;
-    case '÷': return left / right;
-    default: throw new Error(`unknown operator ${operator}`);
+  const [first, ...rest] = expression.split(' ');
+  const number = (text: string): number => {
+    if (text === undefined || text === '' || !Number.isFinite(Number(text))) {
+      throw new Error(`not a number: "${text}" in ${expression}`);
+    }
+    return Number(text);
+  };
+  const signs = rest.filter((_, i) => i % 2 === 0);
+  if (rest.length % 2 || (signs.some(sign => '+-'.includes(sign)) && signs.some(sign => '×÷'.includes(sign)))) {
+    throw new Error(`cannot read ${expression}`);
   }
+  let value = number(first);
+  for (let i = 0; i < rest.length; i += 2) {
+    const next = number(rest[i + 1]);
+    switch (rest[i]) {
+      case '+': value += next; break;
+      case '-': value -= next; break;
+      case '×': value *= next; break;
+      case '÷': value /= next; break;
+      default: throw new Error(`unknown operator ${rest[i]}`);
+    }
+  }
+  return value;
 }
 
 function answerFor(num1: number, num2: number, operation: string): number {
@@ -57,8 +83,8 @@ describe('every step it prints is true', () => {
           }
 
           checked++;
-          equations(step).forEach(({ left, right }) => {
-            expect(evaluate(left)).toBe(right);
+          equations(step).forEach(({ left, said }) => {
+            expect(evaluate(left)).withContext(step).toBe(evaluate(said));
           });
         }
       }
@@ -455,12 +481,145 @@ describe('the tables of 2 and 5, as groep 4 learns them (2026-11-25)', () => {
   });
 });
 
+describe('a sum within 10, counted in jumps of one as groep 3 counts it on the number line (2026-12-10)', () => {
+  // Every sum within 10 was quiet: "the method would just be the answer again" (2026-10 and 2026-11).
+  // That holds for one more and one less, which stay quiet, but not for 2 + 5: groep 3 starts at the 5
+  // and counts on, 6, 7, and writes the jumps as the game's number line lines already do
+  it('counts on from the bigger number', () => {
+    expect(workedStep(2, 5, '+')).toBe('2 + 5 = 5 + 2 → 5 + 1 + 1 = 7');
+    expect(workedStep(3, 4, '+')).toBe('3 + 4 = 4 + 3 → 4 + 1 + 1 + 1 = 7');
+    expect(workedStep(1, 4, '+')).toBe('1 + 4 = 4 + 1 → 4 + 1 = 5');
+    expect(workedStep(6, 3, '+')).toBe('6 + 1 + 1 + 1 = 9');
+    expect(workedStep(2, 2, '+')).toBe('2 + 1 + 1 = 4');
+    expect(workedStep(7, 3, '+')).toBe('7 + 1 + 1 + 1 = 10');
+  });
+
+  it('counts back a little, and up from the smaller number when the two are close', () => {
+    expect(workedStep(8, 3, '-')).toBe('8 - 1 - 1 - 1 = 5');
+    expect(workedStep(10, 2, '-')).toBe('10 - 1 - 1 = 8');
+    expect(workedStep(5, 3, '-')).toBe('3 + 2 = 5 → 5 - 3 = 2');
+    expect(workedStep(7, 5, '-')).toBe('5 + 2 = 7 → 7 - 5 = 2');
+    expect(workedStep(10, 4, '-')).toBe('4 + 6 = 10 → 10 - 4 = 6');
+    expect(workedStep(9, 8, '-')).toBe('8 + 1 = 9 → 9 - 8 = 1');
+  });
+
+  /** What is wrong with the line for a op b, by the rules groep 3 counts with; none when it is right. */
+  function faults(a: number, b: number, operation: string, line: string | undefined): string[] {
+    const card = `${a} ${operation} ${b}`;
+    const answer = answerFor(a, b, operation);
+    const [big, small] = [Math.max(a, b), Math.min(a, b)];
+    const quiet = operation === '+' ? (small === 1 && a >= b) || small >= 4 : b === 1;
+    if (!line) {
+      return quiet ? [] : [`${card}: no line`];
+    }
+    if (quiet) {
+      return [`${card}: should be quiet, is ${line}`];
+    }
+    const found: string[] = [];
+    const steps = line.split(' → ');
+    const counting = (step: string, start: number, sign: string, jumps: number) =>
+      step === `${start}${` ${sign} 1`.repeat(jumps)} = ${operation === '+' ? a + b : a - b}`;
+    equations(line).forEach(({ left, said }) => {
+      if (evaluate(left) !== evaluate(said)) {
+        found.push(`${card}: false step in ${line}`);
+      }
+    });
+    if (!line.split(/ [+=\-→] /).every(figure => /^([1-9]|10)$/.test(figure))) {
+      found.push(`${card}: a number that is not 1 to 10 in ${line}`);
+    }
+    if (equations(line)[steps.length - 1].said !== String(answer)) {
+      found.push(`${card}: does not end on ${answer}: ${line}`);
+    }
+    if (operation === '+') {
+      const swapped = a < b;
+      const expected = swapped ? [`${a} + ${b} = ${b} + ${a}`, 'count'] : ['count'];
+      const jumps = small;
+      if (steps.length !== expected.length || (swapped && steps[0] !== expected[0])
+          || !counting(steps[steps.length - 1], big, '+', jumps) || jumps > 3 || (!swapped && jumps < 2)) {
+        found.push(`${card}: not counted on from ${big} in ones: ${line}`);
+      }
+    } else {
+      const rest = a - b;
+      if (b <= 3 && b <= rest) {
+        if (steps.length !== 1 || !counting(steps[0], a, '-', b)) {
+          found.push(`${card}: not counted back from ${a} in ones: ${line}`);
+        }
+      } else {
+        const known = Math.min(b, rest) <= 3 || [[4, 4], [4, 5], [4, 6], [5, 5]]
+          .some(([x, y]) => Math.min(b, rest) === x && Math.max(b, rest) === y);
+        if (steps.length !== 2 || steps[0] !== `${b} + ${rest} = ${a}` || steps[1] !== `${a} - ${b} = ${rest}` || !known) {
+          found.push(`${card}: not counted up from ${b}: ${line}`);
+        }
+      }
+    }
+    if (line === `${card} = ${answer}`) {
+      found.push(`${card}: the card again`);
+    }
+    if (steps.length > 2 || steps.some(step => step.length > 18)) {
+      found.push(`${card}: too long: ${line}`);
+    }
+    return found;
+  }
+
+  it('works every one of the 90 sums within 10 by those rules, and leaves only one more, one less and the shape facts quiet', () => {
+    const found: string[] = [];
+    let [lines, quiet] = [0, 0];
+    for (let a = 1; a <= 10; a++) {
+      for (let b = 1; b <= 10; b++) {
+        (['+', '-'] as const).filter(operation => operation === '+' ? a + b <= 10 : b < a).forEach(operation => {
+          const line = workedStep(a, b, operation);
+          line ? lines++ : quiet++;
+          found.push(...faults(a, b, operation, line));
+        });
+      }
+    }
+    expect(found).toEqual([]);
+    expect([lines, quiet]).toEqual([66, 24]);
+  });
+
+  it('holds those rules over every groep 3 topic within 10, as they are drawn', () => {
+    const random = (() => { let seed = 35; return () => (seed = (seed * 16807) % 2147483647) / 2147483647; })();
+    const found: string[] = [];
+    ['plus-tot-10-klein', 'min-tot-10-klein', 'plus-tot-10', 'min-tot-10', 'dubbel-tot-10'].forEach(topic => {
+      for (let i = 0; i < 300; i++) {
+        const sum = TOPICS[topic](random);
+        found.push(...faults(sum.num1, sum.num2, sum.operation, workedStep(sum.num1, sum.num2, sum.operation)).map(fault => `${topic}: ${fault}`));
+      }
+    });
+    expect(found.slice(0, 5)).toEqual([]);
+  });
+
+  it('still says nothing for nought or less', () => {
+    expect(workedStep(0, 5, '+')).toBeUndefined();
+    expect(workedStep(5, 0, '+')).toBeUndefined();
+    expect(workedStep(5, 0, '-')).toBeUndefined();
+    expect(workedStep(5, 5, '-')).toBeUndefined();
+    expect(workedStep(-2, 5, '+')).toBeUndefined();
+    expect(workedStep(5, -2, '-')).toBeUndefined();
+  });
+
+  // The jumps are written as whole ones, so a number that is not whole would print a false line
+  // ("2.5 + 1 = 4"); it stays quiet, as it was before this run (review, 2026-12-10)
+  it('stays quiet for numbers that are not whole: a jump of one is not counted in halves', () => {
+    expect(workedStep(2.5, 1.5, '+')).toBeUndefined();
+    expect(workedStep(5, 2.5, '-')).toBeUndefined();
+    expect(workedStep(3.5, 1.5, '-')).toBeUndefined();
+    expect(workedStep(1.2, 3, '+')).toBeUndefined();
+    expect(workedStep(7.5, 5, '-')).toBeUndefined();
+    expect(workedStep(3, 1.5, '+')).toBeUndefined();
+  });
+});
+
 describe('when it says nothing', () => {
   it('stays quiet when the method would just be the answer again', () => {
-    // Nothing to explain about a sum that never crosses ten
-    expect(workedStep(3, 4, '+')).toBeUndefined();
+    // One more and one less are the next number and the one before: counted, they are the card again.
+    // 4 + 5 and 5 + 5 are known by their shape, not counted. These were 3 + 4 and 8 - 3, quiet as every
+    // sum within ten was; they are now counted on and back (2026-12-10)
     expect(workedStep(9, 1, '+')).toBeUndefined();
-    expect(workedStep(8, 3, '-')).toBeUndefined();
+    expect(workedStep(6, 1, '+')).toBeUndefined();
+    expect(workedStep(7, 1, '-')).toBeUndefined();
+    expect(workedStep(4, 5, '+')).toBeUndefined();
+    expect(workedStep(5, 5, '+')).toBeUndefined();
   });
 
   it('stays quiet about round numbers that hide no small sum', () => {
