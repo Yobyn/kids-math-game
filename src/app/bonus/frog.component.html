@@ -36,6 +36,12 @@
         <path d="M-5 -31 h10 l-5 7 z"></path>
       </g>
 
+      <!-- Where the frog came down: two rings spreading on the line, under the frog and not in it, so they stay as it hops on -->
+      <g *ngFor="let ripple of ripples" aria-hidden="true" [attr.transform]="'translate(' + markX(ripple.mark) + ' ' + lineY + ')'">
+        <ellipse class="frog-ripple" rx="16" ry="5"></ellipse>
+        <ellipse class="frog-ripple" rx="16" ry="5" [style.animation-delay.ms]="rippleGapMs"></ellipse>
+      </g>
+
       <!-- The frog, on its mark: it slides across as it leaps up (the arc), and squashes as it lands -->
       <g class="frog" [style.transform]="'translate(' + markX(frogMark) + 'px, ' + lineY + 'px)'"
          [style.transition-duration.ms]="calm ? 0 : hopMs">
@@ -52,7 +58,25 @@
           </g>
         </g>
       </g>
-      <text *ngIf="bubble && !goal" class="frog-chevron" aria-hidden="true" [attr.x]="markX(bubble.mark) + (bubble.toward === '›' ? 23 : -23)" [attr.y]="lineY - 4">{{ bubble.toward }}</text>
+      <!-- A found number's fly, level with the eyes, and the tongue from the mouth that pulls it in. Each is placed by its
+           outer group and moved by its inner one: a CSS transform would override a transform attribute. Under reduced
+           motion their animation is bound off here, not in the CSS, which has no bytes to spare, so the fly is caught
+           standing still -->
+      <ng-container *ngFor="let fly of flies">
+        <g aria-hidden="true" [attr.transform]="'translate(' + (markX(fly.mark) + 20 * fly.way) + ' ' + (lineY - 22) + ')'">
+          <g class="frog-fly" [style.--dx]="-15 * fly.way + 'px'" [style.animation]="calm ? 'none' : null">
+            <ellipse rx="4" ry="3"></ellipse>
+            <ellipse cx="-3" cy="-3" rx="3.5" ry="2.2" opacity=".6"></ellipse>
+            <ellipse cx="3" cy="-3" rx="3.5" ry="2.2" opacity=".6"></ellipse>
+          </g>
+        </g>
+        <g aria-hidden="true" [attr.transform]="'translate(' + (markX(fly.mark) + 5 * fly.way) + ' ' + (lineY - 10) + ')'">
+          <line class="frog-tongue" [attr.x2]="15 * fly.way" y2="-12" [style.animation]="calm ? 'none' : null"></line>
+        </g>
+      </ng-container>
+      <!-- After a first miss: a solid triangle at eye height, its tip towards the number asked -->
+      <path *ngIf="bubble && !goal" class="frog-chevron" aria-hidden="true"
+            [attr.d]="'M' + (markX(bubble.mark) + 20 * bubble.toward) + ' ' + (lineY - 26) + ' l' + 9 * bubble.toward + ' 7 l' + -9 * bubble.toward + ' 7 z'"></path>
       <text *ngIf="float" class="frog-float" [attr.x]="markX(frogMark)" [attr.y]="lineY - 34">{{ float }}</text>
     </svg>
 
@@ -61,6 +85,9 @@
          [attr.aria-label]="languageService.translate('frog-here').replace('{n}', bubble.text)"
          [style.left.px]="bubbleX(bubble.mark)"
          [style.top.px]="lineY - 30">{{ bubble.text }}</div>
+
+    <!-- Passing the best as it happens, as in the other games; below the line, under the found number, where nothing else is -->
+    <div class="bonus-record" *ngIf="recordShown" aria-live="polite" [style.top.px]="lineY + 58">🏆 {{ languageService.translate('bonus-new-best') }}</div>
 
     <!-- The number to hop to, on the board where the eyes are; it stands answered for a moment when it is settled -->
     <ng-container *ngIf="started && !ended">

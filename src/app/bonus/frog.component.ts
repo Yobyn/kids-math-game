@@ -10,8 +10,8 @@ import { bonusXp } from '../levels/level-curve';
 import { BONUS_WORDS } from './bonus-words';
 import { BOARD_MARGIN, END_PULSE, HIT_PULSE, MIN_BOARD } from './bonus.component';
 import { prefersReducedMotion } from './drawing';
-import { END_BUZZ, POINT_BUZZ } from './game-feel';
-import { SUMS_BEST_KEY, recordBonusBest } from './bonus-best';
+import { END_BUZZ, POINT_BUZZ, RECORD_PULSE, RECORD_SHOW_MS, passesBest } from './game-feel';
+import { SUMS_BEST_KEY, bonusBest, recordBonusBest } from './bonus-best';
 import { showWholeBoard } from './board-view';
 import { GameLevel, REVEAL_MISSED, REVEAL_RIGHT } from './game-sums';
 import { levelFor } from './game-level';
@@ -31,6 +31,15 @@ export const ARC_LOW = 24;
 export const ARC_HIGH = 56;
 /** After a second miss, how long the right mark is shown before the frog hops there by itself. */
 export const GIVE_MS = 600;
+/**
+ * The landing (step 2a, 2026-12-10): a ripple ring's life, and how much
+ * later the second ring starts; a found number's fly's life, and the catch
+ * half way through it, when the tongue reaches the fly and the chime sounds.
+ */
+export const RIPPLE_MS = 500;
+export const RIPPLE_GAP_MS = 120;
+export const FLY_MS = 420;
+export const CATCH_MS = 210;
 
 interface Mark {
   x: number;
@@ -42,6 +51,12 @@ interface Mark {
 interface Said {
   mark: number;
   text: string;
+}
+
+/** A found number's fly, by the frog on its mark, on the side facing the line's middle: +1 the right, −1 the left. */
+interface Fly {
+  mark: number;
+  way: number;
 }
 
 /**
@@ -98,8 +113,8 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   /** The asked number's chip: the words before the number, the number, the words after; one, fresh each time. */
   chips: string[][] = [];
   chipState: '' | 'right' | 'missed' = '';
-  /** After a miss, the number landed on, above the frog, and which way the asked one is. */
-  bubble: (Said & { toward: string }) | null = null;
+  /** After a miss, the number landed on, above the frog, and which way the asked one is: +1 to the right, −1 to the left. */
+  bubble: (Said & { toward: number }) | null = null;
   /** Found, or shown after a second miss: the number under the line, and a ring on it when shown. */
   tag: Said | null = null;
   goal = false;
@@ -107,12 +122,19 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   float: string | null = null;
   /** One dot a number: found, not found, the one now, or still to come (the hop track). */
   track: string[] = [];
+  /** The last landing's ripples, and a found number's fly: fresh each time, so each plays from its start. */
+  ripples: { mark: number }[] = [];
+  flies: Fly[] = [];
+  readonly rippleGapMs = RIPPLE_GAP_MS;
+  /** "New best!" on the board, the moment the game passes the best kept from earlier games. */
+  recordShown = false;
 
   readonly calm = prefersReducedMotion();
   /** Each number's outcome so far: found or not. */
   private outcomes: boolean[] = [];
   private pressing = false;
   private timers: number[] = [];
+  private bestBefore = 0;
 
   constructor(
     public languageService: LanguageService,
@@ -220,6 +242,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.started = true;
+    this.bestBefore = bonusBest(this.progressService.ownerKey(SUMS_BEST_KEY), 'frog');
     this.showAsked();
     showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
   }
@@ -296,11 +319,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.bubble = null;
     this.float = null;
     this.leap(mark);
-    if (this.calm) {
-      this.landed(mark, landed, points, streak);
-    } else {
-      this.after(this.hopMs, () => this.landed(mark, landed, points, streak));
-    }
+    this.onTouchdown(() => this.landed(mark, landed, points, streak));
   }
 
   /** Back to choosing what to play next. */
@@ -320,17 +339,43 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.frogMark = to;
   }
 
+  /** When the hop just leapt is over; at once under reduced motion, where the frog does not fly. */
+  private onTouchdown(then: () => void) {
+    if (this.calm) {
+      then();
+    } else {
+      this.after(this.hopMs, then);
+    }
+  }
+
   /**
-   * Where the frog came down. The number: points, a chime, and its number
-   * under the line. A first miss: the number landed on, above the frog, and
-   * a chevron towards the one asked; only a soft tap is heard. A second: the
-   * right mark and its number, and the frog hops there by itself.
+   * Every landing, the frog's own hop too, has a body and a sound, and never
+   * says "wrong" (step 2a, 2026-12-10): a soft plop, the one Ballonnen gives
+   * a balloon that was not the answer, and two rings spreading from the
+   * mark, none under reduced motion, where the frog on its pad says it.
+   */
+  private touchdown(mark: number) {
+    this.soundService.playPop();
+    if (!this.calm) {
+      const ripple = { mark };
+      this.ripples = [ripple];
+      this.after(RIPPLE_MS + RIPPLE_GAP_MS, () => this.ripples = this.ripples.filter(shown => shown !== ripple));
+    }
+  }
+
+  /**
+   * Where the frog came down. The number: points, and a fly the frog snaps
+   * out of the air on the side facing the line's middle, the chime at the
+   * catch (2026-12-10: the reward was only a green chip and a "+2"), with
+   * its number under the line. A first miss: the number landed on, above
+   * the frog, and a chevron towards the one asked. A second: the right
+   * mark and its number, and the frog hops there by itself.
    */
   private landed(mark: number, landed: Landed, points: number, streak: number) {
     const target = this.game.target;
+    this.touchdown(mark);
     if (landed !== 'right') {
-      this.bubble = { mark, text: this.written(mark), toward: target > mark ? '›' : '‹' };
-      this.soundService.playTap();
+      this.bubble = { mark, text: this.written(mark), toward: target > mark ? 1 : -1 };
     }
     if (landed === 'miss') {
       this.busy = false;
@@ -345,6 +390,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.after(GIVE_MS, () => {
         this.bubble = null;
         this.leap(target);
+        this.onTouchdown(() => this.touchdown(target));
       });
       this.after(REVEAL_MISSED * 1000, () => this.next());
       return;
@@ -352,12 +398,35 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.points = this.game.points;
     this.float = `+${points}`;
     this.chipShows('', target, 'right');
-    this.soundService.playStar(Math.min(4, streak));
     this.soundService.vibrate(POINT_BUZZ);
     this.pulseService.pulse(HIT_PULSE);
     const box = this.boardRef.nativeElement.getBoundingClientRect();
     this.pulseService.tap(box.left + this.markX(mark), box.top + this.lineY);
+    this.flies = [{ mark, way: mark <= this.game.line.steps / 2 ? 1 : -1 }];
+    // Not on the tenth number: the end card says it
+    const record = passesBest(this.bestBefore, this.game.points - points, this.game.points) && !frogDone(this.game);
+    this.after(CATCH_MS, () => {
+      this.soundService.playStar(Math.min(4, streak));
+      if (record) {
+        this.celebrateBest();
+      }
+    });
+    this.after(FLY_MS, () => this.flies = []);
     this.after(REVEAL_RIGHT * 1000, () => this.next());
+  }
+
+  /**
+   * The moment the game passes this child's best, as in the other three
+   * games: "New best!" on the board for a moment, a chime, a swell of the
+   * field and a right answer's double buzz. It praises the game, never the
+   * child. Below the line here, where nothing else of the frog's is.
+   */
+  private celebrateBest() {
+    this.recordShown = true;
+    this.pulseService.pulse(RECORD_PULSE);
+    this.soundService.playStar(3);
+    this.soundService.vibrate(END_BUZZ);
+    this.after(RECORD_SHOW_MS, () => this.recordShown = false);
   }
 
   /** The next number, or the end after the tenth. */
@@ -366,6 +435,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.goal = false;
     this.bubble = null;
     this.float = null;
+    this.flies = [];
     if (frogDone(this.game)) {
       this.end();
       return;
