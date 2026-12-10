@@ -5,7 +5,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FROG_SHAPE, FrogComponent, GIVE_MS, HOP_LONG_MS, HOP_MS, LINE_AT } from './frog.component';
 import { FROG_NUMBERS, FrogGame, FrogLine } from './frog-hop';
 import { BOARD_MARGIN, END_PULSE, HIT_PULSE, MIN_BOARD } from './bonus.component';
-import { END_BUZZ, POINT_BUZZ } from './game-feel';
+import { END_BUZZ, POINT_BUZZ, RECORD_PULSE, RECORD_SHOW_MS } from './game-feel';
 import { REVEAL_MISSED, REVEAL_RIGHT, rightPoints } from './game-sums';
 import { FieldPulseService } from '../services/field-pulse.service';
 import { ProgressService } from '../services/progress.service';
@@ -17,6 +17,32 @@ import { SUMS_BEST_KEY, bonusBest, recordBonusBest } from './bonus-best';
 const LINE_0_20: FrogLine = { from: 0, step: 1, steps: 20, labelled: [0, 10, 20], places: 0 };
 const TENTHS_3_4: FrogLine = { from: 30, step: 1, steps: 10, labelled: [0, 10], places: 1 };
 const LONGEST_HOP = HOP_MS + HOP_LONG_MS;
+/**
+ * The landing's timings as design brief 38 gives them (2026-12-10), written
+ * here rather than imported, so a changed constant is seen: the chime at the
+ * catch, the fly's life, a ripple ring's life and the second ring's lag.
+ */
+const CATCH = 210;
+const FLY = 420;
+const RIPPLE = 500;
+const RIPPLE_GAP = 120;
+/** One frame, after which what has gone must be gone. */
+const FRAME = 16;
+
+/** Whether two boxes on screen share no point. */
+function apart(a: DOMRect, b: DOMRect): boolean {
+  return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+}
+
+/** A theme token as the browser draws it, to compare with a drawn colour. */
+function token(name: string): string {
+  const probe = document.createElement('div');
+  probe.style.color = `var(${name})`;
+  document.body.appendChild(probe);
+  const colour = getComputedStyle(probe).color;
+  probe.remove();
+  return colour;
+}
 
 /** Every text the page shows, one per text node: what a child can read. */
 function textsShown(root: HTMLElement): string[] {
@@ -61,6 +87,7 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
     sounds = TestBed.inject(SoundService);
     spyOn(sounds, 'playStar');
     spyOn(sounds, 'playTap');
+    spyOn(sounds, 'playPop');
     spyOn(sounds, 'playSuccess');
     spyOn(sounds, 'vibrate');
     router = TestBed.inject(Router);
@@ -111,6 +138,22 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
     jasmine.clock().tick(ms);
     fixture.detectChanges();
   }
+
+  /** Hops, and stops the clock at the moment the frog comes down. */
+  function hopTo(mark: number) {
+    component.hop(mark);
+    fixture.detectChanges();
+    settle(component.hopMs);
+  }
+
+  const all = (selector: string) => Array.from(el().querySelectorAll(selector)) as HTMLElement[];
+  /** How many screen px a unit of the board's drawing is. */
+  const scale = () => svg().getBoundingClientRect().width / component.width;
+  /**
+   * Where the frog sits across the screen, from its mark: its slide is a CSS
+   * transition the test's clock does not move, so its drawn box lags behind.
+   */
+  const frogX = () => svg().getBoundingClientRect().left + component.markX(component.frogMark) * scale();
 
   describe('as it opens', () => {
     beforeEach(() => open());
@@ -298,6 +341,7 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       component.hop(13);
       settle();
       expect(component.points).toBe(rightPoints(0));
+      settle(CATCH);
       expect(sounds.playStar).toHaveBeenCalledWith(0);
       expect(sounds.vibrate).toHaveBeenCalledWith(POINT_BUZZ);
       expect(pulses.pulse).toHaveBeenCalledWith(HIT_PULSE);
@@ -316,6 +360,7 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       component.hop(next);
       settle();
       expect(component.points).toBe(rightPoints(0) + rightPoints(1));
+      settle(CATCH);
       expect(sounds.playStar).toHaveBeenCalledWith(1);
     });
 
@@ -326,12 +371,12 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       expect(bubble.getAttribute('role')).toBe('status');
       expect(bubble.getAttribute('aria-label')).toBe('Hier is 9');
       expect(bubble.textContent!.trim()).toBe('9');
-      expect(q('.frog-chevron').textContent!.trim()).toBe('›');
+      expect(centreX(q('.frog-chevron'))).toBeGreaterThan(frogX());
       // seen, not read out: the slider's content was heard as "0 10 20 ‹"
       expect(q('.frog-chevron').getAttribute('aria-hidden')).toBe('true');
       // above the frog; the line's numbers are below it
       expect(bubble.getBoundingClientRect().bottom).toBeLessThanOrEqual(q('.frog').getBoundingClientRect().top + 1);
-      expect(sounds.playTap).toHaveBeenCalled();
+      expect(sounds.playPop).toHaveBeenCalled();
       expect(sounds.vibrate).not.toHaveBeenCalled();
       expect(sounds.playStar).not.toHaveBeenCalled();
       expect(q('.bonus-heart')).toBeNull();
@@ -349,7 +394,7 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       component.game = { ...component.game, target: 3 };
       component.hop(9);
       settle();
-      expect(q('.frog-chevron').textContent!.trim()).toBe('‹');
+      expect(centreX(q('.frog-chevron'))).toBeLessThan(frogX());
     });
 
     it('shows the right mark after a second miss, and the frog hops there by itself, scoring nothing', () => {
@@ -397,6 +442,312 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       expect(parseFloat(getComputedStyle(number).fontSize) / words).toBeGreaterThanOrEqual(1.6);
       expect(Number(getComputedStyle(number).fontWeight)).toBeGreaterThanOrEqual(700);
       el().querySelectorAll('.frog-written').forEach(text => expect(parseFloat(getComputedStyle(text).fontSize)).toBeGreaterThanOrEqual(15));
+    });
+  });
+
+  describe('the landing (step 2a, 2026-12-10)', () => {
+    beforeEach(() => open());
+
+    /** The two rings, each centred on the mark where the frog came down, on the line. */
+    function ringsOn(mark: number) {
+      const rings = all('.frog-ripple');
+      expect(rings.length).withContext(`rings at mark ${mark}`).toBe(2);
+      const box = svg().getBoundingClientRect();
+      rings.forEach(ring => {
+        const drawn = ring.getBoundingClientRect();
+        expect(Math.abs(drawn.left + drawn.width / 2 - (box.left + component.markX(mark) * scale()))).withContext('across').toBeLessThan(1);
+        expect(Math.abs(drawn.top + drawn.height / 2 - (box.top + component.lineY * scale()))).withContext('down').toBeLessThan(1);
+      });
+    }
+
+    const noFly = () => q('.frog-fly') === null && q('.frog-tongue') === null;
+
+    it('plops once as the frog comes down on every landing, with rings at the mark, and never ticks', () => {
+      playOn(LINE_0_20, 13);
+      // a first miss
+      component.hop(9);
+      fixture.detectChanges();
+      settle(component.hopMs - 1);
+      expect(sounds.playPop).not.toHaveBeenCalled();
+      expect(q('.frog-ripple')).toBeNull();
+      settle(1);
+      expect(sounds.playPop).toHaveBeenCalledTimes(1);
+      ringsOn(9);
+      expect(noFly()).withContext('no fly on a first miss').toBeTrue();
+      // a second miss
+      hopTo(15);
+      expect(sounds.playPop).toHaveBeenCalledTimes(2);
+      ringsOn(15);
+      expect(noFly()).withContext('no fly on a second miss').toBeTrue();
+      // the frog's own hop to the right mark: down at GIVE_MS and its hop's time
+      settle(GIVE_MS);
+      expect(component.frogMark).toBe(13);
+      settle(component.hopMs - 1);
+      expect(sounds.playPop).toHaveBeenCalledTimes(2);
+      settle(1);
+      expect(sounds.playPop).toHaveBeenCalledTimes(3);
+      ringsOn(13);
+      settle(FLY);
+      expect(noFly()).withContext('no fly on the frog\'s own hop').toBeTrue();
+      settle(REVEAL_MISSED * 1000);
+      // a right landing
+      hopTo(component.game.target);
+      expect(sounds.playPop).toHaveBeenCalledTimes(4);
+      ringsOn(component.game.frog);
+      expect(sounds.playTap).not.toHaveBeenCalled();
+    });
+
+    it('starts the second ring 120 ms after the first, each for 500 ms, and has both gone by 620 ms', () => {
+      playOn(LINE_0_20, 13);
+      hopTo(9);
+      const [first, second] = all('.frog-ripple');
+      const ms = (time: string) => parseFloat(time) * 1000;
+      expect(ms(getComputedStyle(first).animationDelay)).toBeCloseTo(0, 5);
+      expect(ms(getComputedStyle(second).animationDelay)).toBeCloseTo(RIPPLE_GAP, 5);
+      expect(ms(getComputedStyle(first).animationDuration)).toBeCloseTo(RIPPLE, 5);
+      expect(ms(getComputedStyle(second).animationDuration)).toBeCloseTo(RIPPLE, 5);
+      expect(getComputedStyle(first).animationName).not.toBe('none');
+      settle(RIPPLE);
+      expect(all('.frog-ripple').length).withContext('the second ring still spreading').toBe(2);
+      settle(RIPPLE_GAP + FRAME);
+      expect(q('.frog-ripple')).toBeNull();
+    });
+
+    it('lays the rings across the line under the frog, not in it, so a quick next hop leaves them where they were', () => {
+      playOn(LINE_0_20, 13);
+      hopTo(9);
+      expect(q('.frog .frog-ripple')).toBeNull();
+      const parts = Array.from(svg().children);
+      const rings = parts.findIndex(part => part.querySelector('.frog-ripple'));
+      expect(rings).toBeGreaterThan(parts.findIndex(part => part.classList.contains('frog-axis')));
+      expect(rings).toBeLessThan(parts.findIndex(part => part.classList.contains('frog')));
+      // the next hop straight away: in the air the rings stay on 9, and the landing replaces them
+      component.hop(4);
+      fixture.detectChanges();
+      settle(100);
+      ringsOn(9);
+      settle(component.hopMs - 100);
+      ringsOn(4);
+    });
+
+    it('makes no sound and no ripple for a release on the frog\'s own mark', () => {
+      playOn(LINE_0_20, 13);
+      finger('pointerdown', 0, component.height - 30);
+      finger('pointerup', 0, component.height - 30);
+      settle();
+      expect(sounds.playPop).not.toHaveBeenCalled();
+      expect(q('.frog-ripple')).toBeNull();
+    });
+
+    it('lets the frog catch a fly on a found number, the chime at the catch 210 ms later, the rest at once', () => {
+      playOn(LINE_0_20, 13);
+      component.hop(13);
+      fixture.detectChanges();
+      settle(component.hopMs - 1);
+      // nothing before the landing that could say where the number is
+      expect(noFly()).toBeTrue();
+      settle(1);
+      expect(all('.frog-fly').length).toBe(1);
+      expect(all('.frog-tongue').length).toBe(1);
+      // the rest of a found number, at touchdown as in step 1
+      expect(component.points).toBe(rightPoints(0));
+      expect(q('.frog-float').textContent).toContain('+2');
+      expect(q('.bonus-sum').classList).toContain('right');
+      expect(q('.frog-tag').textContent!.trim()).toBe('13');
+      expect(sounds.vibrate).toHaveBeenCalledWith(POINT_BUZZ);
+      expect(pulses.pulse).toHaveBeenCalledWith(HIT_PULSE);
+      expect(pulses.tap).toHaveBeenCalled();
+      expect(sounds.playStar).not.toHaveBeenCalled();
+      settle(CATCH - 1);
+      expect(sounds.playStar).not.toHaveBeenCalled();
+      settle(1);
+      expect(sounds.playStar).toHaveBeenCalledOnceWith(0);
+      settle(FLY - CATCH - 1);
+      expect(noFly()).withContext('still catching').toBeFalse();
+      settle(1);
+      expect(noFly()).withContext('swallowed').toBeTrue();
+      expect(sounds.playStar).toHaveBeenCalledTimes(1);
+      // the next number still comes at REVEAL_RIGHT
+      settle(REVEAL_RIGHT * 1000 - FLY - 1);
+      expect(component.game.settled).toBe(1);
+      expect(q('.bonus-sum').classList).toContain('right');
+      settle(1);
+      expect(q('.bonus-sum').classList).not.toContain('right');
+    });
+
+    it('keeps the fly fully seen from its pop-in to the catch, and lets it fade only as it is pulled in', () => {
+      playOn(LINE_0_20, 13);
+      hopTo(13);
+      const fly = q('.frog-fly');
+      // the drawn opacity at a chosen moment of its animation, not at the moment the test happens to run
+      const [motion] = fly.getAnimations();
+      motion.pause();
+      const seen = (ms: number) => {
+        motion.currentTime = ms;
+        return parseFloat(getComputedStyle(fly).opacity);
+      };
+      expect(seen(FLY * 0.2)).withContext('popped in').toBe(1);
+      expect(seen(CATCH)).withContext('at the catch').toBe(1);
+      expect(seen(FLY - 1)).withContext('swallowed').toBeLessThan(0.1);
+    });
+
+    it('chimes higher for a longer run of numbers found, up to 4, and catches a fly found on the second try too', () => {
+      playOn(LINE_0_20, 13, { streak: 6 });
+      hopTo(13);
+      expect(component.points).toBe(rightPoints(6));
+      settle(CATCH);
+      expect(sounds.playStar).toHaveBeenCalledOnceWith(4);
+      settle(REVEAL_RIGHT * 1000);
+      (sounds.playStar as jasmine.Spy).calls.reset();
+      const target = component.game.target;
+      hopTo(target === 1 ? 2 : 1);
+      hopTo(target);
+      expect(component.points).toBe(rightPoints(6) + 1);
+      expect(all('.frog-fly').length).toBe(1);
+      expect(sounds.playStar).not.toHaveBeenCalled();
+      settle(CATCH);
+      expect(sounds.playStar).toHaveBeenCalledOnceWith(0);
+    });
+
+    it('turns the fly to the middle of the line, so it is never cut off at an end', () => {
+      // 13 of 20: the frog is right of the middle, so the fly is on its left
+      playOn(LINE_0_20, 13);
+      hopTo(13);
+      expect(centreX(q('.frog-fly'))).toBeLessThan(frogX());
+      settle(REVEAL_RIGHT * 1000);
+      component.game = { ...component.game, target: 3 };
+      component.showAsked();
+      hopTo(3);
+      expect(centreX(q('.frog-fly'))).toBeGreaterThan(frogX());
+    });
+
+    it('catches the tenth number\'s fly before the end card', () => {
+      playOn(LINE_0_20, 13, { settled: FROG_NUMBERS - 1 });
+      hopTo(13);
+      settle(CATCH);
+      expect(sounds.playStar).toHaveBeenCalledTimes(1);
+      expect(component.ended).toBeFalse();
+      expect(sounds.playSuccess).not.toHaveBeenCalled();
+      settle(REVEAL_RIGHT * 1000 - CATCH);
+      expect(component.ended).toBeTrue();
+      expect(sounds.playSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the fly, the tongue and the rings from a screen reader, so the slider is still read as "0 10 20"', () => {
+      playOn(LINE_0_20, 13);
+      hopTo(9);
+      // a first miss: rings and the chevron on the board, and nothing more to read in the slider
+      expect(textsShown(svg() as unknown as HTMLElement)).toEqual(['0', '10', '20']);
+      hopTo(13);
+      ['.frog-ripple', '.frog-fly', '.frog-tongue'].forEach(part => {
+        all(part).forEach(drawn => {
+          expect(drawn.closest('[aria-hidden="true"]')).withContext(part).not.toBeNull();
+          expect(textsShown(drawn)).withContext(part).toEqual([]);
+        });
+      });
+    });
+
+    it('celebrates passing the best as it happens: "Nieuw record!" at the catch, for 1.6 s, once a game', () => {
+      recordBonusBest(TestBed.inject(ProgressService).ownerKey(SUMS_BEST_KEY), 'frog', 3);
+      playOn(LINE_0_20, 13);
+      const buzzes = () => (sounds.vibrate as jasmine.Spy).calls.allArgs().filter(([buzz]) => buzz === END_BUZZ).length;
+      const swells = () => (pulses.pulse as jasmine.Spy).calls.allArgs().filter(([swell]) => swell === RECORD_PULSE).length;
+      // 2 points: not past 3
+      hopTo(13);
+      settle(REVEAL_RIGHT * 1000);
+      expect(q('.bonus-record')).toBeNull();
+      // 5 points: past it
+      hopTo(component.game.target);
+      expect(component.points).toBe(5);
+      expect(q('.bonus-record')).toBeNull();
+      settle(CATCH - 1);
+      expect(q('.bonus-record')).toBeNull();
+      expect(sounds.playStar).not.toHaveBeenCalledWith(3);
+      settle(1);
+      const record = q('.bonus-record');
+      expect(record.textContent!.trim()).toBe('🏆 Nieuw record!');
+      expect(record.getAttribute('aria-live')).toBe('polite');
+      expect(sounds.playStar).toHaveBeenCalledWith(3);
+      expect(buzzes()).toBe(1);
+      expect(swells()).toBe(1);
+      settle(RECORD_SHOW_MS - 1);
+      expect(q('.bonus-record')).not.toBeNull();
+      settle(1);
+      expect(q('.bonus-record')).toBeNull();
+      // the rest of the game: never again
+      while (component.game.settled < FROG_NUMBERS - 1) {
+        hopTo(component.game.target);
+        settle(CATCH);
+        expect(q('.bonus-record')).toBeNull();
+        settle(REVEAL_RIGHT * 1000);
+      }
+      expect(buzzes()).toBe(1);
+      expect(swells()).toBe(1);
+    });
+
+    it('says nothing mid-game with no best kept yet', () => {
+      playOn(LINE_0_20, 13);
+      for (let n = 0; n < 3; n++) {
+        hopTo(component.game.target);
+        settle(CATCH);
+        expect(q('.bonus-record')).toBeNull();
+        settle(REVEAL_RIGHT * 1000);
+      }
+      expect(pulses.pulse).not.toHaveBeenCalledWith(RECORD_PULSE);
+    });
+
+    it('leaves passing the best on the tenth number to the end card', () => {
+      recordBonusBest(TestBed.inject(ProgressService).ownerKey(SUMS_BEST_KEY), 'frog', 4);
+      playOn(LINE_0_20, 13, { settled: FROG_NUMBERS - 1, points: 4 });
+      component.points = 4;
+      hopTo(13);
+      settle(CATCH);
+      expect(q('.bonus-record')).toBeNull();
+      expect(pulses.pulse).not.toHaveBeenCalledWith(RECORD_PULSE);
+      settle(REVEAL_RIGHT * 1000);
+      expect(component.ended).toBeTrue();
+      expect(q('.bonus-card[role=status]').textContent).toContain('🏆 Nieuw record!');
+    });
+
+    /** After a first miss on 9: the chevron, and where the frog sits, in the board's units. */
+    function chevronAfterMiss(target: number) {
+      playOn(LINE_0_20, target);
+      hopTo(9);
+      return q('.frog-chevron') as unknown as SVGPathElement;
+    }
+
+    [[13, 1], [3, -1]].forEach(([target, way]) => {
+      it(`points the way after a first miss with a solid triangle towards ${target}, at least 9 by 14, clear of the marks, bubble and eyes`, () => {
+        const chevron = chevronAfterMiss(target);
+        expect(chevron.tagName).toBe('path');
+        expect(chevron.getAttribute('aria-hidden')).toBe('true');
+        expect(chevron.textContent!.trim()).toBe('');
+        expect(getComputedStyle(chevron).fill).toBe(token('--accent-blue-text'));
+        const box = chevron.getBoundingClientRect();
+        expect(box.width / scale()).toBeGreaterThanOrEqual(9 - 0.01);
+        expect(box.height / scale()).toBeGreaterThanOrEqual(14 - 0.01);
+        // a triangle with its base by the frog and its tip towards the number
+        const x = component.markX(9);
+        const y = component.lineY;
+        // isPointInFill is newer than this TypeScript's DOM types
+        const shape = chevron as unknown as { isPointInFill(point: DOMPointInit): boolean };
+        const inFill = (across: number, down: number) => shape.isPointInFill(new DOMPoint(x + across * way, y + down));
+        expect(inFill(21, -24)).withContext('by the base, high').toBeTrue();
+        expect(inFill(21, -14)).withContext('by the base, low').toBeTrue();
+        expect(inFill(28, -19)).withContext('by the tip').toBeTrue();
+        expect(inFill(28, -24)).withContext('beside the tip').toBeFalse();
+        expect(inFill(19, -19)).withContext('the frog\'s side').toBeFalse();
+        // clear of the tallest mark by 4px, of the bubble and of the eyes
+        const marks = all('.frog-mark').map(mark => mark.getBoundingClientRect().top);
+        expect(box.bottom).toBeLessThanOrEqual(Math.min(...marks) - 4 * scale() + 0.01);
+        expect(apart(box, q('.frog-bubble').getBoundingClientRect())).withContext('the bubble').toBeTrue();
+        // the eyes reach 10.5 either side of the frog's middle
+        const eyes = frogX() + 10.5 * scale() * way;
+        expect(way > 0 ? box.left >= eyes : box.right <= eyes).withContext('clear of the eyes').toBeTrue();
+        // a second miss shows the mark itself: no chevron
+        hopTo(15);
+        expect(q('.frog-chevron')).toBeNull();
+      });
     });
   });
 
@@ -523,6 +874,17 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       expect(component.written(7)).toBe('3,7');
     });
 
+    [['en', '🏆 New best!'], ['es', '🏆 ¡Nuevo récord!']].forEach(([language, words]) => {
+      it(`says "${words}" mid-game in ${language}, with the other games' words`, async () => {
+        await open(language);
+        recordBonusBest(TestBed.inject(ProgressService).ownerKey(SUMS_BEST_KEY), 'frog', 1);
+        playOn(LINE_0_20, 13);
+        hopTo(13);
+        settle(CATCH);
+        expect(q('.bonus-record').textContent!.trim()).toBe(words);
+      });
+    });
+
     it('says the end card\'s words in English and Spanish', async () => {
       await open('es');
       component.start();
@@ -556,9 +918,52 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       fixture.detectChanges();
       expect(component.frogMark).toBe(13);
       expect(component.points).toBe(1);
+      settle(CATCH);
       expect(sounds.playStar).toHaveBeenCalled();
-      settle(REVEAL_RIGHT * 1000);
+      settle(REVEAL_RIGHT * 1000 - CATCH);
       expect(component.game.settled).toBe(1);
+    });
+
+    it('plops with no ripple, and shows the fly and the tongue still for 420 ms, the chime at the catch', () => {
+      component.hop(9);
+      fixture.detectChanges();
+      expect(sounds.playPop).toHaveBeenCalledTimes(1);
+      expect(q('.frog-ripple')).toBeNull();
+      component.hop(13);
+      fixture.detectChanges();
+      expect(sounds.playPop).toHaveBeenCalledTimes(2);
+      expect(q('.frog-ripple')).toBeNull();
+      expect(component.frogMark).toBe(13);
+      const fly = q('.frog-fly');
+      const tongue = q('.frog-tongue');
+      expect(getComputedStyle(fly).animationName).toBe('none');
+      expect(getComputedStyle(tongue).animationName).toBe('none');
+      // the tongue at full length, reaching the fly
+      expect(apart(tongue.getBoundingClientRect(), fly.getBoundingClientRect())).toBeFalse();
+      expect(sounds.playStar).not.toHaveBeenCalled();
+      settle(CATCH - 1);
+      expect(sounds.playStar).not.toHaveBeenCalled();
+      settle(1);
+      expect(sounds.playStar).toHaveBeenCalledOnceWith(0);
+      settle(FLY - CATCH - 1);
+      expect(q('.frog-fly')).not.toBeNull();
+      settle(1);
+      expect(q('.frog-fly')).toBeNull();
+      expect(q('.frog-tongue')).toBeNull();
+      expect(sounds.playTap).not.toHaveBeenCalled();
+    });
+
+    it('plops as the frog lands on the right mark by itself, with no ripple', () => {
+      component.hop(9);
+      component.hop(15);
+      fixture.detectChanges();
+      expect(sounds.playPop).toHaveBeenCalledTimes(2);
+      settle(GIVE_MS - 1);
+      expect(sounds.playPop).toHaveBeenCalledTimes(2);
+      settle(1);
+      expect(sounds.playPop).toHaveBeenCalledTimes(3);
+      expect(q('.frog-ripple')).toBeNull();
+      expect(q('.frog-fly')).toBeNull();
     });
 
     it('still hops the frog to the right mark after a second miss, without the arc', () => {
@@ -569,6 +974,25 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       settle(GIVE_MS);
       expect(component.frogMark).toBe(13);
       el().querySelectorAll('.frog *').forEach(part => expect(getComputedStyle(part).animationName).toBe('none'));
+    });
+  });
+
+  describe('with reduced motion and a best kept', () => {
+    beforeEach(async () => {
+      calm = true;
+      await open();
+    });
+
+    it('celebrates passing the best at the catch, as without reduced motion', () => {
+      recordBonusBest(TestBed.inject(ProgressService).ownerKey(SUMS_BEST_KEY), 'frog', 1);
+      playOn(LINE_0_20, 13);
+      component.hop(13);
+      fixture.detectChanges();
+      settle(CATCH - 1);
+      expect(q('.bonus-record')).toBeNull();
+      settle(1);
+      expect(q('.bonus-record').textContent!.trim()).toBe('🏆 Nieuw record!');
+      expect(sounds.playStar).toHaveBeenCalledWith(3);
     });
   });
 
@@ -639,6 +1063,74 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
         expect(component.game.frog).withContext('landed on').toBe(5);
         const mark = centreX(el().querySelectorAll('.frog-mark')[5]);
         expect(Math.abs(centreX(q('.frog-bubble')) - mark)).withContext('bubble off the mark by').toBeLessThan(3);
+      });
+    });
+
+    [[320, 568], [390, 844], [568, 320]].forEach(([width, height]) => {
+      it(`keeps the fly and the tongue on the board at both ends of the line at ${width}x${height}`, () => {
+        asPhone(width, height);
+        const board = q('.bonus-board').getBoundingClientRect();
+        // the last mark, from the left end; then the left end, from the middle
+        [[20, 0, -1], [0, 10, 1]].forEach(([target, from, side]) => {
+          playOn(LINE_0_20, target, { frog: from });
+          hopTo(target);
+          const frog = frogX();
+          ['.frog-fly', '.frog-tongue'].forEach(part => {
+            // drawn at full size, as at the catch
+            q(part).style.animation = 'none';
+            const drawn = q(part).getBoundingClientRect();
+            expect(drawn.left).withContext(`${part} at ${target}`).toBeGreaterThanOrEqual(board.left);
+            expect(drawn.right).withContext(`${part} at ${target}`).toBeLessThanOrEqual(board.right);
+            expect(drawn.top).withContext(`${part} at ${target}`).toBeGreaterThanOrEqual(board.top);
+            expect(Math.sign(centreX(q(part)) - frog)).withContext(`${part} towards the middle`).toBe(side);
+          });
+          settle(REVEAL_RIGHT * 1000);
+        });
+      });
+
+      it(`puts "Nieuw record!" below the found number, inside the board and clear of the chip, frog and "+n", at ${width}x${height}`, () => {
+        asPhone(width, height);
+        recordBonusBest(TestBed.inject(ProgressService).ownerKey(SUMS_BEST_KEY), 'frog', 1);
+        playOn(LINE_0_20, 13);
+        hopTo(13);
+        settle(CATCH);
+        // each at its largest, not as at the test's first frame: the fly drawn at full size, as at the catch, and
+        // the banner held at its 1.15 swell (15% of its animation); its words, as the full-width box of the shared
+        // rule is wider than the board at the swell in all four games
+        q('.frog-fly').style.animation = 'none';
+        const [swell] = q('.bonus-record').getAnimations();
+        swell.pause();
+        swell.currentTime = 0.15 * Number(swell.effect!.getComputedTiming().duration);
+        const words = document.createRange();
+        words.selectNodeContents(q('.bonus-record'));
+        const record = words.getBoundingClientRect();
+        const board = q('.bonus-board').getBoundingClientRect();
+        expect(record.top).toBeGreaterThanOrEqual(q('.frog-tag').getBoundingClientRect().bottom);
+        expect(record.bottom).toBeLessThanOrEqual(board.bottom);
+        expect(record.left).toBeGreaterThanOrEqual(board.left);
+        expect(record.right).toBeLessThanOrEqual(board.right);
+        expect(q('.frog-bubble')).toBeNull();
+        ['.bonus-sum', '.frog', '.frog-float', '.frog-fly'].forEach(part =>
+          expect(apart(record, q(part).getBoundingClientRect())).withContext(part).toBeTrue());
+      });
+    });
+
+    it('spreads the rings across the line at the landing mark at 320, clear of the written numbers, the bubble and the chip', () => {
+      asPhone(320, 568);
+      playOn(LINE_0_20, 13);
+      // beside a written number: 10
+      hopTo(10);
+      const line = svg().getBoundingClientRect().top + component.lineY;
+      expect(all('.frog-ripple').length).toBe(2);
+      all('.frog-ripple').forEach(ring => {
+        // spread to full size, as at the end of its life
+        ring.style.animation = 'none';
+        const drawn = ring.getBoundingClientRect();
+        expect(drawn.top).toBeLessThan(line);
+        expect(drawn.bottom).toBeGreaterThan(line);
+        expect(drawn.width).toBeLessThanOrEqual(34);
+        [...all('.frog-written'), q('.frog-bubble'), q('.bonus-sum')].forEach(part =>
+          expect(apart(drawn, part.getBoundingClientRect())).withContext(part.getAttribute('class')!).toBeTrue());
       });
     });
 

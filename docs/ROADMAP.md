@@ -737,6 +737,103 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 38: Kikkersprong step 2a, the landing
+  (2026-12-10).** Seven whole games of Kikkersprong were played as a child
+  (nl 320x568 groep 3, es 320x568 klas 2, nl 320x568 under reduced motion,
+  en 390x844 klas 1, nl 390x844 groep 4, es 568x320 groep 5 with a best of
+  6, en 568x320 groep 3 warm-up with a best of 4), all ten numbers each,
+  frame by frame after a landing. All seven were right in their sums, but the
+  frog, the game's only character, did nothing when its number was found:
+  the reward was a green chip and a faint "+2". A landing had no sound but
+  a key's tick on a miss, the best was passed mid-game (at number 3 and
+  number 2) with nothing said until the end card, and the chevron after a
+  first miss was a 22px "‹" whose stroke is about 5x9px. The plan's step 2
+  ("feel") is split in two, and this is 2a. Now, in frog.component.* only:
+  - every landing, the frog's own hop after a second miss too, plays the
+    existing `playPop` once at touchdown, in place of `playTap` (the game no
+    longer ticks), and two rings (16x5, `--accent-blue-text`) spread from
+    the mark on the line and fade over 500 ms, the second 120 ms later,
+    under the frog and not in it, gone by 620 ms;
+  - a number found, first or second try, brings a fly (`--text`) level with
+    the frog's eyes on the side facing the line's middle, so it is never cut
+    off at an end; the frog's tongue (`--accent-magenta-text`) reaches it
+    at 210 ms and pulls it in by 420 ms. The fly stays fully seen until the
+    catch and fades only as it is pulled in. The chime, `playStar(min(4,
+    streak))`, moved from touchdown to the catch; the points, "+n", chip,
+    number under the line, buzz and field pulse stay at touchdown, and the
+    next number still comes at 0.8 s;
+  - passing the best kept from earlier games shows the other three games'
+    "🏆 Nieuw record!" / "🏆 New best!" / "🏆 ¡Nuevo récord!" at the catch,
+    for 1.6 s, once a game, with their chime, swell and buzz, below the
+    line (`lineY + 58`, under the found number) where the shell's 16% would
+    run into the frog's chip; never with no best, and never on the tenth
+    number, which the end card already celebrates;
+  - the chevron is a solid 9x14 triangle at eye height, 20px out from the
+    frog, its tip towards the number, 4px above the tallest mark;
+  - under reduced motion there is no ripple, and the fly and tongue are
+    shown still, the tongue touching the fly, for 420 ms; sounds and
+    timings are the same.
+
+  No words, no sound event and no `SoundService` method were added. main.js
+  is byte for byte as before and the first load stays 360.19 kB; the frog in
+  main.js is still only the id in the pick. frog.component.css compiles to
+  3,886 bytes (was 3,360; under the 4,000 the brief set and no budget line):
+  the chevron's text rules went, the tongue scales rather than dashing, the
+  fly's fill is on its group, and the wings' opacity, the second ring's
+  delay and the fly and tongue held still under reduced motion
+  (`[style.animation]` bound from `calm`) are in the template. frog-hop.ts,
+  the other three games, the shell's CSS, how-to-play, game-feel.ts,
+  bonus-words.ts and sound/* are unchanged. Specs, written first and run red
+  on main (23 of 62; the fly's opacity spec, added after review, ran red on
+  the first version), hold the plop once at each of the four kinds of
+  landing and never a tick, none for a release on the frog's own mark; the
+  rings' centre within 1px of the mark on the line, their 120 ms lag and
+  their going; the fly and tongue only on a found number, towards the middle
+  and on the board at both ends of the line at 320x568, 390x844 and 568x320;
+  the fly's drawn opacity, 1 from its pop-in to the catch and under 0.1 as
+  it is swallowed, read with its animation paused at those moments; the
+  chime at 210 ms and not before, up to 4; the record once, at the catch,
+  for 1.6 s, in nl, en and es, below the found number and clear of the chip,
+  the frog, the "+n" and the fly at the three sizes, and not on the tenth;
+  the triangle's shape, size, side, colour and clearances; the slider still
+  read as "0 10 20"; and reduced motion. Existing specs changed only where
+  the brief said: `playTap` to `playPop` on a miss, `playStar` checked after
+  the catch (also under reduced motion), and the chevron's side in place of
+  its "›" and "‹".
+
+  Next, a step per run: 2b, the start: a moving how-to-play picture of the
+  frog on the start card that fits 320x568 without covering the line's
+  written numbers (55px of room; a 3rem picture, or beside the words at
+  568), with the turn before Start that leaves Start below the screen in all
+  four games brought on screen again on a resize, as the frog does mid-game,
+  and the two spec-only leftovers (a height-only resize never refits; the
+  width check matched to `fit()`'s 240px least board); 3, Springen (mode B):
+  "Spring van 38 naar 65" with jump buttons +10, +1, −10, −1 (+100 from
+  groep 5) on the empty line, a gold fly for the fewest hops, groep 4 to 6;
+  4, Kikkerklok (mode C): the clock face as a pond with lily pads on the
+  hours, the hands dragged to the time asked (question/clock-face.ts), a
+  mode choice on the start card for groep 3 to 5, 24-hour times and "how
+  many minutes later" from groep 6; 5, challenge for the older groeps: an
+  empty line with only its ends written, scored by how close the landing is,
+  and for the klassen −100 to 100 in tens, hundredths and simple fractions,
+  with a fly that moves to a new number now and then, calm and never a fail;
+  6, polish: a layout made for a phone on its side, the grown-ups' screen
+  counting the numbers found, an accessibility pass (the bubble's
+  `role="status"` kept in the DOM with its text changed, and a way to cancel
+  an aim by sliding off the board), and the track's ring moving on before
+  the next number is asked. Left for a later run: frog.component.css has 114
+  bytes of room under the house line of 4,000 bytes, and 210 under Angular's
+  4 kB warning, which is 4,096 bytes, so 2b's CSS must fit in that or make
+  room first; on a phone on its side the start card covers the line (Start
+  and Verder are on screen); klas 2 to 4 play easy lines until step 5; the
+  line's end marks sit 24px in from the board's edges, not 22px; the result
+  screen's comment still says "one of two" games; Balspel, Springbal and
+  Ballonnen still refit only before Start, so after a turn Ballonnen loses
+  taps; and a test-order flake older than this run (since 2026-11-09):
+  language.service.spec.ts:202 leaves `language=nl` in localStorage, so with
+  seed 74888 "CoinPickerComponent writes the total the way the band writes
+  amounts" fails; the fix is `afterEach(() => localStorage.clear())` in
+  that describe, or `localStorage.clear()` in the CoinPicker `beforeEach`.
 - **Questions, run 34: growth over two steps worked as two growth steps,
   each the klas 3 way, the second part of the new amount (2026-12-09).**
   Rounds were played as a child on a phone (groep 4, groep 6, klas 1, klas
