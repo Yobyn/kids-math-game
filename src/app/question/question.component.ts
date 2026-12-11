@@ -1238,10 +1238,16 @@ export class QuestionComponent implements AfterViewChecked, OnInit, OnDestroy {
       const line = this.inCardSigns(step);
       // A step that ends on the story's own sum already says it: "2 + 6 = 8 → 20 + 60 = 80", not that sum twice.
       // So does a sum's line that opens on it, "2 + 5 = 5 + 2 → 5 + 1 + 1 = 7": not "2 + 5 = 7" in front. A
-      // written form's line keeps the sum in front as before: klas 1 and 2's "12 − 15 = 12 + −15 → …"
+      // written form's line keeps the sum in front as before (but see walksSum): klas 1 and 2's "12 − 15 = 12 + −15 → …"
       // opens on it too, and was not weighed in this change (2026-12-10)
       const opensOnSum = !this.currentQuestion.form && line.startsWith(`${storySum.split(' = ')[0]} = `);
-      const saysSum = storySum !== '' && (line === storySum || line.endsWith(` → ${storySum}`) || opensOnSum);
+      // A sum written A → B = N, a time span or a temperature, is walked by its line from A past B to N: "8:35 →
+      // 9:00 → 10:00 → 10:10 → 25 + 60 + 10 = 95" is "8:35 → 10:10 = 95" written out, which in front of it said
+      // the answer before the way (2026-12-11)
+      const walk = storySum.match(/^([^=→]+) → ([^=→]+) = ([^=→]+)$/);
+      const walksSum = !!walk && line.startsWith(`${walk[1]} → `) && line.includes(` → ${walk[2]} → `)
+        && line.endsWith(` = ${walk[3]}`);
+      const saysSum = storySum !== '' && (line === storySum || line.endsWith(` → ${storySum}`) || opensOnSum || walksSum);
       this.workedLine = longGrouped([saysSum ? '' : storySum, line].filter(Boolean).join(' → '));
       this.showOkButton = true;
       this.results.push(false);

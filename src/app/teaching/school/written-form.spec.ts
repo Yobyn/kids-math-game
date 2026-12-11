@@ -383,6 +383,76 @@ function made(topic: string, count = 300): SchoolSum[] {
   return Array.from({ length: count }, () => ({ ...TOPICS[topic](random), topic }));
 }
 
+/** A clock time read back into the minutes since midnight: 9:45 is 585, and anything else is NaN. */
+function minutesAt(time: string): number {
+  const read = time.match(/^(\d{1,2}):(\d\d)$/);
+  return read ? 60 * +read[1] + +read[2] : NaN;
+}
+
+/**
+ * What a time span's line gets wrong, read as the tijdlijn a teacher draws (2026-12-11): the stops, which
+ * are the start, each whole hour between and the end, then the jumps between them added in that order.
+ * '' when nothing.
+ */
+function timeLineMiss(line: string, end: number, start: number): string {
+  const parts = line.split(' → ');
+  const stops = parts.slice(0, -1).map(minutesAt);
+  const hours = stops.slice(1, -1);
+  if (stops.some(isNaN) || stops[0] !== start || stops[stops.length - 1] !== end) {
+    return 'the stops are not the start, the whole hours and the end';
+  }
+  if (hours.length < 1 || hours.length > 3 || hours.some(hour => hour % 60) || hours[0] <= start || hours[0] - start >= 60
+      || hours.some((hour, i) => i > 0 && hour - hours[i - 1] !== 60)) {
+    return 'the stops between are not each whole hour';
+  }
+  if (end - hours[hours.length - 1] < 5 || end - hours[hours.length - 1] > 55) {
+    return 'the last stop is not 5 to 55 past the hour before it';
+  }
+  const added = parts[parts.length - 1].match(/^(\d+(?: \+ \d+)+) = (\d+)$/);
+  const terms = added ? added[1].split(' + ').map(Number) : [];
+  const middle = terms.slice(1, -1);
+  if (!added || terms.length !== stops.length - 1 || terms.some((term, i) => term !== stops[i + 1] - stops[i])
+      || middle.some(term => term !== 60) || terms.some(term => term < 5 || term > 60)) {
+    return 'the jumps are not the gaps between the stops';
+  }
+  return terms.reduce((sum, term) => sum + term, 0) === +added[2] && +added[2] === end - start ? '' : 'the jumps do not add up to the answer';
+}
+
+/** What a temperature's line gets wrong, read as the thermometer (2026-12-11): from, nought, to, then the two jumps added. */
+function thermometerMiss(line: string, form: string, num1: number, num2: number): string {
+  const [from, to] = form === 'temperatuur-op' ? [-num2, num1] : [num1, -num2];
+  const parts = line.split(' → ');
+  if (parts.length !== 4 || parts[0] !== degrees(from) || parts[1] !== '0°' || parts[2] !== degrees(to)) {
+    return 'the stops are not from, nought and to';
+  }
+  // the real minus, never a hyphen
+  if (line.includes('-') || parts[from < 0 ? 0 : 2].charCodeAt(0) !== 0x2212) {
+    return 'not the real minus';
+  }
+  const added = parts[3].match(/^(\d+) \+ (\d+) = (\d+)$/);
+  if (!added || +added[1] !== Math.abs(from) || +added[2] !== Math.abs(to) || [+added[1], +added[2]].some(term => term < 1 || term > 15)) {
+    return 'the jumps are not to nought and on from it';
+  }
+  return +added[1] + +added[2] === +added[3] && +added[3] === num1 + num2 ? '' : 'the jumps do not add up to the answer';
+}
+
+/**
+ * What would read wrong on the card, which splits a line at each arrow (2026-12-11): a time or a
+ * temperature "=" a number, an "=" with anything but a true sum of whole numbers on its left, a part
+ * longer than 23 characters. '' when nothing.
+ */
+function reads(line: string): string {
+  const parts = line.split(' → ');
+  const sums = parts.filter(part => part.includes('='));
+  if (parts.some(part => /(\d:\d\d|°) = /.test(part))) {
+    return 'a time or a temperature "=" a number';
+  }
+  if (!sums.every(part => /^\d+( \+ \d+)+ = \d+$/.test(part) && holds(part, 0))) {
+    return 'an "=" without a true sum of whole numbers before it';
+  }
+  return parts.some(part => part.length > 23) ? 'a part longer than 23 characters' : '';
+}
+
 const FORM_TOPICS = Object.keys(TOPICS).filter(topic => made(topic, 1)[0].form);
 /** Every form any topic makes, over many draws: one topic (maten) makes four. */
 const FORMS_MADE = new Set(FORM_TOPICS.map(topic => made(topic, 200).map(sum => sum.form)).reduce((all, list) => all.concat(list), [] as (SumForm | undefined)[]));
@@ -547,11 +617,21 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     expect(formWorkedStep('gemiddelde-4', 48, 4, '/')).toBe('13 + 10 + 11 + 14 = 48 → 48 : 4 = 12');
     expect(formWorkedStep('inhoud-10', 50, 4, '*')).toBe('10 × 5 = 50 → 50 × 4 = 200');
     expect(formWorkedStep('m3-l', 2, 1000, '*')).toBe('1 m³ = 1000 l → 2 × 1000 = 2000');
-    expect(formWorkedStep('tijdsduur', 680, 585, '-')).toBe('9:45 → 10:00 = 15 → 10:00 → 11:20 = 80 → 15 + 80 = 95');
+    // A time span on the time line, the stops and then the jumps added, each whole hour a jump of 60 (2026-12-11; was
+    // 9:45 → 10:00 = 15 → 10:00 → 11:20 = 80 → 15 + 80 = 95, which the card split into "→ 10:00 = 15" and "→ 11:20 = 80")
+    expect(formWorkedStep('tijdsduur', 680, 585, '-')).toBe('9:45 → 10:00 → 11:00 → 11:20 → 15 + 60 + 20 = 95');
+    expect(formWorkedStep('tijdsduur', 735, 595, '-')).toBe('9:55 → 10:00 → 11:00 → 12:00 → 12:15 → 5 + 60 + 60 + 15 = 140');
+    expect(formWorkedStep('tijdsduur', 575, 520, '-')).toBe('8:40 → 9:00 → 9:35 → 20 + 35 = 55');
+    expect(formWorkedStep('tijdsduur', 485, 425, '-')).toBe('7:05 → 8:00 → 8:05 → 55 + 5 = 60');
+    expect(formWorkedStep('tijdsduur', 775, 545, '-')).toBe('9:05 → 10:00 → 11:00 → 12:00 → 12:55 → 55 + 60 + 60 + 55 = 230');
     expect(formWorkedStep('snelheid', 5, 30, '*')).toBe('2 × 60 = 120 → 120 + 30 = 150');
     expect(formWorkedStep('snelheid', 6, 40, '*')).toBe('3 × 80 = 240');
-    expect(formWorkedStep('temperatuur-op', 5, 3, '+')).toBe('\u22123° → 0° = 3 → 0° → 5° = 5 → 3 + 5 = 8');
-    expect(formWorkedStep('temperatuur-af', 5, 3, '+')).toBe('5° → 0° = 5 → 0° → \u22123° = 3 → 5 + 3 = 8');
+    // A temperature on the thermometer, through nought, then the two jumps added (2026-12-11; were
+    // −3° → 0° = 3 → 0° → 5° = 5 → 3 + 5 = 8 and 5° → 0° = 5 → 0° → −3° = 3 → 5 + 3 = 8: "→ 5° = 5" on the card)
+    expect(formWorkedStep('temperatuur-op', 5, 3, '+')).toBe('\u22123° → 0° → 5° → 3 + 5 = 8');
+    expect(formWorkedStep('temperatuur-af', 5, 3, '+')).toBe('5° → 0° → \u22123° → 5 + 3 = 8');
+    expect(formWorkedStep('temperatuur-af', 15, 12, '+')).toBe('15° → 0° → \u221212° → 15 + 12 = 27');
+    expect(formWorkedStep('temperatuur-op', 11, 8, '+')).toBe('\u22128° → 0° → 11° → 8 + 11 = 19');
     // −3 + 8: 8 − 3 = 5 is the answer, said once; below nought the last step brings the minus
     expect(formWorkedStep('negatief', -3, 8, '+')).toBe('8 \u2212 3 = 5');
     expect(formWorkedStep('negatief', -8, 3, '+')).toBe('8 \u2212 3 = 5 → \u22125');
@@ -604,7 +684,7 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
       const line = formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation)!;
       if (sum.form === 'afronden' || placesOf(sum.form) || /^(procent-\d|welk-procent|korting|gelijknamig|schaal|gemiddelde|tijdsduur|temperatuur|negatief|ongelijk|macht|pythagoras|beide|kwadratisch|kwadraat-vgl|negmacht|minkwadraat|wortel-vereenvoudig|herleiden|klok|getallenlijn)/.test(sum.form!)) {
         // read as rounding, as decimals, as percentages, as fractions, as scales and as means below; a clock in clock-face.spec.ts,
-        // a number line in number-line.spec.ts
+        // a number line in number-line.spec.ts; a time span and a temperature on their line, every one of them, below (2026-12-11)
         return;
       }
       // Every step is true, and the answer is in it (last for most; a half is worked as 8 + 8 = 16)
@@ -923,32 +1003,81 @@ describe('the written forms of groep 3 to 5 (question/sum-form.ts)', () => {
     expect(misses.slice(0, 5)).toEqual([]);
   });
 
-  it('works a time span out through the whole hour: up to it, on from it, and the two added', () => {
+  // Both were read as "up to the whole hour (or nought), on from it, the two added" (2026-12-11): a line
+  // "9:45 → 10:00 = 15 → 10:00 → 11:20 = 80 → 15 + 80 = 95", whose parts on the card read "10:00 = 15"
+  it('works a time span out on the time line: the start, each whole hour, the end, then the jumps between them added', () => {
     const misses: string[] = [];
     made('tijdsduur').forEach(sum => {
       const line = formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation)!;
-      const [up, upBy, on, onBy, added] = line.split(' → ').map(part => part.trim());
-      const hour = Math.ceil(sum.num2 / 60) * 60;
-      if (up !== clock(sum.num2) || !upBy.startsWith(`${clock(hour)} = `) || on !== clock(hour) || !onBy.startsWith(`${clock(sum.num1)} = `)
-          || !holds(added, 0) || !added.endsWith(`= ${answer(sum)}`)) {
-        misses.push(line);
+      const miss = timeLineMiss(line, sum.num1, sum.num2);
+      if (miss || answer(sum) !== sum.num1 - sum.num2) {
+        misses.push(`${miss}: ${line}`);
       }
     });
     expect(misses.slice(0, 5)).toEqual([]);
   });
 
-  it('works a temperature out through nought: down or up to it, on from it, and the two added', () => {
+  it('works a temperature out on the thermometer: from, nought, to, then the two jumps added', () => {
     const misses: string[] = [];
     made('temperatuur').forEach(sum => {
       const line = formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation)!;
-      const parts = line.split(' → ');
-      const [from, to] = sum.form === 'temperatuur-op' ? [-sum.num2, sum.num1] : [sum.num1, -sum.num2];
-      if (parts.length !== 5 || parts[0] !== degrees(from) || parts[1] !== `0° = ${Math.abs(from)}` || parts[2] !== '0°'
-          || parts[3] !== `${degrees(to)} = ${Math.abs(to)}` || !holds(parts[4], 0) || !parts[4].endsWith(`= ${answer(sum)}`)) {
-        misses.push(line);
+      const miss = thermometerMiss(line, sum.form!, sum.num1, sum.num2);
+      if (miss || answer(sum) !== sum.num1 + sum.num2) {
+        misses.push(`${miss}: ${line}`);
       }
     });
     expect(misses.slice(0, 5)).toEqual([]);
+  });
+
+  it('reads every time span and temperature the generator can make, in nl, en and es, as true steps short enough for a phone (2026-12-11)', () => {
+    // groep.ts: a start 5 to 55 past 7, 8 or 9; an end 5 to 55 past the next whole hour or one or two after it.
+    // question.component.spec.ts enumerates the same sums for the story card: keep the two in step
+    const spans: [number, number][] = [];
+    for (let start = 7 * 60 + 5; start < 10 * 60; start += 5) {
+      for (let end = Math.ceil(start / 60) * 60 + 5; end < Math.ceil(start / 60) * 60 + 180; end += 5) {
+        if (start % 60 && end % 60) {
+          spans.push([end, start]);
+        }
+      }
+    }
+    const temperatures: [string, number, number][] = [];
+    ['temperatuur-op', 'temperatuur-af'].forEach(form => {
+      for (let num1 = 1; num1 <= 15; num1++) {
+        for (let num2 = 1; num2 <= 12; num2++) {
+          temperatures.push([form, num1, num2]);
+        }
+      }
+    });
+    expect(spans.length).toBe(1089);
+    expect(temperatures.length).toBe(360);
+    // every span the generator makes is among them
+    const made800 = made('tijdsduur', 800).filter(sum => !spans.some(([end, start]) => end === sum.num1 && start === sum.num2));
+    expect(made800.map(sum => `${clock(sum.num2)} → ${clock(sum.num1)}`)).toEqual([]);
+
+    const LANGUAGES: [string, StepWords | undefined][] = [
+      [',', undefined], ['.', { of: 'of', or: 'or', language: 'en' }], [',', { of: 'de', or: 'o', language: 'es' }]
+    ];
+    const misses: string[] = [];
+    const lengths = new Set<number>();
+    const lines = (form: SumForm, num1: number, num2: number, operation: string) =>
+      LANGUAGES.map(([point, words]) => formWorkedStep(form, num1, num2, operation, point, words)!);
+    spans.forEach(([end, start]) => {
+      const [nl, ...others] = lines('tijdsduur', end, start, '-');
+      const miss = reads(nl) || timeLineMiss(nl, end, start) || (others.some(line => line !== nl) ? 'not the same in en and es' : '');
+      lengths.add(nl.split(' → ').length);
+      if (miss) {
+        misses.push(`${miss}: ${nl}`);
+      }
+    });
+    temperatures.forEach(([form, num1, num2]) => {
+      const [nl, ...others] = lines(form as SumForm, num1, num2, '+');
+      const miss = reads(nl) || thermometerMiss(nl, form, num1, num2) || (others.some(line => line !== nl) ? 'not the same in en and es' : '');
+      if (miss) {
+        misses.push(`${miss}: ${nl}`);
+      }
+    });
+    expect(misses.slice(0, 5)).withContext(`${misses.length} of 1449`).toEqual([]);
+    expect(Array.from(lengths).sort()).toEqual([4, 5, 6]);
   });
 
   it('works numbers below nought out without their signs first, then the sign, ending on the answer', () => {

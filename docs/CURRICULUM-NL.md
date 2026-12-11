@@ -145,9 +145,9 @@ it (4 × 1, 1 × 7, 9 : 9 are groep 4's; 2026-11-08).
 | M | Scale | 1 : 100, 4 cm = ? m |
 | M | The mean | gemiddelde van 4, 8, 6, 10 |
 | E | Area and volume; litres | 10 × 5 × 4 = ? cm³, 1 dm³ = ? l |
-| E | Time spans | van 9:45 tot 11:20 = ? minuten |
+| E | Time spans (worked after two tries on the time line: the stops at each whole hour, then the jumps added, 9:45 → 10:00 → 11:00 → 11:20 → 15 + 60 + 20 = 95) | van 9:45 tot 11:20 = ? minuten |
 | E | Speed, distance, time | 60 km per uur, 2,5 uur = ? km |
-| E | Negative numbers (temperature) | van −3 naar 5 = ? graden |
+| E | Negative numbers (temperature) (worked after two tries through nought: −3° → 0° → 5° → 3 + 5 = 8) | van −3 naar 5 = ? graden |
 
 ## Klas 1–4 (age 12–16): the plan (2026-10-11; all four built by 2026-10-13)
 
@@ -297,13 +297,18 @@ its groep:
    spans ("Hoeveel minuten? / 9:45 → 11:20 ?", kept as 680 − 585 minutes
    from midnight, never on the hour, always past one, a school morning
    starting before 10:00 so both times fit one line; no "=" for the same
-   reason); speed ("60 km per uur / 2,5 uur = ? km", kept as 5 half hours ×
-   30, worked as 2 × 60 = 120 → 120 + 30 = 150, and an hour and a half as
-   60 : 2 = 30 → 60 + 30 = 90; at schaal 1 : 100 "1 cm = 1 m → 12 cm = 12
+   reason; worked since 2026-12-11 on the time line, the stops at each whole
+   hour and then the jumps added, "9:45 → 10:00 → 11:00 → 11:20 → 15 + 60 +
+   20 = 95", where it was "9:45 → 10:00 = 15 → 10:00 → 11:20 = 80 → 15 + 80
+   = 95", whose parts on the card read "10:00 = 15"); speed ("60 km per
+   uur / 2,5 uur = ? km", kept as 5 half hours × 30, worked as 2 × 60 =
+   120 → 120 + 30 = 150, and an hour and a half as 60 : 2 = 30 → 60 + 30 =
+   90; at schaal 1 : 100 "1 cm = 1 m → 12 cm = 12
    m", never 12 × 1); temperatures below nought
    ("Hoeveel graden verschil? / −3° → 5° = ?", up or down, kept as 5 + 3,
-   worked through nought). The middle's topics are practised again at the
-   end.
+   worked through nought, since 2026-12-11 the stops and then the jumps:
+   "−3° → 0° → 5° → 3 + 5 = 8"). The middle's topics are practised again
+   at the end.
 7. **Klas 1–4**: the plan above. Built klas by klas, each unlocking its
    year: klas 1 (step G), klas 2 (H), klas 3 and 4 (I). KLAS 1 IS DONE AND
    OPEN (2026-10-12), kept in groep.ts as "groep 9": B is groep 8's end with

@@ -737,6 +737,76 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 36: time spans and temperatures worked on the line,
+  the stops and then the jumps (2026-12-11).** Rounds were played as a
+  child on a phone (groep 4 M, groep 6 E, groep 8 E, klas 1 B and klas 2 M
+  at 320, 360 and 390px in nl, en and es, three of them with every question
+  missed twice), and 300 sums per moment were sampled from groep 3 to klas
+  4. A time span was worked "9:55 → 10:00 = 5 → 10:00 → 12:15 = 135 → 5 +
+  135 = 140" and a temperature "−3° → 0° = 3 → 0° → 5° = 5 → 3 + 5 = 8".
+  The arrow meant "then" between the steps and "from … to" inside one, and
+  the card splits a line at every arrow (`workedSteps`), so the child read
+  the parts "→ 10:00 = 5", "→ 12:15 = 135" and "→ 0° = 3": a time or a
+  temperature that "is" a number. That was every line of the two topics,
+  23.7% of groep 8 E's sums and 22.1% of klas 1 B's. The time span also
+  hid a whole hour inside one jump in 65% of them ("10:00 → 12:15 = 135"),
+  the very step where a child counts an hour as 100. Now (written-form.ts,
+  the `tijdsduur` and `temperatuur-op/af` cases) the line is drawn as the
+  tijdlijn and the thermometer are in class: first the stops, the start,
+  each whole hour (or nought) and the end, then the jumps between them
+  added in the same order, a whole hour a jump of 60: "9:55 → 10:00 →
+  11:00 → 12:00 → 12:15 → 5 + 60 + 60 + 15 = 140", "−3° → 0° → 5° → 3 + 5
+  = 8". No part says a time or degrees "=" a number. A line has 4, 5 or 6
+  parts of at most 23 characters, the same in nl, en and es. A story whose
+  line walks its own sum no longer gets that sum in front: a story sum
+  written A → B = N is left out when the line starts on A, passes B and
+  ends on N (question.component.ts, one more `saysSum` case, `walksSum`).
+  So the bus story on 8:35 → 10:10 is "8:35 → 9:00 → 10:00 → 10:10 → 25 +
+  60 + 10 = 95", not "8:35 → 10:10 = 95 → 8:35 → 9:00 = 25 → …". The
+  grown-ups' plan carries the new lines.
+
+  Nothing else moved. The run 35 fingerprint of every worked line, groep 3
+  to klas 4, every moment and topic, in nl, en and es (42 000 rows), was
+  taken before and after: the 727 rows that differ are all the rows of
+  `tijdsduur`, `temperatuur-op` and `temperatuur-af`. The fingerprint on
+  the card, every line composed after two misses, bare and told as up to
+  three fitting stories (22 560 rows), differs in 675 rows, all of those
+  three forms. `snelheid`, `klok`, `negatief` (whose story line still opens
+  on its sum) and the 11 310 other story rows are byte for byte as before.
+  A broader rule, any line that ends on the story's answer, changed 6063
+  other card rows and failed three story specs. Specs, written first and
+  run red on main (9 failed), hold the brief's 9 sums and 4 stories word
+  for word. They read all 1089 time spans and 360 temperatures the
+  generator can make, in nl, en and es, as the time line, the thermometer,
+  true sums of whole numbers and parts short enough for a phone. They tell
+  each of them as every fitting story (8694 cards) and check the bare
+  9:55 → 12:15 card's `.worked-part`s; a spec with stand-in lines keeps
+  the sum in front of a line that does not start on A, pass B and end on N.
+  The two rule specs and the pinned
+  lines in written-form, the card and the plan were moved to the new line,
+  not weakened. Measured after two real misses beside main, in px from the
+  top of the screen: on a bare card Next does not move (513–560 at
+  320x568 in nl, en and es with the longest line, 9:05 → 12:55, in 3 rows;
+  625–672 at 360x740 and 626–673 at 390x844, 3 rows where there were 2;
+  264–312 at 568x320). Story cards lose one or two rows: at 568x320 with
+  the easier offer open Next is 21px higher for the bus (304–352, was
+  325–373) and for the temperature (283–331, was 304–352). No words, no
+  CSS; both files are in lazy chunks, main.js is byte for byte as before
+  and the first load stays 360.19 kB. Left for a later run: speed's hidden
+  half hour for 2,5, 3,5 and 4,5 hours ("2 × 100 = 200 → 200 + 50 = 250",
+  where a teacher writes "100 : 2 = 50" between, one step in the
+  `snelheid` case and the next natural run); discount's "20% = ⅕" step;
+  the halves of groep 3 E and groep 4 B that end on the question's number;
+  `inhoud-2` told as an aquarium 2 cm long; story lines that open on the
+  answer in every other form (percentages, volume, measures, speed,
+  `negatief`); money piles of five coins or more, "5c × 7" and cents
+  written "c"; te × te near a ten; groep 3 E's bridge from the smaller
+  number; "1 + 6 = 6 + 1 → 6 + 1 = 7"; doubles of 2 and 3 counted on;
+  "1/6 = 1/6"; the area line; `procent-stappen` and "50 → 60: groeifactor
+  = ?"; the hyphen minus in the grown-ups' plan's lines; at 568x320 with
+  the easier offer open on a bare card, Next 32px below the screen until
+  the offer is answered; and the test-order flake
+  (language.service.spec.ts:202, seeds 74888 and 32029).
 - **Look and feel, run 39: Kikkersprong step 2b, the frog shows how
   (2026-12-11).** The start of all four bonus games was played as a child
   with finger taps, from the result screen's button to the first number
