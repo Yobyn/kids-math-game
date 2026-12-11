@@ -2,14 +2,16 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { FROG_SHAPE, FrogComponent, GIVE_MS, HOP_LONG_MS, HOP_MS, LINE_AT } from './frog.component';
-import { FROG_NUMBERS, FrogGame, FrogLine } from './frog-hop';
+import { FROG_SHAPE, FrogComponent, GIVE_MS, HOP_LONG_MS, HOP_MS, LINE_AT, demoMarks } from './frog.component';
+import { FROG_NUMBERS, FrogGame, FrogLine, newFrogGame } from './frog-hop';
 import { BOARD_MARGIN, END_PULSE, HIT_PULSE, MIN_BOARD } from './bonus.component';
+import { scrollToShow } from './board-view';
 import { END_BUZZ, POINT_BUZZ, RECORD_PULSE, RECORD_SHOW_MS } from './game-feel';
 import { REVEAL_MISSED, REVEAL_RIGHT, rightPoints } from './game-sums';
 import { FieldPulseService } from '../services/field-pulse.service';
 import { ProgressService } from '../services/progress.service';
 import { SoundService } from '../services/sound.service';
+import { Language } from '../services/language.service';
 import { AvatarService } from '../services/avatar.service';
 import { bonusXp } from '../levels/level-curve';
 import { SUMS_BEST_KEY, bonusBest, recordBonusBest } from './bonus-best';
@@ -28,6 +30,28 @@ const RIPPLE = 500;
 const RIPPLE_GAP = 120;
 /** One frame, after which what has gone must be gone. */
 const FRAME = 16;
+/**
+ * The frog showing how before Start as design brief 39 gives it (2026-12-11),
+ * written here for the same reason: the first finger, the ring on its mark,
+ * the finger lifting as the frog hops, the next finger, and the rest.
+ */
+const SHOW_FINGER = 800;
+const SHOW_PRESS = 400;
+const SHOW_LIFT = 800;
+const SHOW_GAP = 2200;
+const SHOW_REST = SHOW_FINGER + 2 * SHOW_GAP;
+const BELOW_NOUGHT: FrogLine = { from: -10, step: 1, steps: 20, labelled: [0, 10, 20], places: 0 };
+const TO_10000: FrogLine = { from: 0, step: 1000, steps: 10, labelled: [0, 10], places: 0 };
+
+/** The same draws every run (mulberry32, as frog-hop.spec.ts draws its games). */
+function seeded(seed: number): () => number {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 /** Whether two boxes on screen share no point. */
 function apart(a: DOMRect, b: DOMRect): boolean {
@@ -51,6 +75,19 @@ function textsShown(root: HTMLElement): string[] {
   while (walker.nextNode()) {
     const text = (walker.currentNode.textContent || '').trim();
     if (text) {
+      texts.push(text);
+    }
+  }
+  return texts;
+}
+
+/** Every text a screen reader reads, one per text node: what is shown, less what is aria-hidden. */
+function textsRead(root: Element): string[] {
+  const texts: string[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = (walker.currentNode.textContent || '').trim();
+    if (text && !walker.currentNode.parentElement!.closest('[aria-hidden="true"]')) {
       texts.push(text);
     }
   }
@@ -154,6 +191,37 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
    * transition the test's clock does not move, so its drawn box lags behind.
    */
   const frogX = () => svg().getBoundingClientRect().left + component.markX(component.frogMark) * scale();
+
+  /**
+   * Showing how before Start (step 2b, 2026-12-11), read from what is drawn.
+   * Where the frog is drawn across the board, in its units: its transform,
+   * which the slide eases towards.
+   */
+  const drawnFrogX = () => parseFloat(/translate\((-?[\d.]+)px/.exec(q('.frog').style.transform)![1]);
+  const hopping = () => q('.frog-arc').classList.contains('hopping');
+  const markOnScreen = (mark: number) => svg().getBoundingClientRect().left + component.markX(mark) * scale();
+  const lineOnScreen = () => svg().getBoundingClientRect().top + component.lineY * scale();
+  const nothingShowing = () => q('.frog-finger') === null && q('.frog-aim') === null;
+  const startButton = () => q('.bonus-card .bonus-button') as HTMLButtonElement;
+
+  /** One 👆, for the eyes only, just under the line and across within 8px of the mark. */
+  function fingerUnder(mark: number, when: string) {
+    const fingers = all('.frog-finger');
+    expect(fingers.length).withContext(`one finger ${when}`).toBe(1);
+    fingers.forEach(shown => {
+      expect(shown.textContent!.trim()).toBe('👆');
+      expect(shown.getAttribute('aria-hidden')).toBe('true');
+      expect(Math.abs(centreX(shown) - markOnScreen(mark))).withContext(`finger off mark ${mark} ${when}`).toBeLessThanOrEqual(8);
+      expect(shown.getBoundingClientRect().top).withContext(`finger under the line ${when}`).toBeGreaterThan(lineOnScreen());
+    });
+  }
+
+  /** The aim's ring and arrow, on the mark. */
+  function ringOn(mark: number, when: string) {
+    const rings = all('.frog-aim');
+    expect(rings.length).withContext(`one ring ${when}`).toBe(1);
+    rings.forEach(ring => expect(Math.abs(centreX(ring) - markOnScreen(mark))).withContext(`ring off mark ${mark} ${when}`).toBeLessThan(2));
+  }
 
   describe('as it opens', () => {
     beforeEach(() => open());
@@ -996,6 +1064,267 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
     });
   });
 
+  describe('showing how before Start (step 2b, 2026-12-11)', () => {
+    /** The time since the start card showed, moved on by `at`. */
+    let now = 0;
+    function at(ms: number) {
+      settle(ms - now);
+      now = ms;
+    }
+
+    beforeEach(async () => {
+      await open();
+      // 13 asked first, so the frog shows how on 6 and 14 of the 0 to 20 line; and opened a second time, as can happen
+      component.game = { ...component.game, target: 13 };
+      component.ngAfterViewInit();
+      fixture.detectChanges();
+      now = 0;
+    });
+
+    /** The two rings of a landing, centred on the mark on the line. */
+    function ripplesOn(mark: number, when: string) {
+      const rings = all('.frog-ripple');
+      expect(rings.length).withContext(`two rings ${when}`).toBe(2);
+      rings.forEach(ring => {
+        const drawn = ring.getBoundingClientRect();
+        expect(Math.abs(drawn.left + drawn.width / 2 - markOnScreen(mark))).withContext(`rings across ${when}`).toBeLessThan(1);
+        expect(Math.abs(drawn.top + drawn.height / 2 - lineOnScreen())).withContext(`rings down ${when}`).toBeLessThan(1);
+      });
+    }
+
+    it('shows a finger under 6, the ring on it and the frog\'s hop there, the same to 14, then rests on 6 and moves no more', () => {
+      at(SHOW_FINGER - 1);
+      expect(nothingShowing()).withContext('before 800 ms').toBeTrue();
+      expect(drawnFrogX()).toBe(component.markX(0));
+      [[6, 0, SHOW_FINGER], [14, 6, SHOW_FINGER + SHOW_GAP]].forEach(([mark, from, shown], hop) => {
+        at(shown);
+        fingerUnder(mark, `at ${now} ms`);
+        expect(q('.frog-aim')).withContext(`no ring yet at ${now} ms`).toBeNull();
+        at(shown + SHOW_PRESS - 1);
+        expect(q('.frog-aim')).withContext(`no ring yet at ${now} ms`).toBeNull();
+        at(shown + SHOW_PRESS);
+        ringOn(mark, `at ${now} ms`);
+        fingerUnder(mark, `at ${now} ms`);
+        // drawn after the ring and before the frog
+        const parts = Array.from(svg().children);
+        const place = (selector: string) => parts.findIndex(part => part.matches(selector));
+        expect(place('.frog-finger')).toBeGreaterThan(place('.frog-aim'));
+        expect(place('.frog-finger')).toBeLessThan(place('.frog'));
+        at(shown + SHOW_LIFT - 1);
+        expect(drawnFrogX()).withContext(`still at ${now} ms`).toBe(component.markX(from));
+        at(shown + SHOW_LIFT);
+        expect(nothingShowing()).withContext(`finger and ring gone at ${now} ms`).toBeTrue();
+        expect(drawnFrogX()).withContext(`hopping to ${mark}`).toBe(component.markX(mark));
+        expect(hopping()).toBeTrue();
+        expect(component.hops).withContext('one hop at a time, though the showing was started twice').toBe(hop + 1);
+        expect(component.hopMs).toBe(component.hopTime(from, mark));
+        expect(component.arcPx).toBe(component.arc(from, mark));
+        at(now + component.hopMs - 1);
+        expect(q('.frog-ripple')).withContext(`in the air at ${now} ms`).toBeNull();
+        at(now + 1);
+        ripplesOn(mark, `at touchdown on ${mark}`);
+      });
+      at(SHOW_REST - 1);
+      expect(q('.frog-finger')).toBeNull();
+      expect(q('.frog-ripple')).withContext('the rings gone before the rest').toBeNull();
+      at(SHOW_REST);
+      fingerUnder(6, 'at rest');
+      ringOn(6, 'at rest');
+      expect(drawnFrogX()).withContext('the frog stays on 14').toBe(component.markX(14));
+      const rest = svg().innerHTML;
+      for (let ms = SHOW_REST + 1000; ms <= 60000; ms += 1000) {
+        at(ms);
+        expect(svg().innerHTML).withContext(`changed at ${ms} ms`).toBe(rest);
+      }
+      expect(component.hops).toBe(2);
+      expect(sounds.playPop).not.toHaveBeenCalled();
+    });
+
+    it('shows how on round(0.3 × steps) and round(0.7 × steps), one mark nearer the middle where that is the first number: 1000 games a grade', () => {
+      const wrong: string[] = [];
+      for (let grade = 1; grade <= 10; grade++) {
+        [false, true].forEach(warmUp => {
+          const random = seeded(grade * 31 + (warmUp ? 7 : 0));
+          for (let n = 0; n < 1000; n++) {
+            const game = newFrogGame({ grade, warmUp }, random);
+            const { steps, labelled } = game.line;
+            const a = Math.round(0.3 * steps);
+            const b = Math.round(0.7 * steps);
+            const expected = [a === game.target ? a + 1 : a, b === game.target ? b - 1 : b];
+            const marks = demoMarks(game);
+            const where = `grade ${grade}${warmUp ? ' warm-up' : ''} game ${n}, ${steps} steps, ${game.target} first: ${marks}`;
+            if (marks[0] !== expected[0] || marks[1] !== expected[1]) {
+              wrong.push(`${where}, not ${expected}`);
+            }
+            marks.forEach(mark => {
+              if (mark <= game.frog || mark >= steps || labelled.indexOf(mark) >= 0 || mark === game.target) {
+                wrong.push(`${where}: ${mark} is home, an end, written or the first number`);
+              }
+            });
+          }
+        });
+      }
+      expect(wrong.slice(0, 5)).toEqual([]);
+      expect(wrong.length).toBe(0);
+    });
+
+    it('makes no sound, buzz or pulse, and moves nothing the game or a screen reader keeps, through the whole showing', () => {
+      // every SoundService method, not only the ones the game plays
+      const sound = sounds as unknown as { [name: string]: () => void };
+      const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(sounds))
+        .filter(name => name !== 'constructor' && typeof Object.getOwnPropertyDescriptor(Object.getPrototypeOf(sounds), name)!.value === 'function');
+      methods.filter(name => !jasmine.isSpy(sound[name])).forEach(name => spyOn(sound, name));
+      const opening = component.game;
+      const track = [...component.track];
+      let fingerSeen = false;
+      let hopSeen = false;
+      for (let ms = 0; ms <= SHOW_REST + 1000; ms += 100) {
+        at(ms);
+        fingerSeen = fingerSeen || q('.frog-finger') !== null;
+        hopSeen = hopSeen || hopping();
+        const when = `at ${ms} ms`;
+        expect(component.game).withContext(when).toBe(opening);
+        expect(component.frogMark).withContext(when).toBe(0);
+        expect(component.aim).withContext(when).toBeNull();
+        expect(component.points).withContext(when).toBe(0);
+        expect(component.track).withContext(when).toEqual(track);
+        expect(component.started).withContext(when).toBeFalse();
+        expect(svg().getAttribute('aria-valuetext')).withContext(when).toBe('0');
+      }
+      expect(fingerSeen && hopSeen).withContext('the frog showed how').toBeTrue();
+      // a tap, and a press slid along the board, before Start
+      finger('pointerdown', 5, component.height - 30);
+      finger('pointermove', 8, component.height - 30);
+      finger('pointerup', 8, component.height - 30);
+      settle();
+      expect(component.frogMark).toBe(0);
+      expect(component.aim).toBeNull();
+      expect(component.game).toBe(opening);
+      expect(drawnFrogX()).withContext('the frog where the showing left it').toBe(component.markX(14));
+      methods.forEach(name => expect(sound[name]).withContext(name).not.toHaveBeenCalled());
+      expect(pulses.pulse).not.toHaveBeenCalled();
+      expect(pulses.tap).not.toHaveBeenCalled();
+    });
+
+    it('keeps the finger from a screen reader: the slider still reads "0 10 20", its value the frog\'s home', () => {
+      [SHOW_FINGER, SHOW_FINGER + SHOW_PRESS, SHOW_FINGER + SHOW_LIFT + 100, SHOW_REST].forEach(ms => {
+        at(ms);
+        expect(textsRead(svg())).withContext(`at ${ms} ms`).toEqual(['0', '10', '20']);
+        expect(svg().getAttribute('aria-valuetext')).withContext(`at ${ms} ms`).toBe('0');
+      });
+      expect(all('.frog-finger').map(shown => shown.getAttribute('aria-hidden'))).toEqual(['true']);
+    });
+
+    /** Pressing Start, as a finger does. */
+    function pressStart() {
+      startButton().click();
+      fixture.detectChanges();
+    }
+
+    /** The first number asked lands as in step 1, from a tap below the line. */
+    function firstPressLands() {
+      finger('pointerdown', 13, component.height - 30);
+      finger('pointerup', 13, component.height - 30);
+      settle();
+      expect(component.frogMark).toBe(13);
+      expect(component.points).toBe(rightPoints(0));
+    }
+
+    /** Long after Start nothing of the showing comes back: no finger or ring, no hop, the frog drawn where it landed. */
+    function nothingComesBack() {
+      const hops = component.hops;
+      settle(60000);
+      expect(nothingShowing()).withContext('no finger or ring in the game').toBeTrue();
+      expect(component.hops).withContext('no hop of the showing').toBe(hops);
+      expect(drawnFrogX()).withContext('drawn where it landed').toBe(component.markX(component.frogMark));
+    }
+
+    ([
+      [SHOW_REST, 14, 'at rest, the frog on 14'],
+      [SHOW_FINGER + SHOW_LIFT + 100, 6, 'with the frog in the air to 6'],
+      [SHOW_FINGER + SHOW_LIFT + 500, 6, 'with the rings spreading on 6'],
+      [SHOW_FINGER + SHOW_GAP + SHOW_PRESS, 6, 'with the ring on 14, the frog on 6']
+    ] as [number, number, string][]).forEach(([when, from, what]) => {
+      it(`hops the frog home at Start ${what}, silent with no ring, and takes a press once it is down`, () => {
+        const progress = TestBed.inject(ProgressService);
+        spyOn(progress, 'useBonus').and.callThrough();
+        at(when);
+        pressStart();
+        expect(nothingShowing()).withContext('finger and ring gone at once').toBeTrue();
+        expect(q('.frog-ripple')).toBeNull();
+        expect(drawnFrogX()).withContext('hopping home').toBe(component.markX(0));
+        expect(hopping()).toBeTrue();
+        expect(component.hopMs).toBe(component.hopTime(from, 0));
+        expect(component.hopMs).toBeLessThanOrEqual(500);
+        expect(component.arcPx).toBe(component.arc(from, 0));
+        expect(component.busy).toBeTrue();
+        expect(q('.bonus-sum').textContent!.replace(/\s+/g, ' ').trim()).toBe('Spring naar 13');
+        expect(progress.useBonus).toHaveBeenCalledTimes(1);
+        // a press while the frog is in the air does nothing
+        finger('pointerdown', 13, component.height - 30);
+        finger('pointerup', 13, component.height - 30);
+        expect(component.game.frog).toBe(0);
+        expect(component.game.missed).toBe(0);
+        expect(component.aim).toBeNull();
+        settle(component.hopMs - 1);
+        expect(component.busy).toBeTrue();
+        settle(1);
+        expect(component.busy).toBeFalse();
+        expect(q('.frog-ripple')).withContext('no ring at home').toBeNull();
+        expect(sounds.playPop).not.toHaveBeenCalled();
+        firstPressLands();
+        expect(progress.useBonus).toHaveBeenCalledTimes(1);
+        nothingComesBack();
+      });
+    });
+
+    [0, SHOW_FINGER + SHOW_PRESS].forEach(when => {
+      it(`hops nothing at Start at ${when} ms, with the frog still home, and takes a press at once`, () => {
+        at(when);
+        pressStart();
+        expect(nothingShowing()).toBeTrue();
+        expect(hopping()).toBeFalse();
+        expect(component.busy).toBeFalse();
+        expect(drawnFrogX()).toBe(component.markX(0));
+        expect(q('.bonus-sum').textContent!.replace(/\s+/g, ' ').trim()).toBe('Spring naar 13');
+        firstPressLands();
+        nothingComesBack();
+      });
+    });
+  });
+
+  describe('showing how under reduced motion (step 2b, 2026-12-11)', () => {
+    beforeEach(async () => {
+      calm = true;
+      await open();
+      component.game = { ...component.game, target: 13 };
+      component.ngAfterViewInit();
+      fixture.detectChanges();
+    });
+
+    it('shows the finger under 6 and the ring on it from the start, still, with the frog home; Start takes them away with no hop', () => {
+      fingerUnder(6, 'as the card shows');
+      ringOn(6, 'as the card shows');
+      expect(drawnFrogX()).toBe(component.markX(0));
+      const still = svg().innerHTML;
+      for (let n = 1; n <= 60; n++) {
+        settle(1000);
+        expect(svg().innerHTML).withContext(`changed at ${n} s`).toBe(still);
+      }
+      expect(hopping()).toBeFalse();
+      expect(q('.frog-ripple')).toBeNull();
+      startButton().click();
+      fixture.detectChanges();
+      expect(nothingShowing()).toBeTrue();
+      expect(hopping()).toBeFalse();
+      expect(component.busy).toBeFalse();
+      expect(q('.bonus-sum').textContent!.replace(/\s+/g, ' ').trim()).toBe('Spring naar 13');
+      finger('pointerdown', 13, component.height - 30);
+      finger('pointerup', 13, component.height - 30);
+      expect(component.frogMark).toBe(13);
+    });
+  });
+
   describe('on a phone', () => {
     /** The board as the phone has it: as wide as the screen leaves, as tall as the room under the bar. */
     function asPhone(width: number, height: number) {
@@ -1168,6 +1497,165 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       expect(number.left).toBeGreaterThanOrEqual(chip.left);
       expect(number.right).toBeLessThanOrEqual(chip.right);
       expect(q('.bonus-sum').scrollWidth).toBeLessThanOrEqual(q('.bonus-sum').clientWidth);
+    });
+
+    // Showing how before Start (step 2b, 2026-12-11)
+    [[320, 568], [390, 844], [568, 320]].forEach(([width, height]) => {
+      (['nl', 'en', 'es'] as Language[]).forEach(language => {
+        it(`puts the finger just under its mark, clear of the line's numbers and the start card, at ${width}x${height} in ${language}`, () => {
+          asPhone(width, height);
+          component.languageService.setLanguage(language);
+          spyOn(window, 'scrollBy');
+          [LINE_0_20, BELOW_NOUGHT, TO_10000].forEach(line => {
+            const a = Math.round(0.3 * line.steps);
+            const b = Math.round(0.7 * line.steps);
+            // each first number that moves a mark, so all four places are seen
+            [a, b].forEach(first => {
+              component.game = { ...component.game, line, frog: 0, target: first };
+              component.frogMark = 0;
+              component.showAsked();
+              component.ngAfterViewInit();
+              fixture.detectChanges();
+              const shown = [first === a ? a + 1 : a, first === b ? b - 1 : b];
+              let now = 0;
+              ([[SHOW_FINGER, shown[0]], [SHOW_FINGER + SHOW_GAP, shown[1]], [SHOW_REST, shown[0]]]).forEach(([ms, mark]) => {
+                settle(ms - now);
+                now = ms;
+                const where = `${component.written(0)} to ${component.written(line.steps)}, mark ${mark} at ${ms} ms`;
+                const drawn = q('.frog-finger').getBoundingClientRect();
+                const board = svg().getBoundingClientRect();
+                const k = scale();
+                const lineY = lineOnScreen();
+                expect(drawn.left).withContext(where).toBeGreaterThanOrEqual(board.left);
+                expect(drawn.right).withContext(where).toBeLessThanOrEqual(board.right);
+                expect(drawn.top).withContext(where).toBeGreaterThanOrEqual(board.top);
+                expect(drawn.bottom).withContext(where).toBeLessThanOrEqual(board.bottom);
+                expect(drawn.top - lineY).withContext(`${where}: below the line by`).toBeGreaterThanOrEqual(1 * k);
+                expect(drawn.top - lineY).withContext(`${where}: below the line by`).toBeLessThanOrEqual(6 * k);
+                expect(drawn.bottom).withContext(`${where}: its foot`).toBeLessThanOrEqual(lineY + 27 * k);
+                all('.frog-written').forEach(text =>
+                  expect(apart(drawn, text.getBoundingClientRect())).withContext(`${where}: clear of ${text.textContent}`).toBeTrue());
+                expect(apart(drawn, q('.bonus-card').getBoundingClientRect())).withContext(`${where}: clear of the card`).toBeTrue();
+                expect(Math.abs(centreX(q('.frog-finger')) - markOnScreen(mark))).withContext(`${where}: off its mark by`).toBeLessThanOrEqual(8);
+              });
+            });
+          });
+        });
+      });
+    });
+
+    // A turn before Start (step 2b, 2026-12-11): the board, and Start, on screen with no swipe
+    [[320, 568], [390, 844]].forEach(([width, height]) => {
+      (['nl', 'en', 'es'] as Language[]).forEach(language => {
+        it(`brings the board and Start on screen when the phone turns before Start, ${width}x${height} on its side and back, in ${language}`, () => {
+          // the app's header above the game, so the page can come up to meet the board as on the phone
+          el().style.marginTop = '74px';
+          asPhone(width, height);
+          component.languageService.setLanguage(language);
+          fixture.detectChanges();
+          const scroll = spyOn(window, 'scrollBy');
+          [[height, width], [width, height]].forEach(([across, down]) => {
+            scroll.calls.reset();
+            turn(across, down);
+            const board = q('.bonus-board').getBoundingClientRect();
+            const by = scrollToShow(board.top, board.bottom, window.innerHeight, BOARD_MARGIN);
+            const where = `turned to ${across}x${down}`;
+            if (across > down) {
+              expect(by).withContext(`${where}: the board's foot off the screen`).toBeGreaterThan(0);
+            }
+            if (by > 0) {
+              expect(scroll).withContext(where).toHaveBeenCalledOnceWith(0, by);
+            } else {
+              expect(scroll).withContext(where).not.toHaveBeenCalled();
+            }
+            const start = startButton().getBoundingClientRect();
+            expect(start.top - by).withContext(`${where}: Start's top`).toBeGreaterThanOrEqual(window.innerHeight - down);
+            expect(start.bottom - by).withContext(`${where}: Start's foot`).toBeLessThanOrEqual(window.innerHeight);
+            expect(board.top - by).withContext(`${where}: the board's top`).toBeGreaterThanOrEqual(0);
+          });
+        });
+      });
+    });
+
+    it('scrolls before Start only when the board\'s foot and its margin are off the screen, by that much, never pushing its top off', () => {
+      const board = q('.bonus-board');
+      const box = spyOn(board, 'getBoundingClientRect');
+      const scroll = spyOn(window, 'scrollBy');
+      const resized = (top: number, bottom: number) => {
+        box.and.returnValue({ top, bottom } as DOMRect);
+        scroll.calls.reset();
+        window.dispatchEvent(new Event('resize'));
+      };
+      resized(162, window.innerHeight + 82);
+      expect(scroll).toHaveBeenCalledOnceWith(0, 82 + BOARD_MARGIN);
+      resized(40, window.innerHeight + 82);
+      expect(scroll).withContext('as far as the board\'s top').toHaveBeenCalledOnceWith(0, 40);
+      resized(162, window.innerHeight - BOARD_MARGIN);
+      expect(scroll).withContext('foot on screen').not.toHaveBeenCalled();
+      resized(-30, window.innerHeight + 82);
+      expect(scroll).withContext('top already off').not.toHaveBeenCalled();
+    });
+
+    /** The screen's height alone changes, as when a URL bar folds away or comes back. */
+    function heightBy(px: number) {
+      const screenHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight')!.get as jasmine.Spy;
+      screenHeight.and.returnValue(window.innerHeight + px);
+      window.dispatchEvent(new Event('resize'));
+      fixture.detectChanges();
+    }
+
+    /** The board's drawing: its size, its line and every mark across it. */
+    const drawing = () => ({ width: component.width, height: component.height, lineY: component.lineY, marks: all('.frog-mark').map(centreX) });
+
+    [[320, 288, 'a 288px board'], [240, 240, 'a board narrower than 240px']].forEach(([phone, drawn, what]) => {
+      it(`never refits mid-game when only the screen's height changes, on ${what}`, () => {
+        asPhone(phone as number, 568);
+        if (drawn === 240) {
+          expect(q('.bonus-board').clientWidth).toBeLessThan(240);
+        }
+        expect(component.width).toBe(drawn as number);
+        // 20px more room than the board may take, so a refit 56px shorter would show in its height
+        const screenHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight')!.get as jasmine.Spy;
+        const tallest = Math.round(component.width * FROG_SHAPE);
+        screenHeight.and.returnValue(q('.bonus-board').getBoundingClientRect().top + BOARD_MARGIN + tallest + 20);
+        component.fit();
+        fixture.detectChanges();
+        expect(component.height).toBe(tallest);
+        playOn(LINE_0_20, 13);
+        hopTo(9);
+        const before = drawing();
+        const fit = spyOn(component, 'fit').and.callThrough();
+        const scroll = spyOn(window, 'scrollBy');
+        heightBy(-56);
+        expect(drawing()).withContext('56px shorter').toEqual(before);
+        heightBy(56);
+        expect(drawing()).withContext('and back').toEqual(before);
+        expect(fit).not.toHaveBeenCalled();
+        expect(scroll).not.toHaveBeenCalled();
+        expect(component.frogMark).toBe(9);
+        expect(component.game.frog).toBe(9);
+      });
+    });
+
+    it('draws a board narrower than 240px 240 wide, as fit() does, and refits mid-game only when that drawn width changes', () => {
+      asPhone(240, 568);
+      const board = q('.bonus-board');
+      expect(board.clientWidth).toBeLessThan(240);
+      expect(component.width).toBe(240);
+      playOn(LINE_0_20, 13);
+      const fit = spyOn(component, 'fit').and.callThrough();
+      // narrower still: still drawn 240 wide, nothing to refit
+      el().style.width = '230px';
+      window.dispatchEvent(new Event('resize'));
+      expect(board.clientWidth).toBeLessThan(230);
+      expect(fit).not.toHaveBeenCalled();
+      expect(component.width).toBe(240);
+      // wide enough to draw wider: refitted to the board
+      el().style.width = '320px';
+      window.dispatchEvent(new Event('resize'));
+      expect(fit).toHaveBeenCalledTimes(1);
+      expect(component.width).toBe(Math.max(240, Math.round(board.clientWidth)));
+      expect(component.width).toBeGreaterThan(240);
     });
   });
 });
