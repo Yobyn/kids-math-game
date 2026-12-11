@@ -30,11 +30,15 @@
       <circle *ngIf="goal && tag" class="frog-goal" [attr.cx]="markX(tag.mark)" [attr.cy]="lineY" r="11"></circle>
       <text *ngIf="tag" class="frog-tag" [attr.x]="markX(tag.mark)" [attr.y]="lineY + 47">{{ tag.text }}</text>
 
-      <!-- Aiming: a ring on the nearest mark and an arrow over it, never its number -->
-      <g *ngIf="aim !== null" class="frog-aim" [attr.transform]="'translate(' + markX(aim) + ' ' + lineY + ')'">
+      <!-- Aiming: a ring on the nearest mark and an arrow over it, never its number; before Start, on the mark the frog shows how on -->
+      <g *ngIf="(aim ?? demoAim) !== null" class="frog-aim" [attr.transform]="'translate(' + markX((aim ?? demoAim)!) + ' ' + lineY + ')'">
         <circle r="11"></circle>
         <path d="M-5 -31 h10 l-5 7 z"></path>
       </g>
+      <!-- Showing how before Start: a finger just under the mark, for the eyes only. Sized and anchored here, not in the
+           CSS, which has no bytes to spare; 4px right, as the emoji's fingertip is left of its middle -->
+      <text *ngIf="finger !== null" class="frog-finger" aria-hidden="true" font-size="20" text-anchor="middle"
+            [attr.x]="markX(finger) + 4" [attr.y]="lineY + 21">👆</text>
 
       <!-- Where the frog came down: two rings spreading on the line, under the frog and not in it, so they stay as it hops on -->
       <g *ngFor="let ripple of ripples" aria-hidden="true" [attr.transform]="'translate(' + markX(ripple.mark) + ' ' + lineY + ')'">
@@ -43,7 +47,7 @@
       </g>
 
       <!-- The frog, on its mark: it slides across as it leaps up (the arc), and squashes as it lands -->
-      <g class="frog" [style.transform]="'translate(' + markX(frogMark) + 'px, ' + lineY + 'px)'"
+      <g class="frog" [style.transform]="'translate(' + markX(drawnMark ?? frogMark) + 'px, ' + lineY + 'px)'"
          [style.transition-duration.ms]="calm ? 0 : hopMs">
         <g *ngFor="let hop of [hops]" class="frog-arc" [class.hopping]="hop > 0 && !calm"
            [style.--arc]="-arcPx + 'px'" [style.animation-duration.ms]="hopMs">
@@ -95,7 +99,7 @@
            [class.right]="chipState === 'right'" [class.missed]="chipState === 'missed'" aria-live="polite">{{ chip[0] }}<b class="frog-number">{{ chip[1] }}</b>{{ chip[2] }}</div>
     </ng-container>
 
-    <!-- At the bottom, so the line and the frog are seen above it; no 3-2-1: nothing moves until the child does -->
+    <!-- At the bottom, so the line and the frog showing how are seen above it; no 3-2-1: the game waits for the child -->
     <div class="bonus-card frog-start" *ngIf="!started">
       <p>{{ languageService.translate('frog-how') }}</p>
       <button type="button" class="bonus-button" (click)="start()">{{ languageService.translate('bonus-start') }}</button>

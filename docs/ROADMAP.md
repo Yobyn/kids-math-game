@@ -737,6 +737,121 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 39: Kikkersprong step 2b, the frog shows how
+  (2026-12-11).** The start of all four bonus games was played as a child
+  with finger taps, from the result screen's button to the first number
+  found (the frog in nl, en and es at 320x568, 390x844 and 568x320, and
+  turned before Start; Balspel, Springbal and Ballonnen at 320x568 and
+  390x844, turned). The other three cards open with a small moving picture
+  of the game; the frog's had only words ("Tik op de lijn waar het getal
+  hoort"), and nothing on its board moved before Start, so a groep 3 child
+  who cannot read yet learnt the game from the first tap. The planned 3rem
+  picture in the card fits 320x568 by 3px and 568x320 not at all, and would
+  put a second, drawn frog on a second line right under the real one. And a
+  phone turned before Start left Start below the screen in all four games
+  (the frog's at 365–413 of a 320px screen). Now, in frog.component.* only:
+  - before Start the real frog shows how on the child's own line, using
+    the empty sky: at 800 ms a 👆 (an aria-hidden SVG `<text>`, font-size 20
+    and `text-anchor` as attributes, no CSS rule) appears just under a mark
+    A, at 1200 ms the aim's ring and arrow press on it, at 1600 ms they go
+    and the frog hops there with step 1's hop and lands with step 2a's two
+    rings and no sound; from 3000 ms the same to B; from 5200 ms the finger
+    and ring rest, still, on A until Start, the frog on B. The last movement
+    ends before 5 s. A is round(0.3 × steps) and B round(0.7 × steps) (6
+    and 14 on 0 to 20, 3 and 7 on a line of ten), each one mark nearer the
+    middle when it is the first number asked, so never home, an end, a
+    written mark or the answer (`demoMarks`, `DEMO_*` in
+    frog.component.ts). It never calls a SoundService method, buzzes or
+    pulses, and never changes the game, `frogMark` or `aim`: the frog, the
+    ring and the finger are drawn from their own `drawnMark`, `demoAim` and
+    `finger`, so the slider still says the frog's home number and reads
+    "0 10 20", and taps before Start still do nothing. A second opening
+    starts it afresh, never twice over. Under reduced motion only the
+    resting picture is shown, with the frog at home;
+  - Start takes the finger and ring away at once and, when the frog is
+    drawn away from home (on A or B), hops it home with the same hop from
+    where it is drawn, silent and with no rings, the board
+    taking no press until it is down (at most 464 ms); with the frog
+    already home (Start before 1.6 s, or under reduced motion) nothing
+    hops. The first number, the chip, the bonus spent once and the scroll
+    are as in step 1;
+  - a resize before Start now also brings the board, and Start, on screen
+    (`showWholeBoard`, scrolling only down, only when the board's foot and
+    its 16px are below the screen, never past its top), as the game
+    opening sideways already did;
+  - one width function, `max(240, the board's width)` (`FROG_LEAST_WIDTH`),
+    serves `fit()` and the mid-game resize check, so on a board narrower
+    than 240px a height-only resize (a URL bar folding away) no longer
+    refits the line mid-game.
+
+  No words, no CSS, no sound event and no SoundService method were added.
+  frog.component.css is byte for byte as before (3,886 bytes compiled, no
+  budget line); main.js is byte for byte as before and the first load
+  stays 360.19 kB. The other three games, the shell's CSS, `how-to-play.*`,
+  board-view.ts, game-feel.ts, bonus-words.ts, sound/*, frog-hop.ts and
+  its spec are unchanged. Specs, written first and run red on main (27 of
+  93, with `demoMarks` stubbed to compile), hold the timeline to the
+  millisecond (finger, ring, hop with `hopTime` and `arc`, rings within 1px
+  of the mark, the rest, and the board's drawing unchanged second by second
+  to 60 s, one hop at a time though opened twice); A and B over 1000 games
+  a grade, groep 3 to klas 4, with and without the warm-up; every
+  SoundService method, the pulse, the game, `frogMark`, `aim`, the points,
+  the track and `aria-valuetext` through the whole showing, and a tap and a
+  slide before Start; the slider read as "0 10 20"; the finger's box inside
+  the board, 1 to 6px under the line, its foot at or above lineY+27, within
+  8px of its mark and clear of every written number and of the start card,
+  at 320x568, 390x844 and 568x320 in nl, en and es on 0 to 20, −10 to 10
+  and 0 to 10 000, with each first number that moves a mark; Start's hop
+  home at rest, with the rings spreading and with the ring on B, and in
+  the air only for where it ends, its time and its arc, not where it
+  starts (no sound, no ring, busy until touchdown, then the first press
+  lands as in step 1, and nothing of the showing comes back in the 60 s
+  after) and no hop at 0 and 1200 ms; reduced motion; the turn
+  before Start from 320x568 and 390x844 and back in nl, en and es, and the
+  scroll's amount with a stubbed board; a height-only resize of −56 and
+  +56 mid-game on a 288px board and on one narrower than 240px (red on
+  main); and the shared width. No existing frog spec changed.
+
+  Next, a step per run: 2c, turning the phone in the other three games:
+  Balspel, Springbal and Ballonnen bring the board and Start on screen on
+  a resize before Start, as the frog now does, and Ballonnen refits on a
+  width change mid-game so taps land where the balloons are drawn, as the
+  frog does since run 37 (bonus.component.ts, jump.component.ts,
+  balloons.component.ts and their specs only); 3, Springen (mode B):
+  "Spring van 38 naar 65" with jump buttons +10, +1, −10, −1 (+100 from
+  groep 5) on the empty line, a gold fly for the fewest hops, groep 4 to 6;
+  4, Kikkerklok (mode C): the clock face as a pond with lily pads on the
+  hours, the hands dragged to the time asked (question/clock-face.ts), a
+  mode choice on the start card for groep 3 to 5, 24-hour times and "how
+  many minutes later" from groep 6; 5, challenge for the older groeps: an
+  empty line with only its ends written, scored by how close the landing
+  is, and for the klassen −100 to 100 in tens, hundredths and simple
+  fractions, with a fly that moves now and then, calm and never a fail; 6,
+  polish: a layout made for a phone on its side (at 568x320 the start card
+  meets the line's numbers), the grown-ups' screen counting the numbers
+  found, an accessibility pass (the bubble's `role="status"` kept in the
+  DOM, and a way to cancel an aim by sliding off the board), the track's
+  ring moving on before the next number is asked, and, new this run,
+  whether a tap on the board before Start should play the showing again,
+  and the card's words naming "het getal" before any number is shown. Left
+  for a later run: frog.component.css still has 114 bytes of room under the
+  house line of 4,000; the 👆's box differs a little between Android's and
+  iOS's emoji (font-size 18 is the fallback if one runs taller); the end
+  marks sit 24px in, not 22px; the result screen's comment still says "one
+  of two" games; klas 2 to 4 play easy lines until step 5; Start pressed
+  while the showing's frog is in the air (1.6 to 2.0 s, 3.8 to 4.25 s)
+  drops it about 33px to the line in one frame before its hop home
+  (during the first hop the slide home also ends before the arc, a short
+  bounce on the spot),
+  because `spring()` bumps `hops` and the arc starts afresh (QA run 39,
+  F1): letting the showing's hop land and then hopping home is proven to
+  fix it, but keeps the board busy for up to about 0.9 s, not the brief's
+  500 ms; before Start a resize that changes only the height (the URL bar
+  coming back on a phone on its side after a scroll up) pulls the page
+  back down once through `showWholeBoard`, which scrolling only when
+  `boardWidth()` changed would stop, Yobyn to decide; and the test-order
+  flake older than this run (language.service.spec.ts:202 and seed
+  74888).
 - **Questions, run 35: a sum within 10 counted in jumps of one on the
   number line, as groep 3 counts it (2026-12-10).** Rounds were played as a
   child on a phone (groep 3 B and M, groep 4, 5 and 6, klas 1, at 320, 360

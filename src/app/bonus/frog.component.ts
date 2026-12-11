@@ -40,6 +40,31 @@ export const RIPPLE_MS = 500;
 export const RIPPLE_GAP_MS = 120;
 export const FLY_MS = 420;
 export const CATCH_MS = 210;
+/**
+ * Before Start the frog shows how (step 2b, 2026-12-11: the card's words
+ * were all a child who cannot read yet had): the first finger, after a
+ * moment to see the card; the ring pressing on its mark; the finger lifting
+ * as the frog hops there; the time from one finger to the next; and the
+ * hops shown before everything rests, all inside 5 s.
+ */
+export const DEMO_FIRST_MS = 800;
+export const DEMO_PRESS_MS = 400;
+export const DEMO_LIFT_MS = 800;
+export const DEMO_GAP_MS = 2200;
+export const DEMO_HOPS = 2;
+/** The least width the board is drawn at, however narrow the screen: fit() and the resize check both use it. */
+export const FROG_LEAST_WIDTH = 240;
+
+/**
+ * Where the frog shows how: a third of the way along and two thirds, each
+ * one mark nearer the middle when it is the first number asked, so the
+ * showing never gives that away. Never home, an end or a written mark.
+ */
+export function demoMarks(game: FrogGame): [number, number] {
+  const first = Math.round(0.3 * game.line.steps);
+  const second = Math.round(0.7 * game.line.steps);
+  return [first === game.target ? first + 1 : first, second === game.target ? second - 1 : second];
+}
 
 interface Mark {
   x: number;
@@ -109,6 +134,14 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   aim: number | null = null;
   /** In the air, or the number standing answered: no landing until the next is asked. */
   busy = false;
+  /**
+   * Showing how before Start: where the frog is drawn, the finger under a
+   * mark and the ring on it, or null. Apart from frogMark and aim, which the
+   * slider reads, so a screen reader hears nothing move.
+   */
+  drawnMark: number | null = null;
+  finger: number | null = null;
+  demoAim: number | null = null;
 
   /** The asked number's chip: the words before the number, the number, the words after; one, fresh each time. */
   chips: string[][] = [];
@@ -134,6 +167,8 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   private outcomes: boolean[] = [];
   private pressing = false;
   private timers: number[] = [];
+  /** The showing's own, cleared at Start; in timers too, so leaving clears them. */
+  private demoTimers: number[] = [];
   private bestBefore = 0;
 
   constructor(
@@ -161,6 +196,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     this.fit();
+    this.showHow();
     this.changes.detectChanges();
     // On a phone held sideways the board runs past the screen, and Start with it
     showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
@@ -173,7 +209,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   /** The board takes the screen's width and the height left below the points, as the other games' do. */
   fit() {
     const board = this.boardRef.nativeElement;
-    this.width = Math.max(240, Math.round(board.clientWidth));
+    this.width = this.boardWidth();
     const room = window.innerHeight - board.getBoundingClientRect().top - BOARD_MARGIN;
     this.height = Math.round(Math.min(Math.max(room, MIN_BOARD), this.width * FROG_SHAPE));
     this.layLine();
@@ -184,18 +220,20 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
    * refits it (2026-12-09: a phone turned mid-game letterboxed the line, so a
    * tap landed a mark or two off and the bubble left the frog). The game is
    * kept in marks, so the line is laid again where the finger is, and the
-   * whole board brought on screen as at Start; a URL bar folding away changes
-   * only the height and never moves the line.
+   * whole board brought on screen; a URL bar folding away changes only the
+   * height and never moves the line. The width is compared as fit() draws
+   * it, so a board under 240px is not refitted at every fold (2026-12-11).
+   * Before Start the board, and Start, come on screen too (2026-12-11: a
+   * phone turned before Start left Start below the screen).
    */
   @HostListener('window:resize')
   onResize() {
-    if (!this.started) {
-      this.fit();
-    } else if (Math.round(this.boardRef.nativeElement.clientWidth) !== this.width) {
-      this.fit();
-      this.changes.detectChanges();
-      showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
+    if (this.started && this.boardWidth() === this.width) {
+      return;
     }
+    this.fit();
+    this.changes.detectChanges();
+    showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
   }
 
   get lineY(): number {
@@ -242,6 +280,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.started = true;
+    this.comeHome();
     this.bestBefore = bonusBest(this.progressService.ownerKey(SUMS_BEST_KEY), 'frog');
     this.showAsked();
     showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
@@ -332,11 +371,75 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.aim = this.markAt((event.clientX - box.left) * this.width / box.width);
   }
 
+  /** The board's width as drawn: the screen's, never under FROG_LEAST_WIDTH. */
+  private boardWidth(): number {
+    return Math.max(FROG_LEAST_WIDTH, Math.round(this.boardRef.nativeElement.clientWidth));
+  }
+
+  /**
+   * The frog shows how on the child's own line, before Start: a finger
+   * under a mark, the ring pressing on it, and the frog's own hop there,
+   * landing with its rings and no sound; twice, then the finger and ring
+   * rest on the first mark until Start. Under reduced motion only that
+   * resting picture, with the frog at home. Started afresh each time, never
+   * twice over.
+   */
+  private showHow() {
+    this.stopShowing();
+    this.drawnMark = null;
+    const marks = demoMarks(this.game);
+    if (this.calm) {
+      this.finger = this.demoAim = marks[0];
+      return;
+    }
+    for (let hop = 0; hop < DEMO_HOPS; hop++) {
+      const mark = marks[hop];
+      const shown = DEMO_FIRST_MS + hop * DEMO_GAP_MS;
+      this.demoAfter(shown, () => this.finger = mark);
+      this.demoAfter(shown + DEMO_PRESS_MS, () => this.demoAim = mark);
+      this.demoAfter(shown + DEMO_LIFT_MS, () => {
+        this.finger = this.demoAim = null;
+        this.spring(mark);
+        this.drawnMark = mark;
+        this.demoAfter(this.hopMs, () => this.ripple(mark));
+      });
+    }
+    this.demoAfter(DEMO_FIRST_MS + DEMO_HOPS * DEMO_GAP_MS, () => this.finger = this.demoAim = marks[0]);
+  }
+
+  private stopShowing() {
+    this.demoTimers.forEach(timer => clearTimeout(timer));
+    this.demoTimers = [];
+    this.finger = this.demoAim = null;
+    this.ripples = [];
+  }
+
+  /**
+   * At Start the showing goes at once, and a frog drawn away from home hops
+   * back from where it is, silent and with no rings: Start's answer the
+   * child can feel. It takes no press until it is down.
+   */
+  private comeHome() {
+    this.stopShowing();
+    if (this.drawnMark !== null && this.drawnMark !== this.frogMark) {
+      this.spring(this.frogMark);
+      this.busy = true;
+      this.onTouchdown(() => this.busy = false);
+    }
+    this.drawnMark = null;
+  }
+
   private leap(to: number) {
-    this.hopMs = this.hopTime(this.frogMark, to);
-    this.arcPx = this.arc(this.frogMark, to);
-    this.hops++;
+    this.spring(to);
     this.frogMark = to;
+  }
+
+  /** A hop's time and height, from where the frog is drawn, and a fresh leap. */
+  private spring(to: number) {
+    const from = this.drawnMark ?? this.frogMark;
+    this.hopMs = this.hopTime(from, to);
+    this.arcPx = this.arc(from, to);
+    this.hops++;
   }
 
   /** When the hop just leapt is over; at once under reduced motion, where the frog does not fly. */
@@ -352,10 +455,15 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
    * Every landing, the frog's own hop too, has a body and a sound, and never
    * says "wrong" (step 2a, 2026-12-10): a soft plop, the one Ballonnen gives
    * a balloon that was not the answer, and two rings spreading from the
-   * mark, none under reduced motion, where the frog on its pad says it.
+   * mark.
    */
   private touchdown(mark: number) {
     this.soundService.playPop();
+    this.ripple(mark);
+  }
+
+  /** The two rings, none under reduced motion, where the frog on its pad says it. */
+  private ripple(mark: number) {
     if (!this.calm) {
       const ripple = { mark };
       this.ripples = [ripple];
@@ -482,7 +590,13 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.labels = labelled.map(mark => ({ mark, text: this.written(mark) }));
   }
 
-  private after(ms: number, then: () => void) {
-    this.timers.push(window.setTimeout(then, ms));
+  private after(ms: number, then: () => void): number {
+    const timer = window.setTimeout(then, ms);
+    this.timers.push(timer);
+    return timer;
+  }
+
+  private demoAfter(ms: number, then: () => void) {
+    this.demoTimers.push(this.after(ms, then));
   }
 }
