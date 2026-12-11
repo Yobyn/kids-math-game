@@ -1413,11 +1413,18 @@ function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
       const jumps = line.step === 1 && !line.places ? String(count) : Array(count).fill(stepText).join(jump);
       return `${lineValue(line, markValue(line, from), point)}${jump}${jumps} = ${lineValue(line, markValue(line, line.arrow), point)}`;
     }
-    // 9:45 to 11:20: up to the whole hour, then on from it
+    // 9:45 to 11:20 on the time line as groep 7 and 8 draw it: the stops, which are the start, each whole hour
+    // and the end, then the jumps between them added, a whole hour a jump of 60. It was "9:45 → 10:00 = 15 →
+    // 10:00 → 11:20 = 80 → 15 + 80 = 95" (2026-12-11): the card splits a line at every arrow, so its parts read
+    // "→ 10:00 = 15", a time that "is" a number, and the 60 of each hour was hidden inside the 80
     case 'tijdsduur': {
-      const hour = Math.ceil(num2 / 60) * 60;
-      return `${clock(num2)} → ${clock(hour)} = ${hour - num2} → ${clock(hour)} → ${clock(num1)} = ${num1 - hour} → `
-        + `${hour - num2} + ${num1 - hour} = ${num1 - num2}`;
+      const stops = [num2];
+      for (let hour = Math.floor(num2 / 60) * 60 + 60; hour < num1; hour += 60) {
+        stops.push(hour);
+      }
+      stops.push(num1);
+      const jumps = stops.slice(1).map((stop, i) => stop - stops[i]);
+      return `${stops.map(clock).join(' → ')} → ${jumps.join(' + ')} = ${num1 - num2}`;
     }
     // 60 km per uur for 2,5 uur: two whole hours, 2 × 60, and half an hour more, half of 60
     case 'snelheid': {
@@ -1432,12 +1439,12 @@ function dutchWorkedStep(form: SumForm | undefined, num1: number, num2: number,
       const whole = hours === 1 ? `${speed} : 2 = ${num2}` : `${hours} × ${speed} = ${hours * speed}`;
       return `${whole} → ${hours * speed} + ${num2} = ${num1 * num2}`;
     }
-    // −3° to 5°: up to nought, then on from it
+    // −3° to 5° on the thermometer: the stops, from, nought and to, then the two jumps added. It was "−3° → 0° = 3 →
+    // 0° → 5° = 5 → 3 + 5 = 8" (2026-12-11), whose parts on the card read "→ 5° = 5"
     case 'temperatuur-op':
     case 'temperatuur-af': {
       const [from, to] = form === 'temperatuur-op' ? [-num2, num1] : [num1, -num2];
-      return `${degrees(from)} → 0° = ${Math.abs(from)} → 0° → ${degrees(to)} = ${Math.abs(to)} → `
-        + `${Math.abs(from)} + ${Math.abs(to)} = ${num1 + num2}`;
+      return `${degrees(from)} → 0° → ${degrees(to)} → ${Math.abs(from)} + ${Math.abs(to)} = ${num1 + num2}`;
     }
     // a rectangle's area is its length times its width
     case 'oppervlakte':

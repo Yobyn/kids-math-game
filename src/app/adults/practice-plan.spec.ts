@@ -251,8 +251,10 @@ describe('the facts an adult is asked to practise', () => {
 
     expect(items.map(item => item.question)).toEqual(['10 × 5 × 4 = ? cm³', '9:45 → 11:20 = ? min', '60 km/h × 2,5 h', '\u22123° → 5° = ?°']);
     expect(items.map(item => item.answer)).toEqual(['200', '95', '150', '8']);
-    expect(items[1].worked).toBe('9:45 → 10:00 = 15 → 10:00 → 11:20 = 80 → 15 + 80 = 95');
-    expect(items[3].worked).toBe('\u22123° → 0° = 3 → 0° → 5° = 5 → 3 + 5 = 8');
+    // The stops on the time line and the thermometer, then the jumps added (2026-12-11; were
+    // 9:45 → 10:00 = 15 → 10:00 → 11:20 = 80 → 15 + 80 = 95 and −3° → 0° = 3 → 0° → 5° = 5 → 3 + 5 = 8)
+    expect(items[1].worked).toBe('9:45 → 10:00 → 11:00 → 11:20 → 15 + 60 + 20 = 95');
+    expect(items[3].worked).toBe('\u22123° → 0° → 5° → 3 + 5 = 8');
   });
 
   it('gives the grown-ups klas 1 as it was asked, a minus below nought written as one', () => {

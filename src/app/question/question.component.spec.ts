@@ -19,7 +19,8 @@ import { DELETE_KEY } from '../keypad/answer-entry';
 import { ClockFaceComponent } from './clock-face.component';
 import { NumberLineComponent } from './number-line.component';
 import { ClockSetComponent } from './clock-set.component';
-import { numberLine, roundTo, typedDecimal } from '../teaching/school/written-form';
+import { clock, degrees, formWorkedStep, numberLine, roundTo, typedDecimal } from '../teaching/school/written-form';
+import { STORIES, tells } from '../teaching/school/story';
 import { SumForm } from './sum-form';
 
 describe('QuestionComponent', () => {
@@ -3138,8 +3139,9 @@ describe('QuestionComponent telling a sum as a story (verhaaltjessommen, 2026-10
     expect(component.storyLine).toBe('De bus vertrekt om 8:35 en komt om 10:10 aan. Hoeveel minuten duurt de reis?');
     answer('1');
     answer('2');
-    // The form asks with a heading, not an =: said on one line, it has one
-    expect(component.workedLine.startsWith('8:35 → 10:10 = 95 → ')).toBeTrue();
+    // The line walks the story's sum on the time line, so the sum is not put in front of it (2026-12-11; was
+    // "8:35 → 10:10 = 95 → 8:35 → 9:00 = 25 → 9:00 → 10:10 = 70 → 25 + 70 = 95", the sum asked with a heading given an =)
+    expect(component.workedLine).toBe('8:35 → 9:00 → 10:00 → 10:10 → 25 + 60 + 10 = 95');
 
     ask({ num1: 45, num2: 9, operation: '-', form: 'korting-20', story: { id: 'korting-jas', who: 0, other: 1 } });
     expect(component.storyLine).toContain('20% korting');
@@ -3150,6 +3152,122 @@ describe('QuestionComponent telling a sum as a story (verhaaltjessommen, 2026-10
     expect(component.storyLine).toBe('Het is 4°. Het wordt 9 graden kouder. Hoeveel graden is het nu?');
     answer('-5');
     expect(component.answerWasCorrect).toBeTrue();
+  });
+
+  it('works a time span and a temperature told as a story on the line itself, the story\'s sum not put in front (2026-12-11)', () => {
+    // The language is held for the whole test bed: a second build alone would still speak the first
+    const speak = (language: string) => {
+      build(language, '6');
+      component.languageService.setLanguage(language as any);
+    };
+    const missed = (question: AskedQuestion) => {
+      ask(question);
+      answer('1');
+      answer('0');
+      return component.workedLine;
+    };
+    speak('nl');
+    const bus = { num1: 610, num2: 515, operation: '-', form: 'tijdsduur' as SumForm, story: { id: 'tijd-bus', who: 0, other: 1 } };
+    ask(bus);
+    expect(component.storyLine).toContain('De bus vertrekt om 8:35 en komt om 10:10 aan.');
+    expect(missed(bus)).toBe('8:35 → 9:00 → 10:00 → 10:10 → 25 + 60 + 10 = 95');
+    const parts: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.worked-part'));
+    expect(parts.map(part => part.textContent)).toEqual(['8:35', '→ 9:00', '→ 10:00', '→ 10:10', '→ 25 + 60 + 10 = 95']);
+
+    speak('en');
+    const museum = { num1: 775, num2: 545, operation: '-', form: 'tijdsduur' as SumForm, story: { id: 'tijd-museum', who: 8, other: 0 } };
+    ask(museum);
+    expect(component.storyLine).toContain('Julia goes into the museum at 9:05 and comes out at 12:55.');
+    expect(missed(museum)).toBe('9:05 → 10:00 → 11:00 → 12:00 → 12:55 → 55 + 60 + 60 + 55 = 230');
+
+    speak('es');
+    const night = { num1: 4, num2: 3, operation: '+', form: 'temperatuur-op' as SumForm, story: { id: 'temperatuur-dag', who: 0, other: 1 } };
+    ask(night);
+    expect(component.storyLine).toContain('Por la noche hacía \u22123° y por la tarde 4°.');
+    expect(missed(night)).toBe('\u22123° → 0° → 4° → 3 + 4 = 7');
+    expect(missed({ ...night, form: 'temperatuur-af' })).toBe('4° → 0° → \u22123° → 4 + 3 = 7');
+  });
+
+  it('keeps a story sum written A → B = N in front of a line that does not walk it from A past B to N (2026-12-11)', () => {
+    // Every time span's and temperature's line walks its sum, so no form can yet show this: the line is stood in
+    // for as the card's signs are put in, once for each of walksSum's checks: not from A, not past B, not to N
+    build('nl', '6');
+    const walked = '8:35 → 9:00 → 10:00 → 10:10 → 25 + 60 + 10 = 95';
+    const inCardSigns = (component as any).inCardSigns.bind(component);
+    let line = walked;
+    spyOn(component as any, 'inCardSigns').and.callFake((text: string) => text === walked ? line : inCardSigns(text));
+    const missedWith = (stoodIn: string) => {
+      line = stoodIn;
+      ask({ num1: 610, num2: 515, operation: '-', form: 'tijdsduur', story: { id: 'tijd-bus', who: 0, other: 1 } });
+      answer('1');
+      answer('2');
+      return component.workedLine;
+    };
+    ['8:30 → 10:10 → 100 − 5 = 95', '8:35 → 9:00 → 25 + 70 = 95', '8:35 → 10:10 → 1 h 35 min'].forEach(stoodIn =>
+      expect(missedWith(stoodIn)).toBe(`8:35 → 10:10 = 95 → ${stoodIn}`));
+    expect(missedWith(walked)).toBe(walked);
+  });
+
+  it('gives every time span and temperature story the line itself, its start and end once each, in nl, en and es (2026-12-11)', () => {
+    // The same 1089 time spans and 360 temperatures as written-form.spec.ts enumerates: keep the two in step
+    // if groep.ts makes more
+    spyOn(TestBed.inject(ScoreService), 'isGameComplete').and.returnValue(false);
+    spyOn(TestBed.inject(ProgressService), 'recordMissed');
+    const sums: AskedQuestion[] = [];
+    for (let start = 7 * 60 + 5; start < 10 * 60; start += 5) {
+      for (let end = Math.ceil(start / 60) * 60 + 5; end < Math.ceil(start / 60) * 60 + 180; end += 5) {
+        if (start % 60 && end % 60) {
+          sums.push({ num1: end, num2: start, operation: '-', form: 'tijdsduur' });
+        }
+      }
+    }
+    (['temperatuur-op', 'temperatuur-af'] as SumForm[]).forEach(form => {
+      for (let num1 = 1; num1 <= 15; num1++) {
+        for (let num2 = 1; num2 <= 12; num2++) {
+          sums.push({ num1, num2, operation: '+', form });
+        }
+      }
+    });
+    expect(sums.length).toBe(1449);
+    const misses: string[] = [];
+    let told = 0;
+    ['nl', 'en', 'es'].forEach(language => {
+      build(language, '6');
+      component.languageService.setLanguage(language as any);
+      const point = language === 'en' ? '.' : ',';
+      sums.forEach(sum => STORIES.filter(story => tells(story, sum as any)).forEach(story => {
+        component.currentQuestion = { ...sum, story: { id: story.id, who: 0, other: 1 } };
+        component.wrongAttempts = 0;
+        component.isReplay = true;
+        component.workedLine = '';
+        component.userAnswer = '1';
+        component.checkAnswer();
+        component.userAnswer = '0';
+        component.checkAnswer();
+        told++;
+        const [first, last] = sum.form === 'tijdsduur' ? [clock(sum.num2), clock(sum.num1)]
+          : sum.form === 'temperatuur-op' ? [degrees(-sum.num2), degrees(sum.num1)] : [degrees(sum.num1), degrees(-sum.num2)];
+        const parts = component.workedLine.split(' → ');
+        if (component.workedLine !== formWorkedStep(sum.form, sum.num1, sum.num2, sum.operation, point)
+            || parts.filter(part => part === first).length !== 1 || parts.filter(part => part === last).length !== 1) {
+          misses.push(`${language} ${story.id} ${first} → ${last}: ${component.workedLine}`);
+        }
+      }));
+    });
+    // tijd-bus and tijd-museum for each span, temperatuur-dag and temperatuur-berg for each temperature
+    expect(told).toBe(3 * 2 * 1449);
+    expect(misses.slice(0, 5)).withContext(`${misses.length} of ${told}`).toEqual([]);
+  });
+
+  it('never shows a time "=" a number on a bare time span missed twice (2026-12-11)', () => {
+    build('nl', '6');
+    ask({ num1: 735, num2: 595, operation: '-', form: 'tijdsduur' });
+    answer('1');
+    answer('0');
+    const parts: string[] = Array.from(fixture.nativeElement.querySelectorAll('.worked-part'))
+      .map(part => (part as HTMLElement).textContent || '');
+    expect(parts.filter(part => /(\d:\d\d|°) = /.test(part))).toEqual([]);
+    expect(parts.length).toBe(6);
   });
 
   it('tells a story now and then in groep 3, groep 6 and groep 8 rounds, and never in klas 3', () => {
