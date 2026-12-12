@@ -327,6 +327,14 @@ function division(num1: number, num2: number): string | undefined {
   const tens = Math.floor(answer / 10) * 10;
   if (answer > 10 && answer !== tens) {
     const handy = num2 * tens;
+    // Groep 7: a staartdeling, by two figures, in haps (kolomsgewijs delen). 864 : 24 as 30 × 24 = 720, 144
+    // left, 6 × 24 = 144, so 30 + 6; a 1 in the ones leaves the divisor itself, one group more. It was
+    // "720 : 24 = 30 → 144 : 24 = 6 → 30 + 6 = 36": two divisions by 24 and the 144 never shown (2026-12-12)
+    if (num2 >= 10) {
+      const ones = answer - tens;
+      return `${tens} × ${num2} = ${handy}${THEN}${num1} - ${handy} = ${num1 - handy}` +
+        (ones === 1 ? '' : `${THEN}${ones} × ${num2} = ${num1 - handy}`) + `${THEN}${tens} + ${ones} = ${answer}`;
+    }
     return `${handy} ÷ ${num2} = ${tens}${THEN}${num1 - handy} ÷ ${num2} = ${answer - tens}` +
       `${THEN}${tens} + ${answer - tens} = ${answer}`;
   }

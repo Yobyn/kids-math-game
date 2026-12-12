@@ -737,6 +737,73 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Questions, run 37: a staartdeling worked in haps, as groep 7 shares
+  out in columns (2026-12-12).** Rounds were played as a child on a phone
+  (groep 3 M, groep 4 M, groep 6 E, groep 7 M, groep 8 B and klas 1 M at
+  320, 360 and 390px in nl, en and es, groep 7 M and groep 8 B with every
+  question missed twice), and 300 sums per moment were sampled from groep 3
+  to klas 4. A staartdeling was worked "720 : 24 = 30 → 144 : 24 = 6 → 30
+  + 6 = 36": a division by 24 explained by two divisions by 24, neither a
+  table fact, and the 144 (864 − 720) never shown. With a 1 in the ones it
+  shared a number by itself, "480 : 24 = 20 → 24 : 24 = 1 → 20 + 1 = 21".
+  That was every staartdeling the generator can make (35 divisors × 44
+  answers, 1540 sums): 11.9% of groep 7 M's sums, 6.2% of 7 E's and 8.3%
+  of 8 B's. Now (worked-step.ts, `division`, only for a divisor of 10 or
+  more) it is worked in haps, as kolomsgewijs delen is written in the
+  schrift: the tens hap, what is left, the ones hap, the haps added. "30 ×
+  24 = 720 → 864 − 720 = 144 → 6 × 24 = 144 → 30 + 6 = 36". A 1 in the
+  ones is one group more, as in run 17: what is left is the divisor
+  itself and no "1 × 24" is said, "20 × 24 = 480 → 504 − 480 = 24 → 20 + 1
+  = 21". Every step is a multiplication by a whole ten or one figure, or a
+  subtraction from the sum's own number; a line has 4 parts, or 3 with a 1
+  in the ones, of at most 17 characters, the same in nl, en and es. A
+  story keeps its sum in front ("864 : 24 = 36 →", "864 ÷ 24 = 36 →" in
+  en); the line itself never divides. The grown-ups' plan carries the new
+  line.
+
+  Nothing else moved. Groep 6's "96 : 4" (one figure) and a round answer
+  ("480 : 24" as 24 × 20) are as they were. The run 35 fingerprint of
+  every worked line, groep 3 to klas 4, every moment and topic, in nl, en
+  and es (42 000 rows), differs in 383 rows, all of them `staartdeling`
+  (`delen-groter`'s 359 rows are byte for byte as before). The fingerprint
+  on the card, every line composed after two misses, bare and told as up to
+  three fitting stories (22 560 rows), differs in 237 rows, all of them
+  `staartdeling`. Specs, written first and run red on main (5 failed), pin
+  the brief's six sums, read all 1540 sums and the draws of groep 7 M, 7 E
+  and 8 B by the brief's rules (true, from the sum and the haps said, the
+  biggest tens hap first, ending on the answer), and hold the three cards
+  in nl, en and es and the plan's line. A new pin keeps 252 : 6, 480 : 24
+  and 30 : 10 as they were; nine mutants (the minus dropped, "1 × d", the
+  tens hap always ten, ÷ in either step, the haps added in the wrong order
+  or not at the end, the branch widened to one figure, a false step) are
+  all caught. Measured after two real misses beside main, in px from the
+  top of the screen: Next does not move at 320x568 (515–562, or 513–560
+  with the easier offer, in nl, en and es, bare or story), 360x740 or
+  390x844, nor at 568x320 on a bare card (264–312, or 304–352 with the offer) or a
+  story card without the offer. A story card at 568x320 with the offer
+  open takes one row more: Next is 21px lower (325–373, was 304–352), the
+  offer's buttons at 251–299, where run 36 had its story cards; the offer
+  is answered first. No words, no CSS; worked-step.ts is in lazy chunks,
+  and the first load stays 360.19 kB. Left for a later run: speed's hidden
+  half hour for 2,5, 3,5 and 4,5 hours (one step in the `snelheid` case,
+  the next natural run); discount's "20% = ⅕" step; story lines that open
+  on the answer in every other form (percentages, volume, measures, speed,
+  `negatief`); money (groep 6 E asked "how many 2c make 4c", "5c × 7",
+  cents written "c", piles of five coins or more with no line); te × te
+  near a ten; the halves of groep 3 E and groep 4 B that end on the
+  question's number; `inhoud-2`; groep 3 E's bridge from the smaller
+  number; "1 + 6 = 6 + 1 → 6 + 1 = 7"; doubles of 2 and 3 counted on;
+  "1/6 = 1/6"; the area line; `procent-stappen` and "50 → 60: groeifactor
+  = ?"; the hyphen minus in the grown-ups' plan's lines (the new line has
+  one "-" there, as `tot-1000-over`'s lines do); at 320px the plan wraps a
+  line inside a step, as it prints `worked` as one string (run 31; a
+  little more often now, as the staartdeling line is one step longer); at
+  568x320 with the easier offer open on a bare card, Next 32px below the
+  screen until the offer is answered; the test-order flake
+  (language.service.spec.ts:202, seeds 74888 and 32029); groep 6's
+  `delen-groter`, whose 96 − 80 is still unspoken; and `deel-bussen`
+  telling 2891 children on one school trip (its `most` is 3000), for a
+  story-range run.
 - **Look and feel, run 40: Kikkersprong step 3a, Springen for groep 4
   (2026-12-12).** Three groep 4 games in a row were played as a child at
   base 99fe3a2. A groep 4 line has nine unwritten marks for ten numbers,
