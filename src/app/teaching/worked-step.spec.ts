@@ -1,4 +1,4 @@
-import { CURRICULUM, TOPICS } from './school/groep';
+import { CURRICULUM, TOPICS, schoolSum } from './school/groep';
 import { workedStep } from './worked-step';
 
 /**
@@ -407,6 +407,142 @@ describe('the method it chooses', () => {
     expect(workedStep(150, 6, '/')).toBe('120 ÷ 6 = 20 → 30 ÷ 6 = 5 → 20 + 5 = 25');
     // a round answer is a table times ten: read back as before
     expect(workedStep(120, 6, '/')).toBe('6 × 20 = 120 → 120 ÷ 6 = 20');
+  });
+
+  it('keeps every division but the staartdeling as it was: 252 : 6, a round answer 480 : 24, and 30 : 10 (2026-12-12)', () => {
+    expect(workedStep(252, 6, '/')).toBe('240 ÷ 6 = 40 → 12 ÷ 6 = 2 → 40 + 2 = 42');
+    expect(workedStep(480, 24, '/')).toBe('24 × 20 = 480 → 480 ÷ 24 = 20');
+    expect(workedStep(30, 10, '/')).toBe('10 × 3 = 30 → 30 ÷ 10 = 3');
+    // a divisor of 10 or 11 with an answer past 10 is a staartdeling: pins the edge of `num2 >= 10`
+    expect(workedStep(143, 11, '/')).toBe('10 × 11 = 110 → 143 - 110 = 33 → 3 × 11 = 33 → 10 + 3 = 13');
+    expect(workedStep(130, 10, '/')).toBe('10 × 10 = 100 → 130 - 100 = 30 → 3 × 10 = 30 → 10 + 3 = 13');
+  });
+});
+
+describe('a staartdeling worked in haps, as groep 7 shares out in columns (2026-12-12)', () => {
+  // 864 : 24 was "720 ÷ 24 = 30 → 144 ÷ 24 = 6 → 30 + 6 = 36": two divisions by 24, the very thing the child
+  // could not do, and the 144 (864 − 720) never shown. Kolomsgewijs delen takes haps the child can multiply
+  const STEP = /^(\d+) ([×+-]) (\d+) = (\d+)$/;
+
+  /** What is wrong with the line for n : d by the brief's rules 1 to 6; none when it is right. */
+  function faults(n: number, d: number, line: string | undefined): string[] {
+    const at = `${n} : ${d}`;
+    if (!line) {
+      return [`${at}: no line`];
+    }
+    const answer = n / d;
+    const [tens, ones] = [answer - answer % 10, answer % 10];
+    const found: string[] = [];
+    const steps = line.split(' → ');
+    if (/[÷:]/.test(line)) {
+      found.push(`${at}: divides in ${line}`);
+    }
+    // the sweep's own readers: every step true
+    equations(line).forEach(({ left, right }) => {
+      if (evaluate(left) !== right) {
+        found.push(`${at}: false step "${left} = ${right}" in ${line}`);
+      }
+    });
+    const read = steps.map(step => step.match(STEP));
+    if (read.some(each => !each)) {
+      return [...found, `${at}: a step that is not "a op b = c" in ${line}`];
+    }
+    const signs = read.map(each => each![2]).join('');
+    if (signs !== (ones === 1 ? '×-+' : '×-×+')) {
+      found.push(`${at}: not a tens hap, what is left, ${ones === 1 ? '' : 'a ones hap, '}the haps added: ${line}`);
+    }
+    const said = new Set<number>([n, d]);
+    const counts: number[] = [];
+    let [tensHap, left] = [NaN, NaN];
+    read.forEach(each => {
+      const [x, sign, y, is] = [+each![1], each![2], +each![3], +each![4]];
+      if (sign === '×') {
+        const round = x % 10 === 0 && x >= 10 && x <= 50;
+        if (y !== d || !(round || (x >= 2 && x <= 9)) || (!round && is > 600)) {
+          found.push(`${at}: a hap that is not a ten or a figure times ${d}, at most 600: ${line}`);
+        }
+        if (round) {
+          tensHap = is;
+        } else if (is !== left) {
+          found.push(`${at}: a ones hap that is not what is left: ${line}`);
+        }
+        counts.push(x);
+      } else if (sign === '-') {
+        if (x !== n || y !== tensHap || is >= 10 * d) {
+          found.push(`${at}: what is left is not ${n} less the biggest tens hap: ${line}`);
+        }
+        left = is;
+      } else if (x !== tens || y !== ones || is !== answer) {
+        found.push(`${at}: not the haps' ${tens} and ${ones} added to ${answer}: ${line}`);
+      }
+      // a hap's count, or the one group more that what is left is
+      const count = (number: number) => counts.includes(number) || (number === 1 && left === d);
+      if (sign !== '×' && ![x, y].every(number => (sign === '-' ? said.has(number) : count(number)))) {
+        found.push(`${at}: a number from nowhere in ${line}`);
+      }
+      said.add(is);
+    });
+    if (ones === 1 && left !== d) {
+      found.push(`${at}: one more group, but what is left is not ${d}: ${line}`);
+    }
+    if (steps.length !== (ones === 1 ? 3 : 4) || steps.some(step => step.length > 17)) {
+      found.push(`${at}: not ${ones === 1 ? 3 : 4} steps of at most 17 characters: ${line}`);
+    }
+    return found;
+  }
+
+  it('works a division by two figures in haps, as groep 7 shares out in columns: 864 : 24 as 30 × 24 and 6 × 24 (2026-12-12)', () => {
+    expect(workedStep(864, 24, '/')).toBe('30 × 24 = 720 → 864 - 720 = 144 → 6 × 24 = 144 → 30 + 6 = 36');
+    expect(workedStep(637, 13, '/')).toBe('40 × 13 = 520 → 637 - 520 = 117 → 9 × 13 = 117 → 40 + 9 = 49');
+    expect(workedStep(288, 24, '/')).toBe('10 × 24 = 240 → 288 - 240 = 48 → 2 × 24 = 48 → 10 + 2 = 12');
+    // a 1 in the ones is one group more: what is left is the divisor itself, and no "1 × 24"
+    expect(workedStep(504, 24, '/')).toBe('20 × 24 = 480 → 504 - 480 = 24 → 20 + 1 = 21');
+    expect(workedStep(1107, 41, '/')).toBe('20 × 41 = 820 → 1107 - 820 = 287 → 7 × 41 = 287 → 20 + 7 = 27');
+    expect(workedStep(2891, 49, '/')).toBe('50 × 49 = 2450 → 2891 - 2450 = 441 → 9 × 49 = 441 → 50 + 9 = 59');
+  });
+
+  it('works every staartdeling the generator can make in haps: true, from the sum and the haps said, ending on the answer (2026-12-12)', () => {
+    const found: string[] = [];
+    let [sums, short, longest] = [0, 0, 0];
+    for (let d = 12; d <= 49; d++) {
+      for (let answer = 12; answer <= 59; answer++) {
+        if (d % 10 === 0 || answer % 10 === 0) {
+          continue;
+        }
+        const line = workedStep(d * answer, d, '/');
+        sums++;
+        found.push(...faults(d * answer, d, line));
+        short += (line || '').split(' → ').length === 3 ? 1 : 0;
+        longest = Math.max(longest, ...(line || '').split(' → ').map(step => step.length));
+      }
+    }
+    expect(found.slice(0, 5)).withContext(`${found.length} faults`).toEqual([]);
+    // 35 divisors by 44 answers, 140 of them with a 1 in the ones; "2891 - 2450 = 441" the longest step
+    expect([sums, short, longest]).toEqual([1540, 140, 17]);
+  });
+
+  it('holds the staartdeling as groep 7 M, 7 E and 8 B draw it to the same rules (2026-12-12)', () => {
+    let seed = 37;
+    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const found: string[] = [];
+    const drawn: { [where: string]: number } = {};
+    ([[7, 'M'], [7, 'E'], [8, 'B']] as const).forEach(([groep, moment]) => {
+      const where = `${groep}${moment}`;
+      drawn[where] = 0;
+      for (let i = 0; i < 2000; i++) {
+        const sum = schoolSum(groep, moment, random)!;
+        if (sum.topic === 'staartdeling') {
+          drawn[where]++;
+          found.push(...faults(sum.num1, sum.num2, workedStep(sum.num1, sum.num2, sum.operation)).map(fault => `${where} ${fault}`));
+        }
+      }
+      expect(drawn[where]).withContext(where).toBeGreaterThan(50);
+    });
+    for (let i = 0; i < 300; i++) {
+      const sum = TOPICS['staartdeling'](random);
+      found.push(...faults(sum.num1, sum.num2, workedStep(sum.num1, sum.num2, sum.operation)).map(fault => `topic ${fault}`));
+    }
+    expect(found.slice(0, 5)).withContext(`${found.length} faults`).toEqual([]);
   });
 });
 

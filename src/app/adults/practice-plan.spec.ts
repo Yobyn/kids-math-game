@@ -357,6 +357,16 @@ describe('the facts an adult is asked to practise', () => {
     expect(plan.facts[0].worked).toBe('2 + 3 = 3 + 2 → 3 + 1 + 1 = 5');
   });
 
+  it('gives the grown-ups a missed staartdeling worked in haps (2026-12-12)', () => {
+    // Was "720 ÷ 24 = 30 → 144 ÷ 24 = 6 → 30 + 6 = 36". The plan writes the minus "-", as tot-1000-over's
+    // lines already are: an open leftover
+    const plan = practicePlan([], [fact(864, 24, '/')]);
+
+    expect(plan.facts[0].answer).toBe('36');
+    expect(plan.facts[0].worked).toBe('30 × 24 = 720 → 864 - 720 = 144 → 6 × 24 = 144 → 30 + 6 = 36');
+    expect(plan.facts[0].worked).not.toContain('÷');
+  });
+
   it('shows a money question as the pile it was, with its own method', () => {
     // Money questions used to arrive here as a sentence with no method at
     // all. They now carry a summary and a worked line, both already written

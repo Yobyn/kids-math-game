@@ -3270,6 +3270,34 @@ describe('QuestionComponent telling a sum as a story (verhaaltjessommen, 2026-10
     expect(parts.length).toBe(6);
   });
 
+  it('works a staartdeling told as a story in haps, after the story\'s sum, in nl, en and es (2026-12-12)', () => {
+    // Was "864 : 24 = 36 → 720 : 24 = 30 → 144 : 24 = 6 → 30 + 6 = 36": divisions by 24 explaining one
+    const speak = (language: string) => {
+      build(language, '5');
+      component.languageService.setLanguage(language as any);
+    };
+    const parts = (question: AskedQuestion) => {
+      ask(question);
+      answer('9999');
+      answer('9999');
+      return Array.from(fixture.nativeElement.querySelectorAll('.worked-part')).map(part => (part as HTMLElement).textContent);
+    };
+    speak('nl');
+    const buses = { num1: 864, num2: 24, operation: '/', story: { id: 'deel-bussen', who: 0, other: 1 } };
+    ask(buses);
+    expect(component.storyLine).toBe('Er gaan 864 kinderen op schoolreis, 24 in elke bus. Alle bussen zijn vol. Hoeveel bussen zijn er nodig?');
+    expect(parts(buses)).toEqual(['864 : 24 = 36', '→ 30 × 24 = 720', '→ 864 − 720 = 144', '→ 6 × 24 = 144', '→ 30 + 6 = 36']);
+    expect(component.workedLine).toBe('864 : 24 = 36 → 30 × 24 = 720 → 864 − 720 = 144 → 6 × 24 = 144 → 30 + 6 = 36');
+
+    speak('en');
+    expect(parts({ num1: 637, num2: 13, operation: '/', story: { id: 'deel-stickerboek', who: 8, other: 0 } }))
+      .toEqual(['637 ÷ 13 = 49', '→ 40 × 13 = 520', '→ 637 − 520 = 117', '→ 9 × 13 = 117', '→ 40 + 9 = 49']);
+
+    speak('es');
+    expect(parts({ num1: 504, num2: 24, operation: '/' })).toEqual(['20 × 24 = 480', '→ 504 − 480 = 24', '→ 20 + 1 = 21']);
+    expect(component.workedLine).toBe('20 × 24 = 480 → 504 − 480 = 24 → 20 + 1 = 21');
+  });
+
   it('tells a story now and then in groep 3, groep 6 and groep 8 rounds, and never in klas 3', () => {
     const storiesIn = (grade: string) => {
       build('nl', grade, 'medium');
