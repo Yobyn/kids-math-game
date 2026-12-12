@@ -737,6 +737,149 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 40: Kikkersprong step 3a, Springen for groep 4
+  (2026-12-12).** Three groep 4 games in a row were played as a child at
+  base 99fe3a2. A groep 4 line has nine unwritten marks for ten numbers,
+  so the game was used up within two games: game 2 asked 20 three times
+  and 90 twice, and all three ended on 33 points with nothing new. The
+  skill groep 4 practises most on the line (38 + 27 as jumps of ten and
+  then ones, or past and back) was not in the game: the jumps were the
+  frog's, never the child's. Now, for game band 2 only (groep 4 on its
+  normal and hard climbs, and groep 5's warm-up), half of the Kikkersprong
+  games are Springen, picked once as the game opens (`random() < 0.5`):
+  - "Spring van 38 naar 65": the frog sits on the first number with its
+    number in the bubble, and the second is under the line with step 1's
+    beating ring on it, from before Start. There is no showing before
+    Start in Springen (that is 3b), and the start card has its own words
+    ("Spring met de knoppen naar het getal. Kortste weg: een ster!", in
+    nl, en and es). Start spends the bonus once and brings the keys and
+    the chip, with no hop. The keys take presses 400 ms after Start, so a
+    double tap on Start, whose second tap lands where +1 now is, does not
+    hop (review round 1). The board is a named picture, not a slider,
+    and a tap or a slide on it does nothing;
+  - the line runs to scale over whole tens round both numbers and a ten
+    more, inside 0 to 100, at most 60 (4px a number at 320), and is laid
+    as a `FrogLine`, so the resize rules work as they are. Only the tens
+    (written) and the fives are marked. At the next task the frog keeps
+    its number, the line is laid again, and the frog slides there with
+    no hop;
+  - four `<button>`s at the board's foot, "−10 −1 +1 +10" in line order,
+    56px tall and a quarter of the board less the gaps wide, at most 96
+    (60 at 320x568, 77.5 at 390x844, 96 at 568x320). They sit at 306–362,
+    397–453 and 212–268 of the board, all on screen and at least 8px
+    clear of the goal number, the written tens and "Nieuw record". A key
+    whose hop would leave the line is disabled, and all four are from the
+    reach until the next task;
+  - a press is a hop: ±1 in 300 ms with a 16px arc, ±10 in 420 ms with
+    36px. Each touchdown gives one plop, step 2a's two rings, the frog's
+    number in the bubble ("Hier is 48" to a screen reader), and a thin arc
+    above the line (`--accent-blue-text`) from where it started. One press
+    made in the air waits for the touchdown; any more are dropped, and a
+    waiting press is dropped when the touchdown is on the number;
+  - the first touchdown on the number brings step 2a's fly, tongue and
+    chime (at 210 ms), the buzz, the pulse and the mid-game record rule.
+    In the fewest hops it scores as a right answer, with "⭐ +n" and a ⭐
+    for the track's dot, and the next task comes at 0.8 s. In more hops
+    it scores 1 point, the streak starts afresh, and the dot is green.
+    From 0.8 s the chip says "Het kan ook in 6 sprongen" and the fewest
+    way is drawn dashed in `--good-on-dark` in place of the child's trail;
+    the next task comes at 2.4 s. There is never a miss: no missed chip,
+    chevron, "hoort hier" or grey dot;
+  - the tasks: both numbers in 11 to 99 and never a ten, 11 to 29 apart
+    but never 20, forward or back, each starting where the frog stands.
+    The fewest hops are tens + min(ones, 11 − ones). The fewest way is the
+    tens first, then the ones, or a ten past and the ones back (38 → 65
+    is 6, and so is 38 → 54). A task whose fewest way would leave 0 to
+    100 (71 → 97) is refused. Ten tasks a game, the shared end card ("✓ 10
+    getallen gevonden"), and one `frog` best for both modes (most 44 in
+    both);
+  - under reduced motion the frog is on its mark at once, with no arc,
+    squash or rings, so no press waits. The trail and the dashed way are
+    drawn still, and a pressed key does not shrink (bound on the key, as
+    2a binds the fly's).
+
+  Springen's rules (`playsJumps`, `firstJump`, `nextJump`, `fairJump`,
+  `jumpLine`, `fewest`, `fewestWay`, `onJump`, `jumpGame`, `reach`) are
+  pure functions in frog.component.ts, not in a frog-jump.ts as the brief
+  planned. webpack names a joined module by every file in it, so any new
+  .ts file in the bonus chunk renames the chunk and its root module. That
+  changes the two ids main.js holds for the lazy `bonus` route
+  (`C.e(227).then(C.bind(C,2227))` became `551`/`7551`): same size, but
+  not the same bytes. With the rules in the component, main.js is byte
+  for byte as before and the first load stays 360.19 kB. Their specs are
+  in frog-jump.spec.ts. The rules for the keys, trail, way and the ⭐ dot
+  are in a new frog-jump.css, a fourth `styleUrls` entry: 879 bytes
+  compiled. Angular 12 checks `anyComponentStyle` per file, as the brief
+  said: a 1.3 kB probe file showed no budget line, a 4.3 kB one got a
+  warning line of its own naming frog-jump.css, and the frog's four files
+  together compile to over 10 kB with no error.
+  frog.component.css is byte for byte as before (3,886 bytes compiled). Three
+  words, `frog-jump-how`, `frog-jump-ask` ({a} is written into the words
+  before the {n} split) and `frog-jump-fewer`, are in bonus-words.ts and,
+  as type names only, in language.service.ts's `TranslationKeys`, as step 1
+  did for the frog's words. No sound event and no SoundService method were
+  added. The other three games, the shell's CSS, `how-to-play.*`,
+  board-view.ts, game-feel.ts, sound/*, bonus-games.ts, bonus-offer.ts,
+  bonus.module.ts, frog-hop.ts and its spec are unchanged. Specs, written
+  first and run red on main (41 of 160 with a signatures-only stub; the
+  four that a stub's 0 → 0 tasks let pass were each then failed by a
+  mutant), hold:
+  - the pick over 1000 openings at every grade with and without the
+    warm-up, at 0.49 and never at 0.5;
+  - the tasks over 1000 games of ten: the number rules, each task from
+    the last one's number, the line's ends and width, and `fewest`
+    against a breadth-first search inside the line. The fewest way shown
+    has exactly that many hops, ends on the number and stays on the line;
+  - the keys' order, size, place and clearances at 320x568, 390x844 and
+    568x320, the start card's words on two lines and its top at least 8px
+    below the goal number, and the disabled states, and a double tap on
+    Start taking no hop, to the millisecond (399 and 400), with motion
+    and without;
+  - each hop's number, time, arc and plop, the bubble's words in nl, en
+    and es, the trail's path and colour, three presses in one hop giving
+    two hops (the first press in the air waits), and a press dropped at
+    the number;
+  - the reach in the fewest hops and in more, to the millisecond (210,
+    800 and 2400), with the dashed way's ends within 1px, and never a
+    miss; ten tasks to "✓ 10" and the best kept as `frog`;
+  - the words in nl, en and es, and reduced motion.
+
+  No existing frog spec changed (one import line was extended).
+
+  Next, a step per run: 2c, turning the phone in Balspel, Springbal and
+  Ballonnen, is **waiting for Yobyn**, whose standing rule is that those
+  three games stay as they are unless a maths change needs it. The
+  question for him: "After a turn before Start, Start sits below the
+  screen in Balspel, Springbal and Ballonnen, and after a turn mid-game
+  Ballonnen's taps land off the balloons. Fix it in those three games
+  (their component files and specs only), or leave them as they are?";
+  3b, Springen's own showing before Start (the 👆 on +10, one hop of ten,
+  one of one, at rest by 5 s, as in 2b); 3c, Springen for groep 5 and 6:
+  ±100 keys (groep 5, lines to 1000) and ±1000 (groep 6, to 10 000), the
+  keys in two rows of three at 320px; 4, Kikkerklok (mode C), the clock as
+  a pond, bringing the mode choice on the start card for a groep with
+  more than one mode and replacing 3a's random pick (Yobyn may prefer
+  alternating until then, a one-line change of the pick); 5, challenge
+  for the older groeps (an empty line with only its ends written, scored
+  by closeness; klassen −100 to 100, hundredths, simple fractions); 6,
+  polish: a layout for a phone on its side (Springen's goal number sits
+  under the start card at 568x320, as the line's numbers nearly do in
+  mode A), the grown-ups' screen, an accessibility pass, the track ring
+  moving on early, whether a tap before Start replays the showing, "het
+  getal" in the card's words. Left for a later run: F1 (Start pressed
+  while the showing's frog is in the air drops it about 33px in one
+  frame); the height-only resize before Start that pulls the page down
+  once; the 👆's box on iOS and Android; the end marks at 24px, not 22px;
+  the result screen's "one of two" comment; frog.component.css's 114
+  bytes of room under the house line; the theme test
+  (scripts/theme-tokens.test.js) reads frog.component.* by name and not
+  frog-jump.css, though that file uses tokens only (checked by hand with
+  the test's own pattern); move Springen's rules to frog-jump.ts (the
+  saved version) in the first run that changes main.js anyway; the frog
+  standing on the goal hides 56–66% of the dashed fewest way's last arc
+  (the frog could step aside, or the way could be drawn above it); and
+  the test-order flake older than these runs (language.service.spec.ts:202,
+  seeds 74888 and 32029).
 - **Questions, run 36: time spans and temperatures worked on the line,
   the stops and then the jumps (2026-12-11).** Rounds were played as a
   child on a phone (groep 4 M, groep 6 E, groep 8 E, klas 1 B and klas 2 M

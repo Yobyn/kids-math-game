@@ -5,16 +5,17 @@
   <div class="bonus-bar">
     <span class="bonus-points" aria-live="polite">{{ points }}</span>
     <span class="frog-track" role="img" [attr.aria-label]="game.settled + ' ' + languageService.translate('frog-track')">
-      <span *ngFor="let dot of track" class="frog-dot" [ngClass]="dot"></span>
+      <span *ngFor="let dot of track" class="frog-dot" [ngClass]="dot">{{ dot === 'star' ? '⭐' : '' }}</span>
     </span>
   </div>
 
   <!-- See-through: the particle field behind every screen shows through the board -->
   <div class="bonus-board" #board>
-    <!-- The whole board aims: only the finger's x counts, so it can press below the line and hide nothing -->
+    <!-- The whole board aims: only the finger's x counts, so it can press below the line and hide nothing.
+         In Springen it is a picture with a name: the keys are what the child uses -->
     <svg #line class="frog-board" [class.calm]="calm" [attr.viewBox]="'0 0 ' + width + ' ' + height" [style.height.px]="height"
-         role="slider" tabindex="0" [attr.aria-label]="languageService.translate('frog-board')"
-         [attr.aria-valuetext]="written(aim ?? frogMark)"
+         [attr.role]="jump ? 'img' : 'slider'" [attr.tabindex]="jump ? null : 0" [attr.aria-label]="languageService.translate('frog-board')"
+         [attr.aria-valuetext]="jump ? null : written(aim ?? frogMark)"
          (pointerdown)="pressed($event)" (pointermove)="moved($event)" (pointerup)="released($event)" (pointercancel)="cancelled()"
          (keydown)="key($event)">
       <!-- The line, a little past both ends, with an arrowhead on each, as the round's card draws it -->
@@ -24,6 +25,10 @@
       <line *ngFor="let mark of marks" class="frog-mark" [class.big]="mark.size === 16"
             [attr.x1]="mark.x" [attr.x2]="mark.x" [attr.y1]="lineY - mark.size / 2" [attr.y2]="lineY + mark.size / 2"></line>
       <text *ngFor="let label of labels" class="frog-written" [attr.x]="markX(label.mark)" [attr.y]="lineY + 25">{{ label.text }}</text>
+      <!-- Springen: each hop's arc above the line, as school draws it, and after a longer way the fewest one, dashed.
+           Under the frog; their width, fill and dash are attributes, so frog-jump.css holds only their colours -->
+      <path *ngFor="let arc of trail" class="frog-trail" [attr.d]="arcPath(arc)" fill="none" stroke-width="1.5" opacity=".7"></path>
+      <path *ngFor="let arc of way" class="frog-way" [attr.d]="arcPath(arc)" fill="none" stroke-width="1.5" stroke-dasharray="4 3"></path>
 
       <!-- Found, or shown after a second miss: under the line, below its written numbers, never where the bubble is.
            Once the right mark is shown, no chevron points at it -->
@@ -79,12 +84,12 @@
         </g>
       </ng-container>
       <!-- After a first miss: a solid triangle at eye height, its tip towards the number asked -->
-      <path *ngIf="bubble && !goal" class="frog-chevron" aria-hidden="true"
+      <path *ngIf="bubble && !goal && !jump" class="frog-chevron" aria-hidden="true"
             [attr.d]="'M' + (markX(bubble.mark) + 20 * bubble.toward) + ' ' + (lineY - 26) + ' l' + 9 * bubble.toward + ' 7 l' + -9 * bubble.toward + ' 7 z'"></path>
       <text *ngIf="float" class="frog-float" [attr.x]="markX(frogMark)" [attr.y]="lineY - 34">{{ float }}</text>
     </svg>
 
-    <!-- A miss: the number landed on, above the frog (its own words for a screen reader) -->
+    <!-- A miss: the number landed on, above the frog (its own words for a screen reader); in Springen after every hop -->
     <div *ngIf="bubble" class="frog-bubble" role="status"
          [attr.aria-label]="languageService.translate('frog-here').replace('{n}', bubble.text)"
          [style.left.px]="bubbleX(bubble.mark)"
@@ -99,9 +104,16 @@
            [class.right]="chipState === 'right'" [class.missed]="chipState === 'missed'" aria-live="polite">{{ chip[0] }}<b class="frog-number">{{ chip[1] }}</b>{{ chip[2] }}</div>
     </ng-container>
 
+    <!-- Springen's keys, in line order, in the thumb's reach; a key that would leave the line is off. Under reduced
+         motion a pressed key does not shrink -->
+    <div class="frog-keys" *ngIf="jump && started && !ended">
+      <button *ngFor="let size of keys" type="button" class="frog-key" [disabled]="keyOff(size)"
+              [style.transform]="calm ? 'none' : null" (click)="press(size)">{{ keyFace(size) }}</button>
+    </div>
+
     <!-- At the bottom, so the line and the frog showing how are seen above it; no 3-2-1: the game waits for the child -->
     <div class="bonus-card frog-start" *ngIf="!started">
-      <p>{{ languageService.translate('frog-how') }}</p>
+      <p>{{ languageService.translate(jump ? 'frog-jump-how' : 'frog-how') }}</p>
       <button type="button" class="bonus-button" (click)="start()">{{ languageService.translate('bonus-start') }}</button>
     </div>
 
