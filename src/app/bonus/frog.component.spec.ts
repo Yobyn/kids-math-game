@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { FROG_SHAPE, FrogComponent, GIVE_MS, HOP_LONG_MS, HOP_MS, LINE_AT, demoMarks } from './frog.component';
+import { FROG_SHAPE, FrogComponent, GIVE_MS, HOP_LONG_MS, HOP_MS, KEYS_AFTER_MS, LINE_AT, demoMarks, fewestWay, onJump } from './frog.component';
 import { FROG_NUMBERS, FrogGame, FrogLine, newFrogGame } from './frog-hop';
 import { BOARD_MARGIN, END_PULSE, HIT_PULSE, MIN_BOARD } from './bonus.component';
 import { scrollToShow } from './board-view';
@@ -1656,6 +1656,615 @@ describe('FrogComponent, Kikkersprong (Yobyn, 2026-12-07)', () => {
       expect(fit).toHaveBeenCalledTimes(1);
       expect(component.width).toBe(Math.max(240, Math.round(board.clientWidth)));
       expect(component.width).toBeGreaterThan(240);
+    });
+  });
+
+  /**
+   * Springen, Kikkersprong's second game (step 3a, design brief 40,
+   * 2026-12-12): "Spring van 38 naar 65" with four keys, −10 −1 +1 +10, a
+   * star for the fewest hops and the fewest way shown after a longer one.
+   * Half of groep 4's games; everything else is mode A as above.
+   */
+  describe('Springen (step 3a, 2026-12-12)', () => {
+    /** The four keys' faces, left to right, with the true minus. */
+    const FACES = ['−10', '−1', '+1', '+10'];
+    /** The hops' times and arcs as the brief gives them, written here so a changed constant is seen. */
+    const ONE_MS = 300;
+    const TEN_MS = 420;
+    const WAY_NEXT = 2400;
+
+    /** Opened as a child of this grade, with random() at this value as the game picks; seeded after. */
+    async function openAt(at: number, language = 'nl', grade = 2) {
+      const draws = spyOn(Math, 'random').and.returnValue(at);
+      await open(language, grade);
+      draws.and.callFake(seeded(40));
+    }
+
+    /** On a task the test chooses: started, unless it is to be seen before Start. */
+    function jumpFrom(from: number, to: number, at: Partial<FrogGame> = {}, started = true) {
+      if (started && !component.started) {
+        component.start();
+        settle(KEYS_AFTER_MS);
+      }
+      component.jump = { from, to };
+      component.game = { ...onJump(component.game, component.jump), ...at };
+      component.frogMark = component.game.frog;
+      component.showAsked();
+      fixture.detectChanges();
+    }
+
+    const keys = () => all('.frog-key') as HTMLButtonElement[];
+    const keyFor = (face: string) => keys().find(key => key.textContent!.trim() === face)!;
+    /** A finger on a key, as a child presses it. */
+    function tap(face: string) {
+      keyFor(face).click();
+      fixture.detectChanges();
+    }
+    /** The number the frog is on (or hopping to). */
+    const at = () => Number(component.written(component.frogMark));
+    const chipText = () => q('.bonus-sum').textContent!.replace(/\s+/g, ' ').trim();
+    const disabled = () => keys().map(key => key.disabled);
+    /** Where an arc starts and ends, across the board, in its units. */
+    const ends = (path: Element) => {
+      const drawn = path as SVGPathElement;
+      return [drawn.getPointAtLength(0).x, drawn.getPointAtLength(drawn.getTotalLength()).x];
+    };
+    /** The fewest way's hops, pressed in turn, each landing before the next. */
+    function hopAll(sizes: number[]) {
+      sizes.forEach(size => {
+        tap(size > 0 ? `+${size}` : `−${-size}`);
+        settle(component.hopMs);
+      });
+    }
+    /** Nothing of a miss: no missed chip, no chevron, no grey dot. */
+    function noMiss(when: string) {
+      expect(q('.bonus-sum.missed')).withContext(`missed chip ${when}`).toBeNull();
+      expect(q('.frog-chevron')).withContext(`chevron ${when}`).toBeNull();
+      expect(q('.frog-dot.lost')).withContext(`grey dot ${when}`).toBeNull();
+    }
+
+    describe('who gets it', () => {
+      it('comes for groep 4 at random() 0.49: its own words, no showing, the frog on the first number and the ring on the second', async () => {
+        await openAt(0.49);
+        expect(component.jump).not.toBeNull();
+        const { from, to } = component.jump!;
+        expect(q('.bonus-card').textContent).toContain('Spring met de knoppen naar het getal. Kortste weg: een ster!');
+        expect(q('.bonus-card').textContent).not.toContain('Tik op de lijn');
+        expect(at()).toBe(from);
+        expect(q('.frog-bubble').textContent!.trim()).toBe(String(from));
+        expect(q('.frog-goal')).not.toBeNull();
+        expect(Math.abs(centreX(q('.frog-goal')) - markOnScreen(component.game.target))).toBeLessThan(2);
+        expect(q('.frog-tag').textContent!.trim()).toBe(String(to));
+        expect(Number(q('.frog-tag').getAttribute('y'))).toBe(component.lineY + 47);
+        // no showing before Start: nothing moves for 6 s, and no keys yet
+        const still = svg().innerHTML;
+        for (let ms = 0; ms < 6000; ms += 200) {
+          settle(200);
+          expect(nothingShowing()).withContext(`at ${ms} ms`).toBeTrue();
+          expect(component.drawnMark).toBeNull();
+        }
+        expect(svg().innerHTML).toBe(still);
+        expect(keys().length).toBe(0);
+        expect(sounds.playPop).not.toHaveBeenCalled();
+        // a picture with a name, not a slider: the keys are what the child uses
+        expect(svg().getAttribute('role')).toBe('img');
+        expect(svg().hasAttribute('tabindex')).toBeFalse();
+        expect(svg().getAttribute('aria-label')).toBe('De getallenlijn met de kikker');
+      });
+
+      it('is mode A at random() 0.5, with step 2b\'s showing, and no keys after Start', async () => {
+        await openAt(0.5);
+        expect(component.jump).toBeNull();
+        expect(q('.bonus-card').textContent).toContain('Tik op de lijn waar het getal hoort.');
+        expect(svg().getAttribute('role')).toBe('slider');
+        settle(SHOW_FINGER);
+        expect(q('.frog-finger')).not.toBeNull();
+        startButton().click();
+        fixture.detectChanges();
+        expect(keys().length).toBe(0);
+        expect(chipText()).toContain('Spring naar');
+      });
+
+      [1, 3, 6].forEach(grade => {
+        it(`is never Springen for grade ${grade} off the warm-up, even at random() 0`, async () => {
+          await openAt(0, 'nl', grade);
+          expect(component.jump).toBeNull();
+          component.start();
+          fixture.detectChanges();
+          expect(keys().length).toBe(0);
+        });
+      });
+
+      it('is Springen for groep 5\'s warm-up, which plays groep 4', async () => {
+        await openAt(0.49);
+        localStorage.setItem('roundHistory:guest', JSON.stringify([{ correctAnswers: 8, total: 10, percentage: 80, score: 80, grade: 3, difficulty: 'easy', date: new Date().toISOString() }]));
+        (Math.random as jasmine.Spy).and.returnValue(0.49);
+        component.ngOnInit();
+        expect(component.jump).not.toBeNull();
+        (Math.random as jasmine.Spy).and.returnValue(0.5);
+        component.ngOnInit();
+        expect(component.jump).toBeNull();
+      });
+
+      it('spends the bonus once at Start, brings the keys and the chip, and hops nothing: the frog is already there', async () => {
+        await openAt(0.49);
+        jumpFrom(38, 65, {}, false);
+        const hops = component.hops;
+        startButton().click();
+        fixture.detectChanges();
+        expect(TestBed.inject(ProgressService).hasBonus()).toBeFalse();
+        expect(component.hops).toBe(hops);
+        expect(component.busy).toBeFalse();
+        expect(chipText()).toBe('Spring van 38 naar 65');
+        expect(q('.bonus-sum .frog-number').textContent!.trim()).toBe('65');
+        expect(keys().map(key => key.textContent!.trim())).toEqual(FACES);
+        expect(keys().every(key => key.type === 'button')).toBeTrue();
+      });
+
+      // Review round 1, 2026-12-12: the keys come where Start was, so a double tap's second tap lands on +1
+      [false, true].forEach(still => {
+        it(`takes no hop from a double tap on Start: the keys take a press only ${KEYS_AFTER_MS} ms after it${still ? ', under reduced motion too' : ''}`, async () => {
+          calm = still;
+          await openAt(0.49);
+          jumpFrom(38, 65, {}, false);
+          startButton().click();
+          fixture.detectChanges();
+          const untaken = (when: string) => {
+            expect(at()).withContext(`frog ${when}`).toBe(38);
+            expect(component.jumpHops).withContext(`hops ${when}`).toBe(0);
+            expect(sounds.playPop).withContext(`plop ${when}`).not.toHaveBeenCalled();
+          };
+          settle(250);
+          tap('+1');
+          untaken('at 250 ms');
+          settle(KEYS_AFTER_MS - 1 - 250);
+          tap('+1');
+          untaken(`at ${KEYS_AFTER_MS - 1} ms`);
+          settle(1);
+          tap('+1');
+          expect(at()).toBe(39);
+          expect(component.jumpHops).toBe(1);
+          settle(component.hopMs);
+          // one plop, this hop's: neither early tap made one
+          expect(sounds.playPop).toHaveBeenCalledTimes(1);
+          expect(q('.frog-bubble').textContent!.trim()).toBe('39');
+        });
+      });
+    });
+
+    describe('the line', () => {
+      beforeEach(() => openAt(0.49));
+
+      it('runs to scale over whole tens round both numbers, marking only the tens, written, and the fives', () => {
+        jumpFrom(38, 65);
+        expect(component.game.line).toEqual({ from: 20, step: 1, steps: 60, labelled: [0, 10, 20, 30, 40, 50, 60], places: 0 });
+        const marks = all('.frog-mark');
+        expect(marks.length).toBe(13);
+        expect(marks.filter(mark => mark.classList.contains('big')).length).toBe(7);
+        expect(all('.frog-written').map(text => text.textContent!.trim())).toEqual(['20', '30', '40', '50', '60', '70', '80']);
+        marks.forEach(mark => {
+          const tall = Number(mark.getAttribute('y2')) - Number(mark.getAttribute('y1'));
+          expect(tall).toBe(mark.classList.contains('big') ? 16 : 12);
+        });
+      });
+
+      it('lays the line again for the next task, the frog\'s number kept, sliding there with no hop', () => {
+        jumpFrom(38, 54);
+        hopAll([10, 10, -1, -1, -1, -1]);
+        const hops = component.hops;
+        const ms = component.hopMs;
+        settle(REVEAL_RIGHT * 1000);
+        expect(component.jump!.from).toBe(54);
+        expect(at()).toBe(54);
+        expect(component.hops).withContext('no leap').toBe(hops);
+        expect(drawnFrogX()).toBe(component.markX(component.frogMark));
+        expect(q('.frog').style.transitionDuration).toBe(`${ms}ms`);
+        expect(q('.frog-bubble').textContent!.trim()).toBe('54');
+      });
+    });
+
+    describe('the keys on a phone', () => {
+      /** The board as the phone has it, as the phone specs above lay it. */
+      function phone(width: number, height: number) {
+        const header = 74;
+        const host = el();
+        host.style.display = 'block';
+        host.style.width = `${width}px`;
+        const board = q('.bonus-board');
+        const top = board.getBoundingClientRect().top - host.getBoundingClientRect().top + header;
+        spyOnProperty(window, 'innerHeight', 'get').and.returnValue(board.getBoundingClientRect().top + (height - top));
+        component.fit();
+        fixture.detectChanges();
+      }
+
+      beforeEach(() => openAt(0.49));
+
+      [[320, 568, 60], [390, 844, 77], [568, 320, 96]].forEach(([width, height, wide]) => {
+        it(`puts four keys in a row, −10 −1 +1 +10, inside the board and on screen, clear of the numbers and the record, at ${width}x${height}`, () => {
+          phone(width, height);
+          spyOn(window, 'scrollBy');
+          jumpFrom(38, 65);
+          const board = q('.bonus-board').getBoundingClientRect();
+          const by = scrollToShow(board.top, board.bottom, window.innerHeight, BOARD_MARGIN);
+          const boxes = keys().map(key => key.getBoundingClientRect());
+          expect(keys().map(key => key.textContent!.trim())).toEqual(FACES);
+          boxes.forEach((box, i) => {
+            const where = `${FACES[i]} at ${width}x${height}`;
+            if (i > 0) {
+              expect(box.left).withContext(`${where}: right of the one before`).toBeGreaterThanOrEqual(boxes[i - 1].right + 7.5);
+            }
+            expect(box.height).withContext(where).toBeGreaterThanOrEqual(56);
+            expect(box.width).withContext(where).toBeGreaterThanOrEqual(56);
+            expect(box.width).withContext(where).toBeLessThanOrEqual(96);
+            expect(Math.abs(box.width - wide)).withContext(`${where}: wide`).toBeLessThanOrEqual(1);
+            expect(box.left).withContext(where).toBeGreaterThanOrEqual(board.left);
+            expect(box.right).withContext(where).toBeLessThanOrEqual(board.right);
+            expect(box.bottom).withContext(where).toBeLessThanOrEqual(board.bottom);
+            expect(box.top - by).withContext(`${where}: on screen`).toBeGreaterThanOrEqual(0);
+            expect(box.bottom - by).withContext(`${where}: on screen`).toBeLessThanOrEqual(window.innerHeight);
+          });
+          // the row centred on the board
+          expect(Math.abs((boxes[0].left + boxes[3].right) / 2 - (board.left + board.right) / 2)).toBeLessThanOrEqual(1);
+          // the record, as passing the best shows it, held at its swell
+          component.recordShown = true;
+          fixture.detectChanges();
+          const [swell] = q('.bonus-record').getAnimations();
+          swell.pause();
+          swell.currentTime = 0.15 * Number(swell.effect!.getComputedTiming().duration);
+          const words = document.createRange();
+          words.selectNodeContents(q('.bonus-record'));
+          const above = [q('.frog-tag').getBoundingClientRect(), words.getBoundingClientRect(), ...all('.frog-written').map(text => text.getBoundingClientRect())];
+          const top = Math.min(...boxes.map(box => box.top));
+          above.forEach((box, i) => expect(top - box.bottom).withContext(`clear of part ${i} by`).toBeGreaterThanOrEqual(8));
+        });
+      });
+
+      [[320, 568], [390, 844]].forEach(([width, height]) => {
+        (['nl', 'en', 'es'] as Language[]).forEach(language => {
+          it(`shows the start card's words on two lines, its top 8px or more below the number to reach, at ${width}x${height} in ${language}`, () => {
+            phone(width, height);
+            component.languageService.setLanguage(language);
+            jumpFrom(38, 65, {}, false);
+            const words = document.createRange();
+            words.selectNodeContents(q('.bonus-card p'));
+            const lines = new Set(Array.from(words.getClientRects()).map(box => Math.round(box.top)));
+            expect(lines.size).toBeLessThanOrEqual(2);
+            expect(q('.bonus-card').getBoundingClientRect().top - q('.frog-tag').getBoundingClientRect().bottom).toBeGreaterThanOrEqual(8);
+          });
+        });
+      });
+
+      it('gives at least 4px to each number at 320, 5.2 at 390 and 7.2 at 568x320, on the widest line', () => {
+        [[320, 568, 4], [390, 844, 5.1], [568, 320, 7.2]].forEach(([width, height, px]) => {
+          el().style.display = 'block';
+          el().style.width = `${width}px`;
+          component.fit();
+          jumpFrom(38, 65);
+          expect(component.markX(1) - component.markX(0)).withContext(`${width}x${height}`).toBeGreaterThanOrEqual(px - 0.05);
+        });
+      });
+    });
+
+    describe('a press is a hop', () => {
+      beforeEach(async () => {
+        await openAt(0.49);
+        jumpFrom(38, 65);
+      });
+
+      it('moves the frog by the key, a ten in 420 ms with a 36px arc and a one in 300 ms with 16px, one plop at each touchdown', () => {
+        tap('+10');
+        expect(at()).toBe(48);
+        expect(component.hopMs).toBe(TEN_MS);
+        expect(component.arcPx).toBe(36);
+        expect(hopping()).toBeTrue();
+        expect(q('.frog-arc').style.getPropertyValue('--arc')).toBe('-36px');
+        expect(q('.frog-arc').style.animationDuration).toBe(`${TEN_MS}ms`);
+        expect(q('.frog').style.transitionDuration).toBe(`${TEN_MS}ms`);
+        expect(drawnFrogX()).toBe(component.markX(component.frogMark));
+        settle(TEN_MS - 1);
+        expect(sounds.playPop).not.toHaveBeenCalled();
+        expect(q('.frog-bubble')).toBeNull();
+        settle(1);
+        expect(sounds.playPop).toHaveBeenCalledTimes(1);
+        expect(all('.frog-ripple').length).toBe(2);
+        expect(q('.frog-bubble').textContent!.trim()).toBe('48');
+        expect(q('.frog-bubble').getAttribute('role')).toBe('status');
+        expect(q('.frog-bubble').getAttribute('aria-label')).toBe('Hier is 48');
+        tap('−1');
+        expect(at()).toBe(47);
+        expect(component.hopMs).toBe(ONE_MS);
+        expect(component.arcPx).toBe(16);
+        expect(q('.frog-arc').style.getPropertyValue('--arc')).toBe('-16px');
+        settle(ONE_MS);
+        expect(sounds.playPop).toHaveBeenCalledTimes(2);
+        expect(q('.frog-bubble').textContent!.trim()).toBe('47');
+        tap('−10');
+        settle(TEN_MS);
+        tap('+1');
+        settle(ONE_MS);
+        expect(at()).toBe(38);
+        expect(sounds.playPop).toHaveBeenCalledTimes(4);
+        expect(sounds.playTap).not.toHaveBeenCalled();
+        noMiss('after four hops');
+      });
+
+      (['en', 'es'] as Language[]).forEach(language => {
+        it(`says where the frog is in ${language}`, () => {
+          component.languageService.setLanguage(language);
+          tap('+1');
+          settle(ONE_MS);
+          expect(q('.frog-bubble').getAttribute('aria-label')).toBe(language === 'en' ? 'This is 39' : 'Aquí está el 39');
+        });
+      });
+
+      it('leaves a thin arc above the line for each hop, under the frog, high for a ten and low for a one', () => {
+        tap('+10');
+        expect(all('.frog-trail').length).withContext('in the air').toBe(0);
+        settle(TEN_MS);
+        tap('+1');
+        settle(ONE_MS);
+        const trail = all('.frog-trail');
+        expect(trail.length).toBe(2);
+        const y = component.lineY;
+        const x = (n: number) => component.markX(n - 20);
+        expect(trail[0].getAttribute('d')).toBe(`M${x(38)} ${y} Q${(x(38) + x(48)) / 2} ${y - 18} ${x(48)} ${y}`);
+        expect(trail[1].getAttribute('d')).toBe(`M${x(48)} ${y} Q${(x(48) + x(49)) / 2} ${y - 6} ${x(49)} ${y}`);
+        trail.forEach(arc => {
+          expect(getComputedStyle(arc).stroke).toBe(token('--accent-blue-text'));
+          expect(getComputedStyle(arc).fill).toBe('none');
+          expect(getComputedStyle(arc).strokeWidth).toBe('1.5px');
+          expect(Number(getComputedStyle(arc).opacity)).toBeCloseTo(0.7, 2);
+        });
+        // drawn before the frog, so it stays under it
+        const parts = Array.from(svg().children);
+        expect(parts.indexOf(trail[1])).toBeLessThan(parts.indexOf(q('.frog')));
+      });
+
+      it('plays one press made in the air at the touchdown, and drops any more: three presses, two hops', () => {
+        tap('+10');
+        settle(100);
+        tap('+1');
+        settle(100);
+        // dropped: the first press made in the air is the one that waits
+        tap('−1');
+        settle(TEN_MS - 200);
+        expect(sounds.playPop).toHaveBeenCalledTimes(1);
+        expect(at()).withContext('the waiting press leaves at the touchdown').toBe(49);
+        expect(component.hopMs).toBe(ONE_MS);
+        settle(ONE_MS);
+        expect(at()).toBe(49);
+        expect(sounds.playPop).toHaveBeenCalledTimes(2);
+        settle(5000);
+        expect(at()).withContext('the third press dropped').toBe(49);
+        expect(all('.frog-trail').length).toBe(2);
+        expect(sounds.playPop).toHaveBeenCalledTimes(2);
+      });
+
+      it('drops a press waiting as the frog comes down on the number', () => {
+        jumpFrom(38, 49);
+        tap('+10');
+        settle(TEN_MS);
+        tap('+1');
+        settle(100);
+        tap('+1');
+        settle(ONE_MS - 100);
+        expect(at()).toBe(49);
+        expect(component.game.settled).toBe(1);
+        settle(REVEAL_RIGHT * 1000 - 1);
+        expect(at()).withContext('no hop past the number').toBe(49);
+        expect(q('.frog-float').textContent!.trim()).toBe('⭐ +2');
+      });
+
+      it('disables a key whose hop would leave the line, and every key from the reach until the next task', () => {
+        expect(disabled()).toEqual([false, false, false, false]);
+        // 72 on a line of 20 to 80: +10 would leave it
+        component.game = { ...component.game, frog: 52 };
+        component.frogMark = 52;
+        fixture.detectChanges();
+        expect(disabled()).toEqual([false, false, false, true]);
+        tap('+10');
+        expect(at()).toBe(72);
+        component.game = { ...component.game, frog: 60 };
+        component.frogMark = 60;
+        fixture.detectChanges();
+        expect(disabled()).toEqual([false, false, true, true]);
+        component.game = { ...component.game, frog: 0 };
+        component.frogMark = 0;
+        fixture.detectChanges();
+        expect(disabled()).toEqual([true, true, false, false]);
+        component.game = { ...component.game, frog: 5 };
+        component.frogMark = 5;
+        fixture.detectChanges();
+        expect(disabled()).toEqual([true, false, false, false]);
+        jumpFrom(38, 49);
+        tap('+10');
+        settle(TEN_MS);
+        tap('+1');
+        settle(ONE_MS);
+        expect(disabled()).withContext('reached').toEqual([true, true, true, true]);
+        settle(REVEAL_RIGHT * 1000 - 1);
+        expect(disabled()).withContext('reached, at 799 ms').toEqual([true, true, true, true]);
+        settle(1);
+        expect(disabled()).withContext('the next task').toContain(false);
+      });
+
+      it('does nothing for a tap or a slide on the board, nor for the arrow keys', () => {
+        const box = svg().getBoundingClientRect();
+        ['pointerdown', 'pointermove', 'pointerup'].forEach(type =>
+          svg().dispatchEvent(new PointerEvent(type, { clientX: box.left + box.width - 30, clientY: box.top + component.height - 30, pointerId: 1, bubbles: true, cancelable: true })));
+        svg().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        svg().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        fixture.detectChanges();
+        settle(1000);
+        expect(at()).toBe(38);
+        expect(component.aim).toBeNull();
+        expect(q('.frog-aim')).toBeNull();
+        expect(sounds.playPop).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('reaching the number', () => {
+      beforeEach(() => openAt(0.49));
+
+      it('ends the task at the first touchdown on it; the fewest hops score as a right answer, with a star', () => {
+        jumpFrom(38, 65, { streak: 1, points: 2 });
+        hopAll([10, 10, 10, -1, -1]);
+        tap('−1');
+        settle(ONE_MS - 1);
+        expect(component.game.settled).withContext('in the air').toBe(0);
+        expect(component.busy).toBeTrue();
+        settle(1);
+        expect(component.game.settled).toBe(1);
+        expect(component.points).toBe(2 + rightPoints(1));
+        expect(component.game.streak).toBe(2);
+        expect(q('.frog-float').textContent!.trim()).toBe(`⭐ +${rightPoints(1)}`);
+        expect(chipText()).toBe('✓ 65');
+        expect(q('.bonus-sum').classList).toContain('right');
+        const dot = q('.frog-track .frog-dot.star');
+        expect(dot).not.toBeNull();
+        expect(dot.textContent!.trim()).toBe('⭐');
+        expect(q('.frog-track').getAttribute('aria-label')).toBe('1 van 10 getallen');
+        expect(sounds.vibrate).toHaveBeenCalledWith(POINT_BUZZ);
+        expect(pulses.pulse).toHaveBeenCalledWith(HIT_PULSE);
+        expect(q('.frog-fly')).not.toBeNull();
+        expect(q('.frog-tongue')).not.toBeNull();
+        settle(CATCH - 1);
+        expect(sounds.playStar).not.toHaveBeenCalled();
+        settle(1);
+        expect(sounds.playStar).toHaveBeenCalledOnceWith(1);
+        noMiss('at the catch');
+        settle(REVEAL_RIGHT * 1000 - CATCH - 1);
+        expect(chipText()).toBe('✓ 65');
+        settle(1);
+        expect(component.jump!.from).toBe(65);
+        expect(chipText()).toBe(`Spring van 65 naar ${component.jump!.to}`);
+        expect(all('.frog-trail').length).toBe(0);
+        expect(q('.frog-way')).toBeNull();
+      });
+
+      it('scores more hops 1, with a green dot, then says it can be done in fewer and draws that way dashed, the next task at 2.4 s', () => {
+        jumpFrom(38, 65, { streak: 2, points: 9 });
+        hopAll([10, 10, 1, 1, 1, 1, 1, 1]);
+        expect(component.game.settled).toBe(0);
+        tap('+1');
+        settle(ONE_MS);
+        expect(component.game.settled).toBe(1);
+        expect(component.points).toBe(10);
+        expect(component.game.streak).toBe(0);
+        expect(q('.frog-float').textContent!.trim()).toBe('+1');
+        expect(q('.frog-dot.found')).not.toBeNull();
+        expect(q('.frog-dot.star')).toBeNull();
+        expect(chipText()).toBe('✓ 65');
+        expect(sounds.vibrate).toHaveBeenCalledWith(POINT_BUZZ);
+        settle(CATCH);
+        expect(sounds.playStar).toHaveBeenCalledOnceWith(2);
+        settle(REVEAL_RIGHT * 1000 - CATCH - 1);
+        expect(chipText()).toBe('✓ 65');
+        expect(all('.frog-trail').length).toBe(9);
+        expect(q('.frog-way')).toBeNull();
+        settle(1);
+        expect(chipText()).toBe('Het kan ook in 6 sprongen');
+        expect(q('.bonus-sum').classList).toContain('right');
+        expect(q('.bonus-sum .frog-number').textContent!.trim()).toBe('6');
+        expect(all('.frog-trail').length).withContext('the child\'s trail gone').toBe(0);
+        const way = all('.frog-way');
+        expect(way.length).toBe(6);
+        expect(Math.abs(ends(way[0])[0] - component.markX(38 - 20))).toBeLessThanOrEqual(1);
+        expect(Math.abs(ends(way[5])[1] - component.markX(65 - 20))).toBeLessThanOrEqual(1);
+        way.forEach(arc => {
+          expect(arc.getAttribute('stroke-dasharray')).toBe('4 3');
+          expect(getComputedStyle(arc).stroke).toBe(token('--good-on-dark'));
+          expect(getComputedStyle(arc).fill).toBe('none');
+          expect(Number(getComputedStyle(arc).opacity)).toBe(1);
+        });
+        // the tens past 65, then the ones back
+        expect(way.map(arc => Math.round(Math.abs(ends(arc)[1] - ends(arc)[0]) / (component.markX(1) - component.markX(0))))).toEqual([10, 10, 10, 1, 1, 1]);
+        noMiss('as the way is shown');
+        expect(disabled()).toEqual([true, true, true, true]);
+        settle(WAY_NEXT - REVEAL_RIGHT * 1000 - 1);
+        expect(chipText()).toBe('Het kan ook in 6 sprongen');
+        settle(1);
+        expect(component.jump!.from).toBe(65);
+        expect(chipText()).toContain('Spring van 65 naar');
+        expect(q('.frog-way')).toBeNull();
+        noMiss('at the next task');
+      });
+
+      (['nl', 'en', 'es'] as Language[]).forEach(language => {
+        it(`reads the task and the hint word for word in ${language}`, async () => {
+          component.languageService.setLanguage(language);
+          jumpFrom(38, 54);
+          const words = {
+            nl: ['Spring van 38 naar 54', 'Het kan ook in 6 sprongen'],
+            en: ['Hop from 38 to 54', 'It can be done in 6 hops'],
+            es: ['Salta del 38 al 54', 'También se puede en 6 saltos']
+          }[language];
+          expect(chipText()).toBe(words[0]);
+          expect(q('.bonus-sum .frog-number').textContent!.trim()).toBe('54');
+          hopAll([10, 1, 1, 1, 1, 1, 1]);
+          settle(REVEAL_RIGHT * 1000);
+          expect(chipText()).toBe(words[1]);
+          expect(q('.bonus-sum .frog-number').textContent!.trim()).toBe('6');
+        });
+      });
+
+      it('plays ten tasks to the end card, "✓ 10", and keeps the best as frog\'s, shared with mode A', () => {
+        component.start();
+        settle(KEYS_AFTER_MS);
+        for (let task = 0; task < FROG_NUMBERS; task++) {
+          hopAll(fewestWay(component.jump!));
+          noMiss(`task ${task + 1}`);
+          settle(REVEAL_RIGHT * 1000);
+        }
+        expect(component.ended).toBeTrue();
+        expect(component.points).toBe(44);
+        expect(all('.frog-dot.star').length).toBe(10);
+        const card = q('.bonus-card[role=status]').textContent!.replace(/\s+/g, ' ');
+        expect(card).toContain('Goed gesprongen!');
+        expect(card).toContain('✓ 10 getallen gevonden');
+        expect(card).toContain('44');
+        expect(bonusBest(TestBed.inject(ProgressService).ownerKey(SUMS_BEST_KEY), 'frog')).toBe(44);
+        expect(keys().length).toBe(0);
+      });
+    });
+
+    describe('under reduced motion', () => {
+      beforeEach(async () => {
+        calm = true;
+        await openAt(0.49);
+        jumpFrom(38, 65);
+      });
+
+      it('puts the frog on its mark at once, with no arc, squash or rings, so no press ever waits', () => {
+        tap('+10');
+        expect(at()).toBe(48);
+        expect(hopping()).toBeFalse();
+        expect(q('.frog').style.transitionDuration).toBe('0ms');
+        expect(q('.frog-bubble').textContent!.trim()).toBe('48');
+        expect(sounds.playPop).toHaveBeenCalledTimes(1);
+        expect(q('.frog-ripple')).toBeNull();
+        tap('+10');
+        tap('+1');
+        expect(at()).toBe(59);
+        expect(sounds.playPop).toHaveBeenCalledTimes(3);
+        expect(all('.frog-trail').length).toBe(3);
+        expect(getComputedStyle(q('.frog-goal')).animationName).toBe('none');
+      });
+
+      it('draws the trail and the fewest way still, holds the fly still, and the keys never shrink', () => {
+        keys().forEach(key => expect(key.style.transform).toBe('none'));
+        hopAll([10, 10, 1, 1, 1, 1, 1, 1, 1]);
+        expect(q('.frog-fly').style.animationName || q('.frog-fly').style.animation).toContain('none');
+        all('.frog-trail').forEach(arc => expect(getComputedStyle(arc).animationName).toBe('none'));
+        settle(REVEAL_RIGHT * 1000);
+        expect(all('.frog-way').length).toBe(6);
+        const still = svg().innerHTML;
+        all('.frog-way').forEach(arc => expect(getComputedStyle(arc).animationName).toBe('none'));
+        settle(1000);
+        expect(svg().innerHTML).toBe(still);
+        settle(WAY_NEXT - REVEAL_RIGHT * 1000 - 1000);
+        expect(chipText()).toContain('Spring van 65 naar');
+      });
     });
   });
 });

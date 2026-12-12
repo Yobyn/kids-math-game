@@ -13,9 +13,9 @@ import { prefersReducedMotion } from './drawing';
 import { END_BUZZ, POINT_BUZZ, RECORD_PULSE, RECORD_SHOW_MS, passesBest } from './game-feel';
 import { SUMS_BEST_KEY, bonusBest, recordBonusBest } from './bonus-best';
 import { showWholeBoard } from './board-view';
-import { GameLevel, REVEAL_MISSED, REVEAL_RIGHT } from './game-sums';
+import { GameLevel, REVEAL_MISSED, REVEAL_RIGHT, bandOf, rightPoints } from './game-sums';
 import { levelFor } from './game-level';
-import { FROG_NUMBERS, FrogGame, Landed, askNext, frogDone, frogWritten, land, newFrogGame } from './frog-hop';
+import { FROG_NUMBERS, FrogGame, FrogLine, Landed, askNext, frogDone, frogWritten, land, newFrogGame } from './frog-hop';
 
 /** The board is at most this many times as tall as it is wide: room above the line to hop, below it to aim. */
 export const FROG_SHAPE = 1.3;
@@ -66,6 +66,165 @@ export function demoMarks(game: FrogGame): [number, number] {
   return [first === game.target ? first + 1 : first, second === game.target ? second - 1 : second];
 }
 
+/**
+ * Springen, Kikkersprong's second game (step 3a, design brief 40,
+ * 2026-12-12: a groep 4 line of 0 to 100 has nine unwritten marks for ten
+ * questions, so it was used up within two games, and the jumps were always
+ * the frog's, never the child's). "Spring van 38 naar 65": the child hops
+ * the frog with four keys, −10 −1 +1 +10, as groep 4 works 38 + 27 out on
+ * the line, a ten at a time and then ones, or past and back. Any way gets
+ * there; the fewest hops earn a star.
+ *
+ * Its rules, free of the DOM, are here rather than in a file of their own:
+ * a new file in the bonus chunk renames the chunk, and the first load's
+ * main.js with it (webpack names a joined module by every file in it).
+ * frog-jump.spec.ts tests them.
+ */
+
+/** A task: from the number the frog is on to the number asked, both as they are written. */
+export interface Jump {
+  from: number;
+  to: number;
+}
+
+type Random = () => number;
+
+/** The keys, in line order: back on the left, forward on the right. */
+export const JUMP_KEYS = [-10, -1, 1, 10];
+/** The game band that plays it, and the share of its games. */
+const JUMP_BAND = 2;
+const JUMP_SHARE = 0.5;
+/** Where a fewest way may go: the 0 to 100 of groep 4. */
+const LOWEST = 0;
+const HIGHEST = 100;
+/** After a longer way, the next task once the fewest way has stood a moment. */
+export const WAY_NEXT_MS = 2400;
+/**
+ * A double tap on Start: its second tap lands where +1 now is, so the keys take
+ * no press this soon; past the phones' double-tap time, well before a child aims (review round 1, 2026-12-12).
+ */
+export const KEYS_AFTER_MS = 400;
+
+/** Groep 4, and groep 5's warm-up, which plays it: Springen in half the games, picked as the game opens. */
+export function playsJumps(level: GameLevel, random: Random = Math.random): boolean {
+  return bandOf(level) === JUMP_BAND && random() < JUMP_SHARE;
+}
+
+/** A ±1 hop's time, height and trail, and a ±10's: a ten goes further, so it takes longer and leaps higher. */
+export function jumpMs(size: number): number {
+  return Math.abs(size) === 10 ? 420 : 300;
+}
+
+export function jumpArc(size: number): number {
+  return Math.abs(size) === 10 ? 36 : 16;
+}
+
+export function trailLift(size: number): number {
+  return Math.abs(size) === 10 ? 18 : 6;
+}
+
+/** The fewest hops: the tens, then the ones, or a ten past and the ones back (38 → 65: 30 on, 3 back, 6 hops). */
+export function fewest(jump: Jump): number {
+  const gap = Math.abs(jump.to - jump.from);
+  const ones = gap % 10;
+  return Math.floor(gap / 10) + Math.min(ones, 11 - ones);
+}
+
+/** The fewest way, hop by hop, the tens first: 38 → 65 is +10 +10 +10 −1 −1 −1, 38 → 53 is +10 +1 +1 +1 +1 +1. */
+export function fewestWay(jump: Jump): number[] {
+  const way = Math.sign(jump.to - jump.from);
+  const gap = Math.abs(jump.to - jump.from);
+  const tens = Math.floor(gap / 10);
+  const ones = gap % 10;
+  const hops = (count: number, size: number) => Array.from({ length: count }, () => size);
+  return ones <= 5 ? [...hops(tens, 10 * way), ...hops(ones, way)] : [...hops(tens + 1, 10 * way), ...hops(10 - ones, -way)];
+}
+
+/** The line a task is played on: whole tens round both numbers and a ten more, inside 0 to 100; at most 60. */
+export function jumpLine(jump: Jump): FrogLine {
+  const from = Math.max(LOWEST, Math.floor(Math.min(jump.from, jump.to) / 10) * 10 - 10);
+  const to = Math.min(HIGHEST, Math.ceil(Math.max(jump.from, jump.to) / 10) * 10 + 10);
+  const labelled = Array.from({ length: (to - from) / 10 + 1 }, (_, ten) => ten * 10);
+  return { from, step: 1, steps: to - from, labelled, places: 0 };
+}
+
+/** A number groep 4 may be asked: 11 to 99, never a ten. */
+const askable = (n: number) => n >= 11 && n <= 99 && n % 10 !== 0;
+
+/**
+ * A task worth asking: both numbers askable, 11 to 29 apart and never 20,
+ * so it needs both tens and ones, and a fewest way that stays inside 0 to
+ * 100 (71 → 97 would touch 101 past and back).
+ */
+export function fairJump(jump: Jump): boolean {
+  const gap = Math.abs(jump.to - jump.from);
+  let at = jump.from;
+  const stays = fewestWay(jump).every(size => (at += size) >= LOWEST && at <= HIGHEST);
+  return askable(jump.from) && askable(jump.to) && gap >= 11 && gap <= 29 && gap !== 20 && stays;
+}
+
+function between(random: Random, low: number, high: number): number {
+  return low + Math.min(high - low, Math.floor(random() * (high - low + 1)));
+}
+
+function pick<T>(random: Random, items: T[]): T {
+  return items[Math.min(items.length - 1, Math.floor(random() * items.length))];
+}
+
+/**
+ * The next task, from where the frog stands: one or two tens and 1 to 9
+ * ones, forward or back, the other way when that side has no room. When
+ * neither side has (a ten either way, or past 100), any fair task from
+ * here, so a game never stalls on a draw.
+ */
+export function nextJump(from: number, random: Random = Math.random): Jump {
+  const gap = 10 * between(random, 1, 2) + between(random, 1, 9);
+  const way = random() < 0.5 ? 1 : -1;
+  const to = [from + way * gap, from - way * gap].find(end => fairJump({ from, to: end }));
+  if (to !== undefined) {
+    return { from, to };
+  }
+  const fair: number[] = [];
+  for (let end = 11; end <= 99; end++) {
+    if (fairJump({ from, to: end })) {
+      fair.push(end);
+    }
+  }
+  return { from, to: pick(random, fair) };
+}
+
+/** A game's first task, from any askable number. */
+export function firstJump(random: Random = Math.random): Jump {
+  return nextJump(10 * between(random, 1, 9) + between(random, 1, 9), random);
+}
+
+/** A task laid on its line: the frog on its first number and the second asked, the score carried over. */
+export function onJump(game: FrogGame, jump: Jump): FrogGame {
+  const line = jumpLine(jump);
+  return { ...game, line, frog: jump.from - line.from, target: jump.to - line.from, missed: 0 };
+}
+
+/** A fresh game on its first task. */
+export function jumpGame(jump: Jump): FrogGame {
+  const line = jumpLine(jump);
+  return onJump({ line, frog: 0, target: 0, missed: 0, points: 0, streak: 0, found: 0, settled: 0 }, jump);
+}
+
+/**
+ * The number reached: in the fewest hops it scores as a right answer, with
+ * a star; in more, 1 point and the streak afresh. Never a miss: the child
+ * did get there.
+ */
+export function reach(game: FrogGame, hops: number, least: number): { game: FrogGame; points: number; star: boolean } {
+  const star = hops <= least;
+  const points = star ? rightPoints(game.streak) : 1;
+  return {
+    game: { ...game, points: game.points + points, streak: star ? game.streak + 1 : 0, found: game.found + 1, settled: game.settled + 1 },
+    points,
+    star
+  };
+}
+
 interface Mark {
   x: number;
   /** How tall it stands: a written number's 16px, every fifth 12px, the rest 8px. */
@@ -84,6 +243,12 @@ interface Fly {
   way: number;
 }
 
+/** A hop drawn above the line in Springen, from mark to mark: the child's trail, or the fewest way. */
+interface Arc {
+  from: number;
+  to: number;
+}
+
 /**
  * Kikkersprong, the fourth bonus game (Yobyn, 2026-12-07: the number line
  * as a game of its own, built a step a run; this is step 1, 2026-12-09).
@@ -100,7 +265,9 @@ interface Fly {
 @Component({
   selector: 'app-frog',
   templateUrl: './frog.component.html',
-  styleUrls: ['./bonus.component.css', './game-sum.css', './frog.component.css']
+  // Springen's rules in a file of their own (step 3a, 2026-12-12): the budget is checked per file, and
+  // frog.component.css has 114 bytes to spare
+  styleUrls: ['./bonus.component.css', './game-sum.css', './frog.component.css', './frog-jump.css']
 })
 export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('board', { static: true }) boardRef!: ElementRef<HTMLElement>;
@@ -162,14 +329,30 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   /** "New best!" on the board, the moment the game passes the best kept from earlier games. */
   recordShown = false;
 
+  /**
+   * Springen (step 3a, 2026-12-12): the task, or null in mode A. Its keys;
+   * the hops on this task; the trail they leave; and after a longer way,
+   * the fewest way, dashed.
+   */
+  jump: Jump | null = null;
+  readonly keys = JUMP_KEYS;
+  jumpHops = 0;
+  trail: Arc[] = [];
+  way: Arc[] = [];
+
   readonly calm = prefersReducedMotion();
-  /** Each number's outcome so far: found or not. */
-  private outcomes: boolean[] = [];
+  /** Each number's dot so far: found, found in the fewest hops (Springen), or not found. */
+  private outcomes: ('found' | 'star' | 'lost')[] = [];
+  /** Springen's keys take presses, a moment after Start; apart from busy, so they are not dimmed. */
+  private keysReady = false;
   private pressing = false;
   private timers: number[] = [];
   /** The showing's own, cleared at Start; in timers too, so leaving clears them. */
   private demoTimers: number[] = [];
   private bestBefore = 0;
+  /** In Springen, the frog in the air, and the one press made then, played at the touchdown. */
+  private airborne = false;
+  private waiting: number | null = null;
 
   constructor(
     public languageService: LanguageService,
@@ -187,7 +370,9 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Only a finished round opens the game: without one there is nothing to play for. */
   ngOnInit() {
     this.level = levelFor(this.progressService.getHistory(), this.languageService.getLanguage());
-    this.game = newFrogGame(this.level);
+    this.jump = playsJumps(this.level) ? firstJump() : null;
+    this.game = this.jump ? jumpGame(this.jump) : newFrogGame(this.level);
+    this.frogMark = this.game.frog;
     this.showAsked();
     if (!this.progressService.hasBonus()) {
       this.router.navigate(['/grade']);
@@ -196,7 +381,10 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     this.fit();
-    this.showHow();
+    // Springen's own showing is step 3b
+    if (!this.jump) {
+      this.showHow();
+    }
     this.changes.detectChanges();
     // On a phone held sideways the board runs past the screen, and Start with it
     showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
@@ -280,22 +468,40 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.started = true;
+    if (this.jump) {
+      this.after(KEYS_AFTER_MS, () => this.keysReady = true);
+    }
     this.comeHome();
     this.bestBefore = bonusBest(this.progressService.ownerKey(SUMS_BEST_KEY), 'frog');
     this.showAsked();
     showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
   }
 
-  /** The number asked, in the chip, and the track and the line it is on. */
+  /**
+   * The number asked, in the chip, and the track and the line it is on. In
+   * Springen the frog's number over it, and the number to reach under the
+   * line with a ring on its mark, from before Start; no trail yet.
+   */
   showAsked() {
     this.layLine();
-    this.chipShows('frog-ask', this.game.target, '');
+    if (this.jump) {
+      const { frog, target } = this.game;
+      this.chipShows('frog-jump-ask', this.written(target), '');
+      this.bubble = { mark: frog, text: this.written(frog), toward: 0 };
+      this.tag = { mark: target, text: this.written(target) };
+      this.goal = true;
+      this.jumpHops = 0;
+      this.trail = [];
+      this.way = [];
+    } else {
+      this.chipShows('frog-ask', this.written(this.game.target), '');
+    }
     this.showTrack();
   }
 
   pressed(event: PointerEvent) {
     const chip = this.chipRef?.nativeElement;
-    if (!this.started || this.ended || this.busy || (chip && event.clientY < chip.getBoundingClientRect().bottom)) {
+    if (!this.started || this.ended || this.busy || this.jump || (chip && event.clientY < chip.getBoundingClientRect().bottom)) {
       return;
     }
     event.preventDefault();
@@ -329,7 +535,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** ← and → move the aim a mark, from the frog; Enter or Space hops there. */
   key(event: KeyboardEvent) {
-    if (!this.started || this.ended || this.busy) {
+    if (!this.started || this.ended || this.busy || this.jump) {
       return;
     }
     const way = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
@@ -359,6 +565,40 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.float = null;
     this.leap(mark);
     this.onTouchdown(() => this.landed(mark, landed, points, streak));
+  }
+
+  /**
+   * A key in Springen: a hop of its size. Pressed in the air, it waits for
+   * the touchdown, one press only, so a quick child is never ignored and a
+   * mashing one never overshoots by a queue.
+   */
+  press(size: number) {
+    if (!this.started || this.ended || !this.jump || !this.keysReady) {
+      return;
+    }
+    if (this.airborne) {
+      this.waiting = this.waiting ?? size;
+    } else if (!this.keyOff(size)) {
+      this.jumpBy(size);
+    }
+  }
+
+  /** A key that would take the frog off the line is off, and every key once the number is reached. */
+  keyOff(size: number): boolean {
+    const to = this.game.frog + size;
+    return (this.busy && !this.airborne) || to < 0 || to > this.game.line.steps;
+  }
+
+  /** A key's face, with the true minus. */
+  keyFace(size: number): string {
+    return size < 0 ? `−${-size}` : `+${size}`;
+  }
+
+  /** A hop drawn above the line, as school draws one: higher for a ten. */
+  arcPath(arc: Arc): string {
+    const x1 = this.markX(arc.from);
+    const x2 = this.markX(arc.to);
+    return `M${x1} ${this.lineY} Q${(x1 + x2) / 2} ${this.lineY - trailLift(arc.to - arc.from)} ${x2} ${this.lineY}`;
   }
 
   /** Back to choosing what to play next. */
@@ -429,6 +669,75 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.drawnMark = null;
   }
 
+  /** Springen's hop: its time and height by its size, and counted. */
+  private jumpBy(size: number) {
+    const from = this.game.frog;
+    const to = from + size;
+    this.hopMs = jumpMs(size);
+    this.arcPx = jumpArc(size);
+    this.hops++;
+    this.jumpHops++;
+    this.game = { ...this.game, frog: to };
+    this.frogMark = to;
+    this.bubble = null;
+    this.busy = this.airborne = true;
+    this.onTouchdown(() => this.jumpLanded(from, to));
+  }
+
+  /**
+   * Down from a Springen hop: the plop and the rings, its arc in the trail,
+   * and the frog's number over it; the number asked ends the task, and a
+   * press still waiting goes with it. Otherwise the waiting press hops on.
+   */
+  private jumpLanded(from: number, to: number) {
+    this.airborne = false;
+    this.trail = [...this.trail, { from, to }];
+    this.touchdown(to);
+    const waiting = this.waiting;
+    this.waiting = null;
+    if (to === this.game.target) {
+      this.reachJump(to);
+      return;
+    }
+    this.bubble = { mark: to, text: this.written(to), toward: 0 };
+    this.busy = false;
+    if (waiting !== null) {
+      this.press(waiting);
+    }
+  }
+
+  /**
+   * The number reached in Springen: the fly, the chime and the points as a
+   * found number's. The fewest hops: a star, and on. More: a point, then
+   * "it can be done in 6" and the fewest way dashed in place of the child's
+   * trail, a little longer, so the child wants to try it. Never a miss.
+   */
+  private reachJump(mark: number) {
+    const jump = this.jump as Jump;
+    const streak = this.game.streak;
+    const least = fewest(jump);
+    const { game, points, star } = reach(this.game, this.jumpHops, least);
+    this.game = game;
+    this.outcomes.push(star ? 'star' : 'found');
+    this.showTrack();
+    this.goal = false;
+    this.points = game.points;
+    this.float = star ? `⭐ +${points}` : `+${points}`;
+    this.chipShows('', this.written(mark), 'right');
+    this.catchFly(mark, points, streak);
+    if (star) {
+      this.after(REVEAL_RIGHT * 1000, () => this.next());
+      return;
+    }
+    this.after(REVEAL_RIGHT * 1000, () => {
+      this.chipShows('frog-jump-fewer', String(least), 'right');
+      this.trail = [];
+      let at = jump.from - this.game.line.from;
+      this.way = fewestWay(jump).map(size => ({ from: at, to: at += size }));
+    });
+    this.after(WAY_NEXT_MS, () => this.next());
+  }
+
   private leap(to: number) {
     this.spring(to);
     this.frogMark = to;
@@ -489,12 +798,12 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.busy = false;
       return;
     }
-    this.outcomes.push(landed === 'right');
+    this.outcomes.push(landed === 'right' ? 'found' : 'lost');
     this.tag = { mark: target, text: this.written(target) };
     this.showTrack();
     if (landed === 'given') {
       this.goal = true;
-      this.chipShows('frog-goes-here', target, 'missed');
+      this.chipShows('frog-goes-here', this.written(target), 'missed');
       this.after(GIVE_MS, () => {
         this.bubble = null;
         this.leap(target);
@@ -505,7 +814,13 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.points = this.game.points;
     this.float = `+${points}`;
-    this.chipShows('', target, 'right');
+    this.chipShows('', this.written(target), 'right');
+    this.catchFly(mark, points, streak);
+    this.after(REVEAL_RIGHT * 1000, () => this.next());
+  }
+
+  /** A found number's buzz, pulse and fly, the chime at the catch, and passing the best (step 2a). */
+  private catchFly(mark: number, points: number, streak: number) {
     this.soundService.vibrate(POINT_BUZZ);
     this.pulseService.pulse(HIT_PULSE);
     const box = this.boardRef.nativeElement.getBoundingClientRect();
@@ -520,7 +835,6 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
     this.after(FLY_MS, () => this.flies = []);
-    this.after(REVEAL_RIGHT * 1000, () => this.next());
   }
 
   /**
@@ -548,7 +862,14 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.end();
       return;
     }
-    this.game = askNext(this.game);
+    if (this.jump) {
+      // From where the frog stands: its number kept, the line laid again, and the frog slides to it
+      this.jump = nextJump(this.jump.to);
+      this.game = onJump(this.game, this.jump);
+      this.frogMark = this.game.frog;
+    } else {
+      this.game = askNext(this.game);
+    }
     this.busy = false;
     this.showAsked();
   }
@@ -570,23 +891,29 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  /** The chip's words round the number: "Spring naar 13", "13 hoort hier", or "✓ 13" with no key. */
-  private chipShows(key: TranslationKeys | '', mark: number, state: '' | 'right' | 'missed') {
-    const [before, after] = key ? this.languageService.translate(key).split('{n}') : ['✓ ', ''];
-    this.chips = [[before, this.written(mark), after || '']];
+  /**
+   * The chip's words round the number: "Spring naar 13", "13 hoort hier", or "✓ 13" with no key; in
+   * Springen "Spring van 38 naar 65", the frog's number written in the words, and "Het kan ook in 6 sprongen".
+   */
+  private chipShows(key: TranslationKeys | '', shown: string, state: '' | 'right' | 'missed') {
+    const words = key ? this.languageService.translate(key).replace('{a}', this.written(this.game.frog)) : '';
+    const [before, after] = key ? words.split('{n}') : ['✓ ', ''];
+    this.chips = [[before, shown, after || '']];
     this.chipState = state;
   }
 
   private showTrack() {
     const now = this.started && !this.ended ? this.outcomes.length : -1;
     this.track = Array.from({ length: FROG_NUMBERS }, (_, i) =>
-      i < this.outcomes.length ? (this.outcomes[i] ? 'found' : 'lost') : i === now ? 'now' : '');
+      i < this.outcomes.length ? this.outcomes[i] : i === now ? 'now' : '');
   }
 
+  /** The marks; in Springen only the tens and fives, as ones at 4px would be a comb. */
   private layLine() {
     const { steps, labelled } = this.game.line;
     this.marks = Array.from({ length: steps + 1 }, (_, mark) =>
-      ({ x: this.markX(mark), size: labelled.indexOf(mark) >= 0 ? 16 : mark % 5 === 0 ? 12 : 8 }));
+      ({ x: this.markX(mark), size: labelled.indexOf(mark) >= 0 ? 16 : mark % 5 === 0 ? 12 : 8 }))
+      .filter(mark => !this.jump || mark.size > 8);
     this.labels = labelled.map(mark => ({ mark, text: this.written(mark) }));
   }
 

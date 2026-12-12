@@ -34,7 +34,10 @@ export type BonusKey =
   | 'frog-found'
   | 'frog-found-one'
   | 'frog-track'
-  | 'frog-board';
+  | 'frog-board'
+  | 'frog-jump-how'
+  | 'frog-jump-ask'
+  | 'frog-jump-fewer';
 
 export const BONUS_WORDS: Words<BonusKey> = {
   en: {
@@ -70,7 +73,10 @@ export const BONUS_WORDS: Words<BonusKey> = {
     'frog-found': 'numbers found',
     'frog-found-one': 'number found',
     'frog-track': 'of 10 numbers',
-    'frog-board': 'The number line with the frog'
+    'frog-board': 'The number line with the frog',
+    'frog-jump-how': 'Hop to the number with the buttons. Shortest way: a star!',
+    'frog-jump-ask': 'Hop from {a} to {n}',
+    'frog-jump-fewer': 'It can be done in {n} hops'
   },
   nl: {
     'bonus-title': 'Balspel',
@@ -105,7 +111,10 @@ export const BONUS_WORDS: Words<BonusKey> = {
     'frog-found': 'getallen gevonden',
     'frog-found-one': 'getal gevonden',
     'frog-track': 'van 10 getallen',
-    'frog-board': 'De getallenlijn met de kikker'
+    'frog-board': 'De getallenlijn met de kikker',
+    'frog-jump-how': 'Spring met de knoppen naar het getal. Kortste weg: een ster!',
+    'frog-jump-ask': 'Spring van {a} naar {n}',
+    'frog-jump-fewer': 'Het kan ook in {n} sprongen'
   },
   es: {
     'bonus-title': 'Juego de pelota',
@@ -140,6 +149,9 @@ export const BONUS_WORDS: Words<BonusKey> = {
     'frog-found': 'números encontrados',
     'frog-found-one': 'número encontrado',
     'frog-track': 'de 10 números',
-    'frog-board': 'La recta numérica con la rana'
+    'frog-board': 'La recta numérica con la rana',
+    'frog-jump-how': 'Salta al número con los botones. Camino más corto: ¡estrella!',
+    'frog-jump-ask': 'Salta del {a} al {n}',
+    'frog-jump-fewer': 'También se puede en {n} saltos'
   }
 };

@@ -1,0 +1,60 @@
+/* Springen (2026-12-12): the keys, the trail, the fewest way and the star in the track. Every colour
+   is a token from styles.css; what the SVG can carry (widths, the dash) is an attribute in the template. */
+
+/* Four keys in a row at the board's foot, in the thumb's reach */
+.frog-keys {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* The light reading face: a quarter of the board less the gaps, at most 96px */
+.frog-key {
+  width: calc((100% - 48px) / 4);
+  max-width: 96px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-read);
+  color: var(--text-read);
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  box-shadow: var(--glow);
+  touch-action: manipulation;
+}
+
+.frog-key:active {
+  background: var(--surface-read-press);
+  transform: scale(0.94);
+}
+
+.frog-key:focus-visible {
+  outline: 2px solid var(--accent-blue-text);
+}
+
+.frog-key:disabled {
+  opacity: 0.4;
+}
+
+.frog-trail {
+  stroke: var(--accent-blue-text);
+}
+
+.frog-way {
+  stroke: var(--good-on-dark);
+}
+
+/* The fewest hops: a star for the dot, centred on it */
+.frog-dot.star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  font-size: 12px;
+}
