@@ -58,3 +58,22 @@
   background: none;
   font-size: 12px;
 }
+
+/* The showing's key faces before Start (step 3b, 2026-12-13): the keys' own face, pressed as a key is */
+.frog-pill rect {
+  fill: var(--surface-read);
+}
+
+.frog-pill text {
+  fill: var(--text-read);
+}
+
+.frog-pill.pressed {
+  transform: scale(0.94);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.frog-pill.pressed rect {
+  fill: var(--surface-read-press);
+}

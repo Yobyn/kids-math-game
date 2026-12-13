@@ -1,6 +1,6 @@
 import {
   JUMP_KEYS, Jump, WAY_NEXT_MS, fairJump, fewest, fewestWay, firstJump, jumpArc, jumpGame, jumpLine, jumpMs, nextJump, onJump,
-  playsJumps, reach, trailLift
+  playsJumps, reach, showingHops, trailLift
 } from './frog.component';
 import { FROG_NUMBERS, frogValue } from './frog-hop';
 import { bandOf, rightPoints } from './game-sums';
@@ -237,5 +237,85 @@ describe('Springen, the frog\'s jumps for groep 4 (step 3a, 2026-12-12)', () => 
     [-1, 1].forEach(size => expect([jumpMs(size), jumpArc(size), trailLift(size)]).toEqual([300, 16, 6]));
     [-10, 10].forEach(size => expect([jumpMs(size), jumpArc(size), trailLift(size)]).toEqual([420, 36, 18]));
     expect(WAY_NEXT_MS).toBe(2400);
+  });
+
+  /**
+   * Springen's own showing before Start (step 3b, design brief 41,
+   * 2026-12-13): a ten and then a one, toward the number asked, and never
+   * onto it.
+   */
+  describe('the showing before Start (step 3b, 2026-12-13)', () => {
+    /** Where the showing's two hops land, as written. */
+    const landings = (jump: Jump) => {
+      const [ten, one] = showingHops(jump);
+      return [jump.from + ten, jump.from + ten + one];
+    };
+
+    it('hops a ten and then a one toward the number: 28 to 55 by 38 and 39, 79 to 52 by 69 and 68', () => {
+      expect(showingHops({ from: 28, to: 55 })).toEqual([10, 1]);
+      expect(landings({ from: 28, to: 55 })).toEqual([38, 39]);
+      expect(showingHops({ from: 79, to: 52 })).toEqual([-10, -1]);
+      expect(landings({ from: 79, to: 52 })).toEqual([69, 68]);
+    });
+
+    it('hops the other way when the numbers are 11 apart, so it never lands on the number: 38 to 49 by 28 and 27', () => {
+      expect(showingHops({ from: 38, to: 49 })).toEqual([-10, -1]);
+      expect(landings({ from: 38, to: 49 })).toEqual([28, 27]);
+      expect(landings({ from: 49, to: 38 })).toEqual([59, 60]);
+    });
+
+    // The other way from 91 to 99, 11 back, would pass 100 (95 to 84 by 105 and 106): the ten toward the number, the one back
+    it('hops the ten toward the number and the one back where the other way would leave the line: 95 to 84 by 85 and 86', () => {
+      expect(showingHops({ from: 95, to: 84 })).toEqual([-10, 1]);
+      expect(landings({ from: 95, to: 84 })).toEqual([85, 86]);
+      for (let from = 91; from <= 99; from++) {
+        const [ten, one] = landings({ from, to: from - 11 });
+        expect([ten, one]).withContext(`from ${from}`).toEqual([from - 10, from - 9]);
+      }
+    });
+
+    it('lands inside the line and 0 to 100, never on the number, toward it unless 11 apart: 1000 first tasks', () => {
+      const random = seeded(41);
+      const wrong: string[] = [];
+      let elevens = 0;
+      let noRoom = 0;
+      for (let n = 0; n < 1000; n++) {
+        const jump = firstJump(random);
+        const line = jumpLine(jump);
+        const hops = showingHops(jump);
+        const where = `${jump.from} to ${jump.to}: ${hops}`;
+        const toward = Math.sign(jump.to - jump.from);
+        const eleven = Math.abs(jump.to - jump.from) === 11;
+        if (hops.length !== 2 || Math.abs(hops[0]) !== 10 || Math.abs(hops[1]) !== 1) {
+          wrong.push(`${where}: not a ten and then a one`);
+        }
+        landings(jump).forEach(mark => {
+          if (mark < line.from || mark > line.from + line.steps || mark < 0 || mark > 100 || mark === jump.to) {
+            wrong.push(`${where}: lands on ${mark}`);
+          }
+        });
+        if (!eleven && (hops[0] !== 10 * toward || hops[1] !== toward)) {
+          wrong.push(`${where}: not toward ${jump.to}`);
+        }
+        if (eleven) {
+          elevens++;
+          const fits = jump.from - 11 * toward >= line.from && jump.from - 11 * toward <= line.from + line.steps;
+          noRoom += fits ? 0 : 1;
+          const expected = fits ? [-10 * toward, -toward] : [10 * toward, -toward];
+          if (hops[0] !== expected[0] || hops[1] !== expected[1]) {
+            wrong.push(`${where}: not ${expected}`);
+          }
+          // never the task's own fewest way, which is a ten and a one toward it
+          if (hops[0] === fewestWay(jump)[0] && hops[1] === fewestWay(jump)[1]) {
+            wrong.push(`${where}: the fewest way`);
+          }
+        }
+      }
+      expect(wrong.slice(0, 5)).toEqual([]);
+      expect(wrong.length).toBe(0);
+      // both of the 11 apart ways are seen
+      expect(elevens).toBeGreaterThan(20);
+      expect(noRoom).toBeGreaterThan(0);
+    });
   });
 });

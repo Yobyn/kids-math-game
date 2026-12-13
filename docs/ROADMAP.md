@@ -737,6 +737,130 @@ middle, hard the end), one groep per run.
   eerlijk over 1 kinderen", and 8 × 1 as "8 zakjes met elk 1 snoepje". Not
   told as stories: a double, a half, rounding, tenths, and fractions as
   such (breuk-van, gelijke breuken).
+- **Look and feel, run 41: Kikkersprong step 3b, Springen shows how
+  before Start (2026-12-13).** Whole rounds were played as a child at base
+  e2fbb90, through the result screen's "🐸 Kikkersprong" to the end card,
+  in groep 4 (Springen) and groep 3 (mode A) at 360x740 nl, 320x568 en,
+  390x844 es and 320x568 es, with a probe at 568x320. Springen was a still
+  picture before Start, while mode A's frog showed how; the card spoke of
+  "de knoppen" while no key was on screen; and the first task was 24 to 27
+  taps of ±1 (28 → 55 was 27) for 1 point and "Het kan ook in 6
+  sprongen": the ten-hop the game is for was met only after a task was
+  spent. Now, before Start, Springen's own frog shows how on step 2b's
+  timeline, silent and for the eyes only:
+  - two key faces, 48 × 30 with a bold 16px face, the keys' own reading
+    face (`--surface-read`, `--text-read`), sit in the empty sky at
+    `max(8, lineY − 112)` (38–68 at 320x568, 8–38 at 568x320), each
+    straight above the key with that face after Start (`pillX`, the keys'
+    row worked as frog-jump.css lays it: 42 to 246 at 320x568, 84 to 396 at
+    568x320). Forward they are "+1 +10", back "−10 −1", in line order;
+  - at 0.8 s step 2b's 👆 comes under the ten's face, its tip at the face's
+    foot; at 1.2 s the face presses (`--surface-read-press` and
+    scale(.94)); at 1.6 s it comes up, the finger and the bubble go and the
+    frog hops a ten with the key's own hop (420 ms, 36px); at 2.02 s it
+    lands with step 2a's two rings, the trail's arc (lift 18) and the
+    bubble's number, with no sound. The same with the one's face at 3.0,
+    3.4 and 3.8 s (300 ms, 16px, lift 6), down at 4.1 s; the rings are
+    gone at 4.72 s, and at 5.2 s the finger rests under the ten's face. The
+    frog stays on its second landing with its two arcs until Start;
+  - the hops (`showingHops`, pure, in frog.component.ts) are a ten and a
+    one toward the number asked (28 → 55 by 38 and 39, 79 → 52 by 69 and
+    68), and the other way when the two numbers are 11 apart (38 → 49 by
+    28 and 27), so the showing never lands on the number or plays its
+    fewest way. The brief's rule could not hold for one kind of first task:
+    from 91 to 99 with the number 11 back (95 → 84), the other way passes
+    100 (105, 106) and leaves the line. There, about 8 first tasks in 1000,
+    the ten goes toward the number and the one back (95 → 84 by 85 and 86,
+    faces "−10 +1"): inside the line, never on 84 and not the fewest way;
+  - the game is untouched: `game`, `frogMark`, `jumpHops`, the points and
+    the track keep their values, the showing's bubble is `aria-hidden`, so
+    no live region a screen reader hears changes, and the board stays a
+    named picture;
+  - at Start the faces, the finger and the arcs go at once. A frog drawn
+    away hops home in one hop of ten's time and height (420 ms, 36px),
+    silent with no rings, its bubble back at the touchdown. The keys are
+    not dimmed meanwhile and take a press from the later of Start + 400 ms
+    and that touchdown (no hop at 419 ms, a hop at 420). Started before
+    1.6 s, the frog is home and 3a's 400 ms holds. The first task is
+    scored as if there had been no showing;
+  - under reduced motion only the resting picture: the two faces and the
+    finger under the ten's, the frog at home, nothing moving and no hop
+    at Start. A second opening starts the showing afresh, and a resize
+    before Start moves the faces to the new keys and keeps the frog and
+    its arcs on their marks.
+
+  No new words (the card's "met de knoppen" is now true), no new sound
+  event or SoundService method, and no new .ts file: main.js is byte for
+  byte as before (main.9572eff309aa616a75f5.js, 315.99 kB) and the first
+  load stays 360.19 kB. The faces' fills and press are four rules in
+  frog-jump.css, tokens only (checked by hand with the theme test's own
+  pattern): 1,239 bytes compiled, was 879, under the brief's 1,400.
+  frog.component.css is byte for byte as before (3,886 bytes compiled);
+  sizes, anchors and `rx` are attributes in the template. The bonus chunk
+  is 122.08 kB, was 119.68. Mode A's showing, its specs, the other three
+  games, bonus-words.ts, language.service.ts, frog-hop.ts and the shell's
+  CSS are unchanged. Specs, written first and run red on main with a
+  signatures-only `showingHops` (29 of 193 failed; the three that passed,
+  Start at 0 and 1.2 s and the first task's score, were each then failed
+  by a mutant), hold:
+  - the way over 1000 first tasks: inside the line and 0 to 100, never on
+    the number, toward it unless 11 apart, and the 91 to 99 case;
+  - the timeline to the millisecond, the faces' fill, press and order,
+    the bubble's numbers and its `aria-hidden`, the arcs' paths, the SVG
+    still from 4.8 s to 60 s but for the finger at 5.2 s, and two arcs
+    from 4.1 s; 79 → 52, 38 → 49 and 95 → 84 at rest;
+  - no SoundService method, buzz or pulse for 60 s, the game and score
+    unchanged, and no new words in a live region;
+  - Start at rest, in either hop and with the rings out: the hop home,
+    the keys at opacity 1 and enabled, no hop at 419 ms and one at 420;
+    Start at 0 and 1.2 s as 3a; the first task's star and points;
+  - the faces within 1px over their keys, the finger within 8px across
+    and its top 6px above to 2px below its face's foot, everything inside
+    the board and 4px clear of the bubble, frog, goal ring, tens and card
+    at 320x568, 360x740, 390x844 and 568x320 in nl, en and es; the finger
+    4px clear of the bubble in 1000 first tasks at 568x320; a resize
+    before Start; reduced motion.
+
+  One existing spec changed on purpose: 3a's "comes for groep 4 at
+  random() 0.49" lost "no showing" from its title, and its "nothing moves
+  for 6 s" block became the showing's checks. One import line was extended
+  in each spec file.
+
+  Next, a step per run: 2c, turning the phone in Balspel, Springbal and
+  Ballonnen, is **waiting for Yobyn**, whose standing rule is that those
+  three games stay as they are unless a maths change needs it. The
+  question for him: "After a turn before Start, Start sits below the
+  screen in Balspel, Springbal and Ballonnen, and after a turn mid-game
+  Ballonnen's taps land off the balloons. Fix it in those three games
+  (their component files and specs only), or leave them as they are?";
+  3c, Springen for groep 5 and 6: ±100 keys (groep 5, lines to 1000) and
+  ±1000 (groep 6, to 10 000), the keys in two rows of three at 320px; 4,
+  Kikkerklok (mode C), the clock as a pond, bringing the mode choice on
+  the start card for a groep with more than one mode and replacing 3a's
+  random pick (Yobyn may prefer alternating until then, a one-line change
+  of the pick); 5, challenge for the older groeps (an empty line with only
+  its ends written, scored by closeness; klassen −100 to 100, hundredths,
+  simple fractions); 6, polish: a layout for a phone on its side
+  (Springen's goal number sits under the start card at 568x320, as the
+  line's numbers nearly do in mode A), the grown-ups' screen, an
+  accessibility pass, the track ring moving on early, whether a tap before
+  Start replays the showing, "het getal" in the card's words. Left for a
+  later run: F1 (Start pressed while the showing's frog is in the air
+  drops it about 33px in one frame; in Springen too, between 1.6 and 2.02 s
+  and between 3.8 and 4.1 s); the height-only resize before Start that
+  pulls the page down once; the 👆's box on iOS and Android (at 568x320 the
+  resting finger is 4.8px above the bubble in Chromium's emoji font, 4
+  asked, and its top 5px above its face's foot, 6 allowed); the end marks
+  at 24px, not 22px; the result screen's "one of two" comment;
+  frog.component.css's 114 bytes of room under the house line; the theme
+  test (scripts/theme-tokens.test.js) reads frog.component.* by name and
+  not frog-jump.css, though that file uses tokens only (checked by hand
+  with the test's own pattern); move Springen's rules to frog-jump.ts (the
+  saved version) in the first run that changes main.js anyway; the frog
+  standing on the goal hides 56–66% of the dashed fewest way's last arc
+  (the frog could step aside, or the way could be drawn above it); and
+  the test-order flake older than these runs (language.service.spec.ts:202,
+  seeds 74888 and 32029).
 - **Questions, run 37: a staartdeling worked in haps, as groep 7 shares
   out in columns (2026-12-12).** Rounds were played as a child on a phone
   (groep 3 M, groep 4 M, groep 6 E, groep 7 M, groep 8 B and klas 1 M at

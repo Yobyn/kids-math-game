@@ -36,14 +36,22 @@
       <text *ngIf="tag" class="frog-tag" [attr.x]="markX(tag.mark)" [attr.y]="lineY + 47">{{ tag.text }}</text>
 
       <!-- Aiming: a ring on the nearest mark and an arrow over it, never its number; before Start, on the mark the frog shows how on -->
-      <g *ngIf="(aim ?? demoAim) !== null" class="frog-aim" [attr.transform]="'translate(' + markX((aim ?? demoAim)!) + ' ' + lineY + ')'">
+      <g *ngIf="!jump && (aim ?? demoAim) !== null" class="frog-aim" [attr.transform]="'translate(' + markX((aim ?? demoAim)!) + ' ' + lineY + ')'">
         <circle r="11"></circle>
         <path d="M-5 -31 h10 l-5 7 z"></path>
       </g>
-      <!-- Showing how before Start: a finger just under the mark, for the eyes only. Sized and anchored here, not in the
-           CSS, which has no bytes to spare; 4px right, as the emoji's fingertip is left of its middle -->
+      <!-- Springen before Start (step 3b, 2026-12-13): the faces of the keys its showing presses, each straight above where
+           its key will come, for the eyes only. Sized here, as the finger is; their fills and the press in frog-jump.css -->
+      <g *ngIf="jump && !started" aria-hidden="true">
+        <g *ngFor="let size of pills" class="frog-pill" [class.pressed]="demoAim === size">
+          <rect [attr.x]="pillX(size) - 24" [attr.y]="pillTop" width="48" height="30" rx="10"></rect>
+          <text [attr.x]="pillX(size)" [attr.y]="pillTop + 21" font-size="16" font-weight="700" text-anchor="middle">{{ keyFace(size) }}</text>
+        </g>
+      </g>
+      <!-- Showing how before Start: a finger just under the mark, or in Springen its key's face, for the eyes only. Sized
+           and anchored here, not in the CSS, which has no bytes to spare; 4px right, as the emoji's fingertip is left of its middle -->
       <text *ngIf="finger !== null" class="frog-finger" aria-hidden="true" font-size="20" text-anchor="middle"
-            [attr.x]="markX(finger) + 4" [attr.y]="lineY + 21">👆</text>
+            [attr.x]="(jump ? pillX(finger) : markX(finger)) + 4" [attr.y]="jump ? pillTop + 44 : lineY + 21">👆</text>
 
       <!-- Where the frog came down: two rings spreading on the line, under the frog and not in it, so they stay as it hops on -->
       <g *ngFor="let ripple of ripples" aria-hidden="true" [attr.transform]="'translate(' + markX(ripple.mark) + ' ' + lineY + ')'">
@@ -89,8 +97,9 @@
       <text *ngIf="float" class="frog-float" [attr.x]="markX(frogMark)" [attr.y]="lineY - 34">{{ float }}</text>
     </svg>
 
-    <!-- A miss: the number landed on, above the frog (its own words for a screen reader); in Springen after every hop -->
-    <div *ngIf="bubble" class="frog-bubble" role="status"
+    <!-- A miss: the number landed on, above the frog (its own words for a screen reader); in Springen after every hop,
+         and in its showing before Start, where a screen reader hears nothing move -->
+    <div *ngIf="bubble" class="frog-bubble" role="status" [attr.aria-hidden]="bubble.drawn ? 'true' : null"
          [attr.aria-label]="languageService.translate('frog-here').replace('{n}', bubble.text)"
          [style.left.px]="bubbleX(bubble.mark)"
          [style.top.px]="lineY - 30">{{ bubble.text }}</div>
