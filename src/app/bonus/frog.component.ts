@@ -198,6 +198,24 @@ export function firstJump(random: Random = Math.random): Jump {
   return nextJump(10 * between(random, 1, 9) + between(random, 1, 9), random);
 }
 
+/**
+ * Springen's own showing before Start (step 3b, design brief 41, 2026-12-13:
+ * nothing moved before Start, so a groep 4 child met +10 only after it, and
+ * tapped +1 up to 27 times for the first number): a ten and then a one,
+ * toward the number asked. Never onto it: 11 apart, the other way. From 91
+ * to 99 with the number 11 back, the other way leaves the line (95 → 84 by
+ * 105 and 106), so the ten toward it and the one back.
+ */
+export function showingHops(jump: Jump): number[] {
+  const toward = Math.sign(jump.to - jump.from);
+  if (Math.abs(jump.to - jump.from) !== 11) {
+    return [10 * toward, toward];
+  }
+  const line = jumpLine(jump);
+  const away = jump.from - 11 * toward;
+  return away >= line.from && away <= line.from + line.steps ? [-10 * toward, -toward] : [10 * toward, -toward];
+}
+
 /** A task laid on its line: the frog on its first number and the second asked, the score carried over. */
 export function onJump(game: FrogGame, jump: Jump): FrogGame {
   const line = jumpLine(jump);
@@ -304,17 +322,23 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * Showing how before Start: where the frog is drawn, the finger under a
    * mark and the ring on it, or null. Apart from frogMark and aim, which the
-   * slider reads, so a screen reader hears nothing move.
+   * slider reads, so a screen reader hears nothing move. In Springen the
+   * finger is under a key's face and demoAim presses it: both a key's size.
    */
   drawnMark: number | null = null;
   finger: number | null = null;
   demoAim: number | null = null;
+  /** Springen's faces of the keys its showing presses, in line order (step 3b). */
+  pills: number[] = [];
 
   /** The asked number's chip: the words before the number, the number, the words after; one, fresh each time. */
   chips: string[][] = [];
   chipState: '' | 'right' | 'missed' = '';
-  /** After a miss, the number landed on, above the frog, and which way the asked one is: +1 to the right, −1 to the left. */
-  bubble: (Said & { toward: number }) | null = null;
+  /**
+   * After a miss, the number landed on, above the frog, and which way the asked one is: +1 to the right, −1 to the left.
+   * Drawn: Springen's showing's, for the eyes only.
+   */
+  bubble: (Said & { toward: number; drawn?: boolean }) | null = null;
   /** Found, or shown after a second miss: the number under the line, and a ring on it when shown. */
   tag: Said | null = null;
   goal = false;
@@ -381,10 +405,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     this.fit();
-    // Springen's own showing is step 3b
-    if (!this.jump) {
-      this.showHow();
-    }
+    this.showHow();
     this.changes.detectChanges();
     // On a phone held sideways the board runs past the screen, and Start with it
     showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
@@ -428,6 +449,17 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     return Math.round(this.height * LINE_AT);
   }
 
+  /** Springen's key faces before Start (step 3b): their top, high in the sky above the bubble. */
+  get pillTop(): number {
+    return Math.max(8, this.lineY - 112);
+  }
+
+  /** The middle of a key after Start, as frog-jump.css lays the row: a quarter of the board less the gaps, at most 96, centred. */
+  pillX(size: number): number {
+    const key = Math.min(96, (this.width - 48) / 4);
+    return (this.width - 4 * key - 24) / 2 + key / 2 + JUMP_KEYS.indexOf(size) * (key + 8);
+  }
+
   /** Where a mark is across the board. */
   markX(mark: number): number {
     return LINE_END + (this.width - 2 * LINE_END) * mark / this.game.line.steps;
@@ -449,6 +481,11 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     return frogWritten(this.game.line, mark, this.languageService.getLanguage() === 'en' ? '.' : ',');
   }
 
+  /** The bubble over the frog on a mark, its number written as the school does, pointing at no fly (2026-12-13). */
+  private said(mark: number): Said & { toward: number } {
+    return { mark, text: this.written(mark), toward: 0 };
+  }
+
   /** A hop's time and height grow with how far it goes along the line. */
   hopTime(from: number, to: number): number {
     return Math.round(HOP_MS + HOP_LONG_MS * Math.abs(to - from) / this.game.line.steps);
@@ -468,12 +505,13 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.started = true;
-    if (this.jump) {
-      this.after(KEYS_AFTER_MS, () => this.keysReady = true);
-    }
-    this.comeHome();
-    this.bestBefore = bonusBest(this.progressService.ownerKey(SUMS_BEST_KEY), 'frog');
+    // The task first, so Springen's hop home takes its bubble away at the lift (step 3b, 2026-12-13)
     this.showAsked();
+    const home = this.comeHome();
+    if (this.jump) {
+      this.after(Math.max(KEYS_AFTER_MS, home), () => this.keysReady = true);
+    }
+    this.bestBefore = bonusBest(this.progressService.ownerKey(SUMS_BEST_KEY), 'frog');
     showWholeBoard(this.boardRef.nativeElement, BOARD_MARGIN);
   }
 
@@ -487,7 +525,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.jump) {
       const { frog, target } = this.game;
       this.chipShows('frog-jump-ask', this.written(target), '');
-      this.bubble = { mark: frog, text: this.written(frog), toward: 0 };
+      this.bubble = this.said(frog);
       this.tag = { mark: target, text: this.written(target) };
       this.goal = true;
       this.jumpHops = 0;
@@ -627,6 +665,10 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   private showHow() {
     this.stopShowing();
     this.drawnMark = null;
+    if (this.jump) {
+      this.showJumps(this.jump);
+      return;
+    }
     const marks = demoMarks(this.game);
     if (this.calm) {
       this.finger = this.demoAim = marks[0];
@@ -647,6 +689,45 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.demoAfter(DEMO_FIRST_MS + DEMO_HOPS * DEMO_GAP_MS, () => this.finger = this.demoAim = marks[0]);
   }
 
+  /**
+   * Springen's own showing (step 3b, 2026-12-13), on 2b's timeline: the faces
+   * of the two keys it presses above where the keys will come, the finger
+   * pressing the ten and the frog's hop of ten, then the one; each touchdown
+   * with its rings, its arc in the trail and the number in the bubble, for the
+   * eyes only, and no sound. Then the finger rests under the ten. Under
+   * reduced motion only that resting picture, with the frog at home.
+   */
+  private showJumps(jump: Jump) {
+    const sizes = showingHops(jump);
+    this.pills = [...sizes].sort((a, b) => a - b);
+    this.trail = [];
+    this.bubble = this.said(this.frogMark);
+    if (this.calm) {
+      this.finger = sizes[0];
+      return;
+    }
+    // Home, and where each hop lands
+    const marks = [this.frogMark, this.frogMark + sizes[0], this.frogMark + sizes[0] + sizes[1]];
+    sizes.forEach((size, hop) => {
+      const to = marks[hop + 1];
+      const shown = DEMO_FIRST_MS + hop * DEMO_GAP_MS;
+      this.demoAfter(shown, () => this.finger = size);
+      this.demoAfter(shown + DEMO_PRESS_MS, () => this.demoAim = size);
+      this.demoAfter(shown + DEMO_LIFT_MS, () => {
+        this.finger = this.demoAim = null;
+        this.bubble = null;
+        this.leapBy(size);
+        this.drawnMark = to;
+        this.demoAfter(this.hopMs, () => {
+          this.ripple(to);
+          this.trail = [...this.trail, { from: marks[hop], to }];
+          this.bubble = { ...this.said(to), drawn: true };
+        });
+      });
+    });
+    this.demoAfter(DEMO_FIRST_MS + DEMO_HOPS * DEMO_GAP_MS, () => this.finger = sizes[0]);
+  }
+
   private stopShowing() {
     this.demoTimers.forEach(timer => clearTimeout(timer));
     this.demoTimers = [];
@@ -657,25 +738,34 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * At Start the showing goes at once, and a frog drawn away from home hops
    * back from where it is, silent and with no rings: Start's answer the
-   * child can feel. It takes no press until it is down.
+   * child can feel. It takes no press until it is down. In Springen a hop of
+   * ten's time and height, the bubble back at the touchdown, and the keys
+   * are not dimmed meanwhile: they wait for the time this returns (step 3b).
    */
-  private comeHome() {
+  private comeHome(): number {
     this.stopShowing();
+    let home = 0;
     if (this.drawnMark !== null && this.drawnMark !== this.frogMark) {
-      this.spring(this.frogMark);
-      this.busy = true;
-      this.onTouchdown(() => this.busy = false);
+      if (this.jump) {
+        this.bubble = null;
+        this.leapBy(10);
+        this.onTouchdown(() => this.bubble = this.said(this.frogMark));
+        home = this.hopMs;
+      } else {
+        this.spring(this.frogMark);
+        this.busy = true;
+        this.onTouchdown(() => this.busy = false);
+      }
     }
     this.drawnMark = null;
+    return home;
   }
 
   /** Springen's hop: its time and height by its size, and counted. */
   private jumpBy(size: number) {
     const from = this.game.frog;
     const to = from + size;
-    this.hopMs = jumpMs(size);
-    this.arcPx = jumpArc(size);
-    this.hops++;
+    this.leapBy(size);
     this.jumpHops++;
     this.game = { ...this.game, frog: to };
     this.frogMark = to;
@@ -699,7 +789,7 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.reachJump(to);
       return;
     }
-    this.bubble = { mark: to, text: this.written(to), toward: 0 };
+    this.bubble = this.said(to);
     this.busy = false;
     if (waiting !== null) {
       this.press(waiting);
@@ -736,6 +826,13 @@ export class FrogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.way = fewestWay(jump).map(size => ({ from: at, to: at += size }));
     });
     this.after(WAY_NEXT_MS, () => this.next());
+  }
+
+  /** A fresh leap with a key's time and height, the showing's and the hop home's too. */
+  private leapBy(size: number) {
+    this.hopMs = jumpMs(size);
+    this.arcPx = jumpArc(size);
+    this.hops++;
   }
 
   private leap(to: number) {
